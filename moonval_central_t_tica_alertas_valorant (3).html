@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#210635">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MoonVal • Central Tática & Alertas Valorant</title>
+
+    <!-- Dynamic Manifest & App Icon Injection via JS -->
+    <link id="pwa-manifest" rel="manifest" href="">
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="">
+
+    <!-- Google Fonts: Plus Jakarta Sans & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tone.js para sintetização de alertas sonoros -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        moon: {
+                            petal: '#F5D5E0',
+                            periwinkle: '#6667AB',
+                            orchid: '#7B337E',
+                            plum: '#420D4B',
+                            void: '#210635',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #210635;
+            color: #F5D5E0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            color-scheme: dark;
+        }
+
+        /* Garante fundo escuro e alto contraste em selects e options no Android/iOS/Desktop */
+        select, select option, input, textarea {
+            background-color: #210635 !important;
+            color: #F5D5E0 !important;
+        }
+        select option:checked, select option:hover {
+            background-color: #7B337E !important;
+            color: #FFFFFF !important;
+        }
+
+        /* Fundo Estrelado */
+        .starry-bg {
+            background: radial-gradient(ellipse at top, #420D4B 0%, #210635 65%, #160324 100%);
+            position: relative;
+        }
+
+        .star {
+            position: absolute;
+            background: #F5D5E0;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: twinkle var(--duration, 4s) infinite ease-in-out;
+            opacity: var(--opacity, 0.6);
+        }
+
+        @keyframes twinkle {
+            0%, 100% { transform: scale(1); opacity: var(--opacity, 0.5); }
+            50% { transform: scale(1.4); opacity: 1; box-shadow: 0 0 6px #F5D5E0; }
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            70% { transform: scale(1.15); opacity: 0; }
+            100% { transform: scale(1.15); opacity: 0; }
+        }
+
+        .pulse-circle {
+            animation: pulseRing 2.5s infinite cubic-bezier(0.24, 0, 0.38, 1);
+        }
+
+        /* Cartões com efeito vidro lunar */
+        .moon-card {
+            background: rgba(66, 13, 75, 0.52);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(245, 213, 224, 0.14);
+            box-shadow: 0 10px 30px -10px rgba(10, 2, 20, 0.7);
+        }
+
+        .moon-pill {
+            background: rgba(123, 51, 126, 0.42);
+            border: 1px solid rgba(245, 213, 224, 0.22);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Horizonte Planetário na Base */
+        .planet-horizon {
+            background: radial-gradient(circle at 50% 0%, #F5D5E0 0%, #6667AB 55%, #420D4B 100%);
+            border-top-left-radius: 50% 42px;
+            border-top-right-radius: 50% 42px;
+            box-shadow: 0 -10px 40px rgba(245, 213, 224, 0.2);
+        }
+
+        /* Botão Principal Luminoso */
+        .btn-lunar {
+            background: linear-gradient(135deg, #F5D5E0 0%, #e5b8ca 100%);
+            color: #210635;
+            box-shadow: 0 6px 20px rgba(245, 213, 224, 0.3);
+            transition: all 0.2s ease;
+        }
+        .btn-lunar:active {
+            transform: scale(0.97);
+        }
+
+        /* Esconder scrollbar mantendo scroll fluido */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(245, 213, 224, 0.2);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="starry-bg min-h-screen flex flex-col justify-between select-none">
+
+    <!-- Camada de Estrelas Geradas via JS -->
+    <div id="starfield" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- Barra Superior (Notificações, Conta Ativa e Instalação PWA) -->
+    <header class="relative z-20 px-4 pt-4 pb-2 flex items-center justify-between max-w-md mx-auto w-full gap-1.5">
+        <button onclick="requestNotificationPermission()" id="notif-status-btn" class="moon-pill px-2.5 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] font-medium text-moon-petal hover:bg-moon-orchid/60 transition shrink-0">
+            <span id="notif-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="notif-label">Alertas</span>
+        </button>
+
+        <!-- Identidade do Time & Seletor de Conta Ativa -->
+        <button onclick="openAccountSwitcher()" id="active-user-pill" class="moon-pill px-2.5 py-1 rounded-full flex items-center gap-1.5 text-xs font-medium text-white hover:bg-moon-orchid/60 transition truncate max-w-[165px]">
+            <img id="header-user-avatar" src="" alt="Lunar Stars" class="w-5 h-5 rounded-full object-cover border border-moon-petal/50 shrink-0">
+            <span id="header-team-name" class="font-display font-bold tracking-wide truncate">Lunar Stars</span>
+            <span id="header-user-role-tag" class="text-[9px] px-1.5 py-0.2 rounded-full bg-moon-petal text-moon-void font-bold shrink-0">Entrar</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openInstallModal()" class="moon-pill p-2 rounded-full text-moon-petal hover:bg-moon-orchid/60 transition" title="Instalar como Aplicativo">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal (Container Mobile-First Centralizado) -->
+    <main class="relative z-10 flex-1 max-w-md mx-auto w-full px-4 pb-24 flex flex-col">
+
+        <!-- ==================== VIEW 1: INÍCIO (PAINEL LUNAR & PRÓXIMO ALERTA) ==================== -->
+        <section id="view-home" class="view-section flex-1 flex flex-col justify-between">
+            <!-- Saudação e Relógio Digital -->
+            <div class="text-center mt-2">
+                <p class="text-xs tracking-[0.2em] uppercase text-moon-petal/70 font-medium">Central Tática Lunar</p>
+                <h1 id="live-clock" class="text-5xl font-display font-bold tracking-tight text-white mt-1 drop-shadow-[0_0_15px_rgba(245,213,224,0.3)]">
+                    00:00
+                </h1>
+                <!-- Pílula do Próximo Alarme -->
+                <div class="inline-flex items-center gap-2 moon-pill px-4 py-1.5 rounded-full mt-2.5 text-xs text-moon-petal">
+                    <i data-lucide="bell" class="w-3.5 h-3.5 text-moon-petal"></i>
+                    <span id="next-event-pill">Nenhum alarme ativo</span>
+                </div>
+            </div>
+
+            <!-- Círculo Orbital Central (Inspirado na tela do player/radar lunar) -->
+            <div class="my-4 flex flex-col items-center justify-center relative">
+                <div class="relative w-56 h-56 rounded-full flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border border-moon-petal/20 pulse-circle"></div>
+                    <div class="absolute inset-3 rounded-full border border-moon-periwinkle/30 bg-moon-plum/30 backdrop-blur-md"></div>
+                    <div class="absolute inset-7 rounded-full border border-moon-petal/25 bg-gradient-to-b from-moon-orchid/40 to-moon-void/80 flex flex-col items-center justify-center p-4 text-center shadow-inner">
+                        <span id="hero-event-type" class="text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-moon-orchid/60 text-moon-petal font-semibold">
+                            AGUARDANDO
+                        </span>
+                        <h2 id="hero-event-map" class="text-xl font-display font-bold text-white mt-1.5 tracking-wide">
+                            Sem Partida
+                        </h2>
+                        <p id="hero-event-countdown" class="text-xs text-moon-petal/80 mt-0.5 font-mono">
+                            --:--:--
+                        </p>
+                        <button onclick="switchTab('create')" class="mt-2.5 text-[11px] underline text-moon-petal/90 hover:text-white">
+                            + Agendar agora
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Detalhado do Próximo Compromisso + Check-in das Jogadoras -->
+            <div id="upcoming-match-card" class="moon-card rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 id="card-title" class="text-sm font-semibold text-white">Lunar Stars • Agenda Livre</h3>
+                        <p id="card-subtitle" class="text-xs text-moon-petal/75">Nenhuma partida agendada ainda</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button onclick="downloadMatchICS()" class="moon-pill p-2 rounded-full text-moon-petal hover:bg-moon-orchid transition" title="Adicionar ao Alarme Nativo do Celular (.ics)">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="triggerTestAlarm()" class="moon-pill p-2 rounded-full text-moon-petal hover:bg-moon-orchid transition" title="Testar Alarme Agora">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="shareMatchSummary()" class="moon-pill p-2 rounded-full text-moon-petal hover:bg-moon-orchid transition" title="Copiar Chamada para Discord/WhatsApp">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista da Composição & Jogadoras -->
+                <div id="card-comp-list" class="grid grid-cols-1 gap-1.5 pt-1 border-t border-moon-petal/10">
+                    <!-- Preenchido via JS -->
+                </div>
+
+                <!-- Botão de Check-in Rápido -->
+                <button onclick="toggleMyCheckin()" id="checkin-btn" class="btn-lunar w-full py-2.5 rounded-full font-semibold text-xs tracking-wide flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Confirmar Presença no Lobby</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: CRIAR AGENDAMENTO & ALARME ==================== -->
+        <section id="view-create" class="view-section hidden flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+                <button onclick="switchTab('home')" class="moon-pill p-2 rounded-full text-moon-petal">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <h2 class="text-base font-semibold text-white">Novo Alarme Tático</h2>
+                <div class="w-8"></div>
+            </div>
+
+            <form id="event-form" onsubmit="saveEvent(event)" class="space-y-3 flex-1 overflow-y-auto pr-1">
+                
+                <!-- Bloco 1: Campos Livres para Digitar -->
+                <div class="moon-card rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2 border-b border-moon-petal/10 pb-2.5">
+                        <label class="text-xs text-moon-petal/80 shrink-0">Tipo de Evento</label>
+                        <input type="text" id="inp-type" required placeholder="Ex: Scrim, Camp, Treino, VOD" class="bg-moon-void text-white text-xs rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none text-right w-44">
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-b border-moon-petal/10 pb-2.5">
+                        <label class="text-xs text-moon-petal/80 shrink-0">Formato</label>
+                        <input type="text" id="inp-format" placeholder="Ex: MD1, MD3, MD5, 2 mapas" class="bg-moon-void text-white text-xs rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none text-right w-44">
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-b border-moon-petal/10 pb-2.5">
+                        <label class="text-xs text-moon-petal/80 shrink-0">Data</label>
+                        <input type="text" id="inp-date" required placeholder="DD/MM/AAAA" class="bg-moon-void text-white text-xs rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none text-right w-36 font-mono">
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-b border-moon-petal/10 pb-2.5">
+                        <label class="text-xs text-moon-petal/80 shrink-0">Horário</label>
+                        <input type="text" id="inp-time" required placeholder="HH:MM (ex: 20:30)" class="bg-moon-void text-white text-xs rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none text-right w-36 font-mono">
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-b border-moon-petal/10 pb-2.5">
+                        <label class="text-xs text-moon-petal/80 shrink-0">Mapas</label>
+                        <input type="text" id="inp-map" required placeholder="Ex: Ascent, Haven, Bind" class="bg-moon-void text-white text-xs rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none text-right w-44">
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs text-moon-petal/80 shrink-0">Adversário / Nota</label>
+                        <input type="text" id="inp-opponent" placeholder="Ex: vs Valkyries • Server SP" class="bg-moon-void text-white text-xs rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none text-right w-44">
+                    </div>
+                </div>
+
+                <!-- Bloco 2: Configuração de Repetição e Duração das Notificações -->
+                <div class="moon-card rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-white">
+                        <i data-lucide="bell-ring" class="w-4 h-4 text-moon-petal"></i>
+                        <span>Intensidade do Alarme (Notificações)</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-moon-void p-2 rounded-2xl border border-moon-petal/20">
+                            <span class="text-[10px] text-moon-petal/70 block">Começar antes</span>
+                            <select id="inp-lead-time" class="bg-moon-void text-white text-xs font-semibold mt-1 focus:outline-none w-full text-center">
+                                <option value="0">Na hora</option>
+                                <option value="5">5 min antes</option>
+                                <option value="10">10 min antes</option>
+                                <option value="15" selected>15 min antes</option>
+                                <option value="30">30 min antes</option>
+                            </select>
+                        </div>
+
+                        <div class="bg-moon-void p-2 rounded-2xl border border-moon-petal/20">
+                            <span class="text-[10px] text-moon-petal/70 block">Repetições</span>
+                            <select id="inp-repeat-count" class="bg-moon-void text-white text-xs font-semibold mt-1 focus:outline-none w-full text-center">
+                                <option value="1">1x (Único)</option>
+                                <option value="3" selected>3x alertas</option>
+                                <option value="5">5x alertas</option>
+                                <option value="10">10x insistente</option>
+                            </select>
+                        </div>
+
+                        <div class="bg-moon-void p-2 rounded-2xl border border-moon-petal/20">
+                            <span class="text-[10px] text-moon-petal/70 block">Intervalo</span>
+                            <select id="inp-interval-sec" class="bg-moon-void text-white text-xs font-semibold mt-1 focus:outline-none w-full text-center">
+                                <option value="15">15 segundos</option>
+                                <option value="30" selected>30 segundos</option>
+                                <option value="60">1 minuto</option>
+                                <option value="120">2 minutos</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-xs text-moon-petal/80">Melodia do Alerta</span>
+                        <div class="flex items-center gap-2">
+                            <select id="inp-sound" class="bg-moon-void text-white text-xs rounded-xl px-2.5 py-1 border border-moon-petal/25 focus:outline-none">
+                                <option value="celestial">Harpa Celestial</option>
+                                <option value="spike">Spike Beep Tático</option>
+                                <option value="chime">Sino Lunar</option>
+                            </select>
+                            <button type="button" onclick="previewSelectedSound()" class="p-1.5 rounded-xl bg-moon-orchid/50 text-white hover:bg-moon-orchid" title="Ouvir toque">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bloco 3: Escalação & Composição (Jogadora + Agente) -->
+                <div class="moon-card rounded-3xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-white">Composição & Jogadoras</span>
+                        <span class="text-[10px] text-moon-petal/60">Selecione jogadora e agente</span>
+                    </div>
+                    <div id="comp-builder-rows" class="space-y-2">
+                        <!-- 5 slots gerados via JS -->
+                    </div>
+                </div>
+
+                <!-- Dias da semana (opcional para recorrência) -->
+                <div class="pt-1">
+                    <p class="text-[10px] text-center text-moon-petal/60 mb-2">Repetir semanalmente (opcional)</p>
+                    <div class="flex justify-between gap-1.5" id="weekday-selector">
+                        <button type="button" data-day="1" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Seg</button>
+                        <button type="button" data-day="2" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Ter</button>
+                        <button type="button" data-day="3" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Qua</button>
+                        <button type="button" data-day="4" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Qui</button>
+                        <button type="button" data-day="5" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Sex</button>
+                        <button type="button" data-day="6" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Sáb</button>
+                        <button type="button" data-day="0" class="day-orb w-9 h-9 rounded-full moon-pill text-xs font-medium flex items-center justify-center transition">Dom</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-lunar w-full py-3.5 rounded-full font-bold text-sm tracking-wide shadow-lg mt-2">
+                    Salvar Compromisso & Alarme
+                </button>
+            </form>
+        </section>
+
+        <!-- ==================== VIEW 3: AGENDA DO TIME ==================== -->
+        <section id="view-agenda" class="view-section hidden flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-semibold text-white">Agenda do Time</h2>
+                <button onclick="switchTab('create')" class="btn-lunar px-3.5 py-1.5 rounded-full text-xs font-bold">
+                    + Novo
+                </button>
+            </div>
+
+            <div class="flex gap-1.5 bg-moon-plum/60 p-1 rounded-full mb-3 border border-moon-petal/15">
+                <button onclick="filterAgenda('ALL')" id="filter-ALL" class="agenda-filter flex-1 py-1.5 rounded-full text-xs font-medium bg-moon-petal text-moon-void transition">Todos</button>
+                <button onclick="filterAgenda('SCRIM')" id="filter-SCRIM" class="agenda-filter flex-1 py-1.5 rounded-full text-xs font-medium text-moon-petal transition">Scrims</button>
+                <button onclick="filterAgenda('CAMP')" id="filter-CAMP" class="agenda-filter flex-1 py-1.5 rounded-full text-xs font-medium text-moon-petal transition">Camps</button>
+            </div>
+
+            <div id="agenda-list" class="space-y-3 flex-1 overflow-y-auto pr-1">
+                <!-- Preenchido via JS -->
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: ELENCO, PERFIS & CARGOS (ESTILO DISCORD) ==================== -->
+        <section id="view-roster" class="view-section hidden flex-1 flex flex-col overflow-y-auto pr-1">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-semibold text-white">Constelação & Cargos</h2>
+                    <p id="permission-banner-text" class="text-[11px] text-moon-petal/70">Modo Dona: Controle total do time</p>
+                </div>
+                <button onclick="openAccountSwitcher()" class="moon-pill px-2.5 py-1 rounded-full text-[10px] font-semibold text-moon-petal hover:bg-moon-orchid/60">
+                    Trocar Conta
+                </button>
+            </div>
+
+            <!-- Sub-navegação interna: Jogadoras vs. Cargos do Discord -->
+            <div class="flex gap-1.5 bg-moon-plum/60 p-1 rounded-full mb-3 border border-moon-petal/15">
+                <button onclick="switchRosterSubtab('members')" id="subtab-members" class="flex-1 py-1.5 rounded-full text-xs font-semibold bg-moon-petal text-moon-void transition">Jogadoras & Perfis</button>
+                <button onclick="switchRosterSubtab('roles')" id="subtab-roles" class="flex-1 py-1.5 rounded-full text-xs font-semibold text-moon-petal transition">Cargos & Cores</button>
+            </div>
+
+            <!-- SUB-ABA A: JOGADORAS E PERFIS -->
+            <div id="roster-members-panel" class="space-y-3">
+                <div class="moon-card rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-white">Integrantes do Time</span>
+                        <span class="text-[10px] text-moon-petal/60">Toque para abrir o perfil</span>
+                    </div>
+
+                    <div id="roster-list" class="space-y-2.5">
+                        <!-- Renderizado via JS -->
+                    </div>
+                    <!-- Adicionar Nova Jogadora -->
+                    <div id="add-player-admin-box" class="pt-3 border-t border-moon-petal/15 space-y-2">
+                        <span class="text-[10px] uppercase tracking-wider text-moon-petal/60 block">Cadastrar Nova Integrante</span>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-player-name" placeholder="Nick da jogadora..." class="flex-1 bg-moon-void text-white text-xs rounded-full px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                            <select id="new-player-hierarchy" class="bg-moon-void text-moon-petal text-xs rounded-full px-2.5 py-2 border border-moon-petal/25 focus:outline-none">
+                                <option value="Player">Player</option>
+                                <option value="Manager">Manager</option>
+                                <option value="Coach">Coach</option>
+                                <option value="Dona">Dona</option>
+                            </select>
+                            <button onclick="addPlayer()" class="btn-lunar px-4 py-2 rounded-full text-xs font-bold">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist Pré-Jogo -->
+                <div class="moon-card rounded-3xl p-4 space-y-2.5">
+                    <h3 class="text-xs font-semibold text-white">Checklist Pré-Scrim</h3>
+                    <label class="flex items-center gap-2.5 text-xs text-moon-petal/90 cursor-pointer">
+                        <input type="checkbox" checked class="accent-pink-300 rounded">
+                        <span>Entrar na call do Discord 10 min antes</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 text-xs text-moon-petal/90 cursor-pointer">
+                        <input type="checkbox" class="accent-pink-300 rounded">
+                        <span>Aquecimento no Mata-Mata / The Range</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 text-xs text-moon-petal/90 cursor-pointer">
+                        <input type="checkbox" class="accent-pink-300 rounded">
+                        <span>Revisar execs e setups do mapa</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- SUB-ABA B: GERENCIADOR DE CARGOS ESTILO DISCORD -->
+            <div id="roster-roles-panel" class="hidden space-y-3">
+                <div class="moon-card rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xs font-semibold text-white">Cargos do Time (Estilo Discord)</h3>
+                            <p class="text-[10px] text-moon-petal/70">Crie funções com cores personalizadas e distribua</p>
+                        </div>
+                    </div>
+
+                    <!-- Formulário Criar/Editar Cargo (Apenas Dona/Manager) -->
+                    <div id="role-creator-form" class="bg-moon-void/60 p-3 rounded-2xl border border-moon-petal/15 space-y-2.5">
+                        <input type="hidden" id="edit-role-id" value="">
+                        <div class="flex gap-2">
+                            <input type="text" id="role-name-input" placeholder="Ex: Duelista, IGL, Smoke, Sub..." class="flex-1 bg-moon-void text-white text-xs rounded-xl px-3 py-2 border border-moon-petal/25 focus:outline-none">
+                            <div class="flex items-center gap-1.5 bg-moon-void px-2.5 rounded-xl border border-moon-petal/25">
+                                <span class="text-[10px] text-moon-petal/70">Cor</span>
+                                <input type="color" id="role-color-input" value="#F5D5E0" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <select id="role-category-input" class="bg-moon-void text-moon-petal text-[11px] rounded-xl px-2.5 py-1.5 border border-moon-petal/25 focus:outline-none">
+                                <option value="Função In-Game">Função In-Game</option>
+                                <option value="Hierarquia">Hierarquia / Staff</option>
+                                <option value="Liderança">Liderança (IGL/Cap)</option>
+                            </select>
+                            <div class="flex gap-1.5">
+                                <button type="button" id="cancel-role-edit-btn" onclick="resetRoleForm()" class="hidden px-3 py-1.5 rounded-full text-[11px] moon-pill text-moon-petal">Cancelar</button>
+                                <button type="button" onclick="saveCustomRole()" id="save-role-btn" class="btn-lunar px-4 py-1.5 rounded-full text-[11px] font-bold">Criar Cargo</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Cargos Existentes -->
+                    <div id="custom-roles-list" class="space-y-2">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 5: SEÇÃO EXCLUSIVA DO MEU PERFIL ==================== -->
+        <section id="view-profile" class="view-section hidden flex-1 flex flex-col overflow-y-auto pr-1">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-base font-semibold text-white">Meu Perfil</h2>
+                    <p class="text-[11px] text-moon-petal/70">Crie ou personalize sua ficha na Lunar Stars</p>
+                </div>
+                <span class="moon-pill px-2.5 py-1 rounded-full text-[10px] text-emerald-300 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span>Acesso Livre</span>
+                </span>
+            </div>
+
+            <!-- Aviso Gentil de Boas Práticas & Respeito ao Time -->
+            <div class="moon-card rounded-2xl p-3.5 mb-3 border border-moon-petal/30 bg-moon-orchid/25 flex items-start gap-2.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-moon-petal shrink-0 mt-0.5"></i>
+                <p class="text-[11px] leading-relaxed text-moon-petal/90">
+                    <strong class="text-white">Aviso estelar:</strong> Aqui todas têm permissão livre para organizar o time. Por favor, crie apenas o seu próprio perfil e não altere informações ou cargos de outras integrantes sem conversar antes com a responsável!
+                </p>
+            </div>
+
+            <div class="space-y-3 pb-4">
+                <div class="moon-card rounded-3xl p-5 flex flex-col items-center text-center">
+                    <div class="relative">
+                        <img id="my-prof-avatar-preview" src="" alt="Meu Avatar" class="w-24 h-24 rounded-full object-cover border-2 border-moon-petal shadow-[0_0_25px_rgba(245,213,224,0.25)] bg-moon-void">
+                        <label class="absolute bottom-0 right-0 w-8 h-8 rounded-full btn-lunar flex items-center justify-center cursor-pointer shadow-lg" title="Enviar Foto">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleMyProfilePhotoUpload(event)">
+                        </label>
+                    </div>
+
+                    <div class="mt-3 flex items-center gap-2 justify-center">
+                        <h3 id="my-prof-header-name" class="text-lg font-display font-bold text-white">Novo Perfil</h3>
+                        <span id="my-prof-header-hierarchy"></span>
+                    </div>
+
+                    <div id="my-prof-header-roles" class="flex flex-wrap justify-center gap-1.5 mt-2">
+                        <!-- Cargos atribuídos -->
+                    </div>
+                </div>
+
+                <form onsubmit="saveMyProfilePage(event)" class="moon-card rounded-3xl p-4 space-y-3 text-xs">
+                    <div>
+                        <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Seu Nick / Nome</label>
+                        <input type="text" id="my-inp-name" required placeholder="Digite seu nick no Valorant..." class="w-full bg-moon-void text-white rounded-xl px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Legenda / Bio</label>
+                        <input type="text" id="my-inp-bio" placeholder="Sua frase, sensibilidade, horários..." class="w-full bg-moon-void text-white rounded-xl px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">URL da Foto (opcional)</label>
+                        <input type="text" id="my-inp-avatar-url" placeholder="https://..." class="w-full bg-moon-void text-white rounded-xl px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Agente Principal</label>
+                            <select id="my-inp-main" class="w-full bg-moon-void text-white rounded-xl px-3 py-2 border border-moon-petal/25 focus:outline-none">
+                                <!-- Preenchido via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Sua Função / Hierarquia</label>
+                            <select id="my-inp-hierarchy" class="w-full bg-moon-void text-white rounded-xl px-3 py-2 border border-moon-petal/25 focus:outline-none">
+                                <option value="Player">Player</option>
+                                <option value="Dona">Dona</option>
+                                <option value="Manager">Manager</option>
+                                <option value="Coach">Coach</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Link Pracc / Praki</label>
+                        <input type="text" id="my-inp-praki" placeholder="pracc.com/..." class="w-full bg-moon-void text-white rounded-xl px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Link VLR.gg</label>
+                            <input type="text" id="my-inp-vlr" placeholder="vlr.gg/player/..." class="w-full bg-moon-void text-white rounded-xl px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase tracking-wider text-moon-petal/70 block mb-1">Link Tracker.gg</label>
+                            <input type="text" id="my-inp-tracker" placeholder="tracker.gg/valorant/..." class="w-full bg-moon-void text-white rounded-xl px-3.5 py-2 border border-moon-petal/25 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="my-prof-submit-btn" class="btn-lunar w-full py-3 rounded-full font-bold text-xs tracking-wide shadow-lg mt-2">
+                        Salvar Meu Perfil
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== NAVEGAÇÃO INFERIOR EM FORMATO DE PLANETA ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
+        <div class="w-full max-w-md planet-horizon pt-4 pb-3 px-4 pointer-events-auto flex items-center justify-around text-moon-void">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-0.5 opacity-100 font-bold transition">
+                <i data-lucide="moon" class="w-5 h-5"></i>
+                <span class="text-[10px]">Início</span>
+            </button>
+            <button onclick="switchTab('create')" id="nav-create" class="nav-btn flex flex-col items-center gap-0.5 opacity-65 hover:opacity-100 transition">
+                <i data-lucide="alarm-plus" class="w-5 h-5"></i>
+                <span class="text-[10px]">Alertar</span>
+            </button>
+            <button onclick="switchTab('agenda')" id="nav-agenda" class="nav-btn flex flex-col items-center gap-0.5 opacity-65 hover:opacity-100 transition">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                <span class="text-[10px]">Agenda</span>
+            </button>
+            <button onclick="switchTab('roster')" id="nav-roster" class="nav-btn flex flex-col items-center gap-0.5 opacity-65 hover:opacity-100 transition">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span class="text-[10px]">Time</span>
+            </button>
+            <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-0.5 opacity-65 hover:opacity-100 transition">
+                <i data-lucide="user-circle" class="w-5 h-5"></i>
+                <span class="text-[10px]">Perfil</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MODAL: PERFIL COMPLETO DA JOGADORA & PERMISSÕES ==================== -->
+    <div id="player-profile-modal" class="fixed inset-0 z-50 hidden bg-moon-void/90 backdrop-blur-lg flex items-center justify-center p-4 overflow-y-auto">
+        <div class="moon-card rounded-3xl max-w-sm w-full p-5 relative my-auto max-h-[90vh] overflow-y-auto">
+            <button onclick="closeModal('player-profile-modal')" class="absolute top-4 right-4 moon-pill p-1.5 rounded-full text-moon-petal">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Cabeçalho Visual do Perfil -->
+            <div class="flex flex-col items-center text-center pt-1">
+                <div class="relative">
+                    <img id="prof-avatar-img" src="" alt="Foto" class="w-20 h-20 rounded-full object-cover border-2 border-moon-petal shadow-[0_0_20px_rgba(245,213,224,0.3)] bg-moon-void">
+                    <label id="prof-photo-upload-label" class="hidden absolute bottom-0 right-0 w-7 h-7 rounded-full btn-lunar flex items-center justify-center cursor-pointer shadow-md" title="Trocar Foto">
+                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                        <input type="file" id="prof-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+                    </label>
+                </div>
+
+                <div class="mt-2.5 flex items-center gap-1.5 justify-center">
+                    <h3 id="prof-display-name" class="text-lg font-bold text-white">Luna</h3>
+                    <span id="prof-hierarchy-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                        Dona
+                    </span>
+                </div>
+
+                <p id="prof-display-bio" class="text-xs text-moon-petal/80 mt-1 italic px-2">
+                    "IGL & Duelista • Focada no VCT Game Changers"
+                </p>
+
+                <!-- Cargos atribuídos (estilo Discord) -->
+                <div id="prof-assigned-roles-badges" class="flex flex-wrap justify-center gap-1.5 mt-3">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+
+            <!-- Links Competitivos (Praki, VLR, Tracker) -->
+            <div class="mt-4 pt-3 border-t border-moon-petal/15">
+                <span class="text-[10px] uppercase tracking-wider text-moon-petal/60 block mb-2 text-center">Links Competitivos & Stats</span>
+                <div id="prof-links-buttons" class="grid grid-cols-3 gap-2">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+
+            <!-- Formulário de Edição (Liberado apenas se for o próprio perfil ou se o usuário for Dona/Manager) -->
+            <form id="prof-edit-form" onsubmit="savePlayerProfile(event)" class="hidden mt-4 pt-3 border-t border-moon-petal/15 space-y-2.5 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-moon-petal">Editar Perfil</span>
+                    <span id="prof-edit-permission-tag" class="text-[9px] text-emerald-300">Edição Permitida</span>
+                </div>
+
+                <div>
+                    <label class="text-[10px] text-moon-petal/70 block mb-0.5">Nick / Nome</label>
+                    <input type="text" id="edit-prof-name" required class="w-full bg-moon-void text-white rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="text-[10px] text-moon-petal/70 block mb-0.5">Legenda / Bio</label>
+                    <input type="text" id="edit-prof-bio" placeholder="Sua frase ou sensibilidade..." class="w-full bg-moon-void text-white rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="text-[10px] text-moon-petal/70 block mb-0.5">Link da Foto (URL) ou use a câmera acima</label>
+                    <input type="text" id="edit-prof-avatar-url" placeholder="https://..." class="w-full bg-moon-void text-white rounded-xl px-3 py-1.5 border border-moon-petal/25 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[10px] text-moon-petal/70 block mb-0.5">Agente Principal</label>
+                        <select id="edit-prof-main" class="w-full bg-moon-void text-white rounded-xl px-2.5 py-1.5 border border-moon-petal/25 focus:outline-none">
+                            <!-- Preenchido via JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-moon-petal/70 block mb-0.5">Link Pracc / Praki</label>
+                        <input type="text" id="edit-prof-praki" placeholder="pracc.com/..." class="w-full bg-moon-void text-white rounded-xl px-2.5 py-1.5 border border-moon-petal/25 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[10px] text-moon-petal/70 block mb-0.5">Link VLR.gg</label>
+                        <input type="text" id="edit-prof-vlr" placeholder="vlr.gg/player/..." class="w-full bg-moon-void text-white rounded-xl px-2.5 py-1.5 border border-moon-petal/25 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-moon-petal/70 block mb-0.5">Link Tracker.gg</label>
+                        <input type="text" id="edit-prof-tracker" placeholder="tracker.gg/valorant/..." class="w-full bg-moon-void text-white rounded-xl px-2.5 py-1.5 border border-moon-petal/25 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- CONTROLE ADMINISTRATIVO (LIBERADO PARA TODAS COM AVISO) -->
+                <div id="prof-admin-controls" class="pt-2.5 mt-2 border-t border-moon-petal/20 space-y-2.5 bg-moon-void/50 p-3 rounded-2xl">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-moon-petal block">Hierarquia & Cargos do Time</span>
+                    
+                    <div>
+                        <label class="text-[10px] text-moon-petal/80 block mb-1">Nível no Time</label>
+                        <select id="edit-prof-hierarchy" class="w-full bg-moon-void text-white text-xs rounded-xl px-2.5 py-1.5 border border-moon-petal/25 focus:outline-none">
+                            <option value="Player">Player</option>
+                            <option value="Manager">Manager / Coach</option>
+                            <option value="Dona">Dona do Time</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] text-moon-petal/80 block mb-1">Atribuir Cargos (Toque para marcar/desmarcar)</label>
+                        <div id="edit-prof-roles-checkboxes" class="flex flex-wrap gap-1.5">
+                            <!-- Checkboxes estilizados como pílulas coloridas -->
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-lunar w-full py-2.5 rounded-full font-bold text-xs mt-2">
+                    Salvar Alterações do Perfil
+                </button>
+            </form>
+
+            <!-- Mensagem de Somente Leitura caso a jogadora não tenha permissão -->
+            <div id="prof-readonly-notice" class="hidden mt-4 pt-3 border-t border-moon-petal/15 text-center">
+                <p class="text-[11px] text-moon-petal/60">Modo visualização.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: TROCAR CONTA / SELEÇÃO DE INTEGRANTE ==================== -->
+    <div id="account-switcher-modal" class="fixed inset-0 z-50 hidden bg-moon-void/85 backdrop-blur-md flex items-center justify-center p-5">
+        <div class="moon-card rounded-3xl max-w-sm w-full p-5 relative">
+            <button onclick="closeModal('account-switcher-modal')" class="absolute top-4 right-4 moon-pill p-1.5 rounded-full text-moon-petal">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <h3 class="text-base font-bold text-white mb-1">Lunar Stars • Quem está acessando?</h3>
+            <p class="text-xs text-moon-petal/75 mb-3">Todas têm acesso livre para editar. Por favor, selecione seu próprio perfil e não altere nada de outra integrante sem falar com a responsável.</p>
+            <div id="account-switcher-list" class="space-y-2 max-h-60 overflow-y-auto mb-3">
+                <!-- Preenchido via JS -->
+            </div>
+            <button onclick="startNewProfileFlow()" class="btn-lunar w-full py-2.5 rounded-full text-xs font-bold">
+                + Criar Meu Novo Perfil
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ALARME ATIVO TOCANDO AGORA ==================== -->
+    <div id="active-alarm-modal" class="fixed inset-0 z-50 hidden bg-moon-void/90 backdrop-blur-lg flex items-center justify-center p-6">
+        <div class="moon-card rounded-3xl max-w-sm w-full p-6 text-center relative border-2 border-moon-petal/50 shadow-[0_0_50px_rgba(245,213,224,0.35)]">
+            <div class="w-16 h-16 rounded-full bg-moon-petal text-moon-void mx-auto flex items-center justify-center mb-4 animate-bounce">
+                <i data-lucide="bell-ring" class="w-8 h-8"></i>
+            </div>
+            <span id="alarm-modal-counter" class="text-[11px] uppercase tracking-widest px-3 py-1 rounded-full bg-moon-orchid text-white font-bold">
+                Alerta 1 de 3
+            </span>
+            <h2 id="alarm-modal-title" class="text-2xl font-display font-bold text-white mt-3">Scrim • Ascent</h2>
+            <p id="alarm-modal-subtitle" class="text-sm text-moon-petal mt-1">Horário: 20:00 • Entrar no Lobby!</p>
+            
+            <div id="alarm-modal-comp" class="bg-moon-void/60 rounded-2xl p-3 mt-4 text-xs text-left space-y-1 border border-moon-petal/15">
+                <!-- Composição exibida na hora do alerta -->
+            </div>
+
+            <button onclick="stopAlarmSequence()" class="btn-lunar w-full py-3.5 rounded-full font-bold text-sm mt-5">
+                Estou Pronto! Silenciar Alarme
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: INSTRUÇÕES PARA INSTALAR COMO APP ==================== -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden bg-moon-void/85 backdrop-blur-md flex items-center justify-center p-5">
+        <div class="moon-card rounded-3xl max-w-sm w-full p-6 text-center relative">
+            <button onclick="closeModal('install-modal')" class="absolute top-4 right-4 moon-pill p-1.5 rounded-full text-moon-petal">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-moon-orchid to-moon-periwinkle mx-auto flex items-center justify-center mb-3 shadow-lg border border-moon-petal/30">
+                <i data-lucide="moon" class="w-7 h-7 text-moon-petal"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white">Usar como Aplicativo</h3>
+            <p class="text-xs text-moon-petal/80 mt-1 mb-4">Adicione o MoonVal à tela inicial para abrir em tela cheia e receber alertas no celular:</p>
+            
+            <div class="space-y-2.5 text-left text-xs bg-moon-void/60 p-3.5 rounded-2xl border border-moon-petal/15">
+                <p><strong class="text-white">Android (Chrome):</strong> Toque nos <span class="underline">3 pontinhos</span> no canto superior e selecione <em>"Adicionar à tela inicial"</em> ou <em>"Instalar aplicativo"</em>.</p>
+                <p><strong class="text-white">iPhone (Safari):</strong> Toque no ícone de <span class="underline">Compartilhar</span> (quadrado com seta) e depois em <em>"Adicionar à Tela de Início"</em>.</p>
+                <p><strong class="text-white">PC (Chrome/Edge):</strong> Clique no ícone de <span class="underline">Instalar</span> na barra de endereço.</p>
+            </div>
+
+            <button id="native-install-btn" onclick="triggerNativeInstall()" class="hidden btn-lunar w-full py-2.5 rounded-full font-semibold text-xs mt-4">
+                Instalar Agora Automaticamente
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONEXÃO COM BANCO DE DADOS EXTERNO ==================== -->
+    <div id="cloud-config-modal" class="fixed inset-0 z-50 hidden bg-moon-void/90 backdrop-blur-lg flex items-center justify-center p-4 overflow-y-auto">
+        <div class="moon-card rounded-3xl max-w-sm w-full p-5 relative my-auto">
+            <button onclick="closeModal('cloud-config-modal')" class="absolute top-4 right-4 moon-pill p-1.5 rounded-full text-moon-petal">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-2 mb-1">
+                <i data-lucide="database" class="w-5 h-5 text-moon-petal"></i>
+                <h3 class="text-base font-bold text-white">Banco de Dados • Supabase</h3>
+            </div>
+            <p id="cloud-modal-status" class="text-[11px] text-amber-300 mb-3">Aguardando chaves do Supabase...</p>
+
+            <div class="bg-moon-void/60 p-3 rounded-2xl border border-moon-petal/15 text-[11px] text-moon-petal/85 space-y-2 mb-3">
+                <p>Passo a passo grátis em <strong>supabase.com</strong> (sem cartão):</p>
+                <ol class="list-decimal list-inside space-y-1 text-[10px] text-moon-petal/80">
+                    <li>Crie uma conta e um novo projeto no <strong>supabase.com</strong></li>
+                    <li>Vá em <strong>SQL Editor</strong> (menu esquerdo) e rode este comando:<br>
+                        <code class="block bg-black/50 p-1.5 rounded mt-1 text-[9px] text-emerald-300 select-all">create table moonval_team (id text primary key, data jsonb); alter table moonval_team disable row level security;</code>
+                    </li>
+                    <li>Vá em <strong>Project Settings &gt; API</strong> e copie a <strong>Project URL</strong> e a <strong>anon public key</strong> abaixo:</li>
+                </ol>
+            </div>
+
+            <form onsubmit="saveSupabaseConfig(event)" class="space-y-2.5">
+                <div>
+                    <label class="text-[10px] text-moon-petal/70 block mb-0.5">Project URL</label>
+                    <input type="text" id="sb-url-input" placeholder="https://xyzcompany.supabase.co" class="w-full bg-moon-void text-white text-xs font-mono rounded-xl px-3 py-2 border border-moon-petal/25 focus:outline-none">
+                </div>
+                <div>
+                    <label class="text-[10px] text-moon-petal/70 block mb-0.5">Anon Public Key</label>
+                    <input type="text" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-moon-void text-white text-xs font-mono rounded-xl px-3 py-2 border border-moon-petal/25 focus:outline-none">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="exportBackupJSON()" class="flex-1 moon-pill py-2.5 rounded-full text-[11px] font-semibold text-moon-petal hover:bg-moon-orchid/60">
+                        Exportar Backup
+                    </button>
+                    <button type="submit" class="flex-1 btn-lunar py-2.5 rounded-full text-[11px] font-bold">
+                        Conectar Supabase
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST / MENSAGEM FLUTUANTE ==================== -->
+    <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden bg-moon-petal text-moon-void px-4 py-2 rounded-full text-xs font-semibold shadow-xl transition-all">
+        Mensagem
+    </div>
+
+    <!-- ==================== SUPABASE REAL-TIME SYNC (REST API DIRETA & LEVE) ==================== -->
+    <script>
+        // Chaves do projeto Supabase da Lunar Stars já configuradas:
+        const HARDCODED_SUPABASE_URL = "https://obsrdactvnuzgdbnatdm.supabase.co";
+        const HARDCODED_SUPABASE_KEY = "sb_publishable_z1qQyubTNISYm2TrCD6YwA_EfpKUptD";
+
+        window.state = window.state || {
+            teamName: 'Lunar Stars',
+            currentUserId: null,
+            roster: [],
+            customRoles: [],
+            events: []
+        };
+
+        function normalizeSupabaseUrl(rawUrl) {
+            if (!rawUrl) return "";
+            return rawUrl.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
+        }
+
+        function getSupabaseHeaders(key, isPost = false) {
+            const headers = {
+                'apikey': key
+            };
+            // Chaves antigas (JWT) usam Bearer; as novas sb_publishable_ usam apenas apikey
+            if (key.startsWith('eyJ')) {
+                headers['Authorization'] = `Bearer ${key}`;
+            }
+            if (isPost) {
+                headers['Content-Type'] = 'application/json';
+                headers['Prefer'] = 'resolution=merge-duplicates';
+            }
+            return headers;
+        }
+
+        let supabaseConfig = {
+            url: normalizeSupabaseUrl(HARDCODED_SUPABASE_URL),
+            key: HARDCODED_SUPABASE_KEY.trim()
+        };
+        let syncPollingTimer = null;
+        let isSavingToCloud = false;
+
+        function setCloudIndicator(connected, text) {
+            const dot = document.getElementById('cloud-dot');
+            const statusText = document.getElementById('cloud-modal-status');
+            if (dot) {
+                dot.className = connected
+                    ? "absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                    : "absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400";
+            }
+            if (statusText) {
+                statusText.textContent = text;
+                statusText.className = connected ? "text-[11px] text-emerald-300 mb-3" : "text-[11px] text-amber-300 mb-3";
+            }
+        }
+
+        async function fetchFromSupabase() {
+            if (!supabaseConfig.url || !supabaseConfig.key || isSavingToCloud) return;
+            try {
+                const endpoint = `${supabaseConfig.url.replace(/\/$/, '')}/rest/v1/moonval_team?id=eq.lunar_stars&select=data`;
+                const res = await fetch(endpoint, {
+                    headers: getSupabaseHeaders(supabaseConfig.key, false)
+                });
+
+                if (!res.ok) {
+                    const errBody = await res.text();
+                    setCloudIndicator(false, `Erro Supabase (${res.status}): rode o comando SQL de permissão abaixo.`);
+                    console.warn("Supabase fetch error:", errBody);
+                    return false;
+                }
+
+                const rows = await res.json();
+                setCloudIndicator(true, "Supabase conectado • Dados salvos e sincronizados com o time!");
+
+                if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+                    const data = rows[0].data;
+                    if (Array.isArray(data.roster)) window.state.roster = data.roster;
+                    if (Array.isArray(data.customRoles) && data.customRoles.length > 0) window.state.customRoles = data.customRoles;
+                    if (Array.isArray(data.events)) window.state.events = data.events;
+
+                    if (!window.state.currentUserId && window.state.roster.length > 0) {
+                        const savedMemberId = window.sessionStorage.getItem('lunar_active_member');
+                        if (savedMemberId) {
+                            const found = window.state.roster.find(p => String(p.id) === String(savedMemberId));
+                            if (found) window.state.currentUserId = found.id;
+                        }
+                    }
+
+                    if (typeof window.refreshAllViews === 'function') {
+                        window.refreshAllViews();
+                    }
+                } else {
+                    // Primeira conexão com tabela vazia: envia estado inicial
+                    await window.persistStateToCloud();
+                }
+                return true;
+            } catch (err) {
+                setCloudIndicator(false, "Falha de conexão com o Supabase. Confira a Project URL.");
+                return false;
+            }
+        }
+
+        window.persistStateToCloud = async function() {
+            if (!supabaseConfig.url || !supabaseConfig.key || !window.state) return;
+            isSavingToCloud = true;
+            try {
+                const endpoint = `${supabaseConfig.url.replace(/\/$/, '')}/rest/v1/moonval_team?on_conflict=id`;
+                const cleanPayload = {
+                    id: 'lunar_stars',
+                    data: {
+                        roster: Array.isArray(window.state.roster) ? window.state.roster : [],
+                        customRoles: Array.isArray(window.state.customRoles) ? window.state.customRoles : [],
+                        events: Array.isArray(window.state.events) ? window.state.events : [],
+                        updatedAt: Date.now()
+                    }
+                };
+
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: getSupabaseHeaders(supabaseConfig.key, true),
+                    body: JSON.stringify(cleanPayload)
+                });
+
+                if (!res.ok) {
+                    const errText = await res.text();
+                    console.warn("Supabase save error:", errText);
+                    setCloudIndicator(false, `Erro ao salvar (${res.status}): rode o SQL grant no Supabase.`);
+                } else {
+                    setCloudIndicator(true, "Supabase conectado • Dados salvos e sincronizados com o time!");
+                }
+            } catch (err) {
+                console.error("Erro ao salvar no Supabase:", err);
+            } finally {
+                isSavingToCloud = false;
+            }
+        };
+
+        window.connectToSupabase = async function(url, key) {
+            if (!url || !key) {
+                setCloudIndicator(false, "Modo Offline • Conecte seu Supabase gratuito abaixo.");
+                return;
+            }
+            supabaseConfig = { url: normalizeSupabaseUrl(url), key: key.trim() };
+            const ok = await fetchFromSupabase();
+            if (ok) {
+                if (syncPollingTimer) clearInterval(syncPollingTimer);
+                // Atualiza a cada 5 segundos para sincronizar alterações das outras jogadoras
+                syncPollingTimer = setInterval(fetchFromSupabase, 5000);
+                if (typeof showToast === 'function') showToast('Supabase conectado com sucesso!');
+                if (typeof closeModal === 'function') closeModal('cloud-config-modal');
+            }
+        };
+
+        if (HARDCODED_SUPABASE_URL && HARDCODED_SUPABASE_KEY) {
+            window.connectToSupabase(HARDCODED_SUPABASE_URL, HARDCODED_SUPABASE_KEY);
+        }
+    </script>
+
+    <script>
+        // ==================== ESTADO DO APLICATIVO (ZERADO PARA LUNAR STARS) ====================
+        const DEFAULT_ROLES = [
+            { id: 'role-duelist', name: 'Duelista', color: '#F5D5E0', category: 'Função In-Game' },
+            { id: 'role-initiator', name: 'Iniciador', color: '#6667AB', category: 'Função In-Game' },
+            { id: 'role-controller', name: 'Controlador', color: '#9D4EDD', category: 'Função In-Game' },
+            { id: 'role-sentinel', name: 'Sentinela', color: '#4CC9F0', category: 'Função In-Game' },
+            { id: 'role-igl', name: 'IGL', color: '#FFD166', category: 'Liderança' }
+        ];
+
+        const state = Object.assign(window.state || {}, {
+            _initialized: true,
+            teamName: 'Lunar Stars',
+            currentUserId: null,
+            roster: (window.state && window.state.roster) ? window.state.roster : [],
+            customRoles: (window.state && window.state.customRoles && window.state.customRoles.length > 0)
+                ? window.state.customRoles
+                : DEFAULT_ROLES,
+            events: (window.state && window.state.events) ? window.state.events : [],
+            agendaFilter: 'ALL',
+            rosterSubtab: 'members'
+        });
+        window.state = state;
+
+        // ==================== FUNÇÕES GLOBAIS DE CHECK-IN E BANCO DE DADOS ====================
+        window.toggleMyCheckin = function() {
+            const activeUser = state.roster.find(p => String(p.id) === String(state.currentUserId));
+            if (!activeUser) {
+                if (typeof showToast === 'function') showToast('Selecione ou crie seu perfil primeiro!');
+                if (typeof openAccountSwitcher === 'function') openAccountSwitcher();
+                return;
+            }
+            if (!state.events || state.events.length === 0) {
+                if (typeof showToast === 'function') showToast('Nenhuma partida agendada para confirmar presença.');
+                return;
+            }
+            const nextEvent = state.events[0];
+            if (!Array.isArray(nextEvent.checkins)) nextEvent.checkins = [];
+
+            const idx = nextEvent.checkins.findIndex(id => String(id) === String(activeUser.id));
+            if (idx !== -1) {
+                nextEvent.checkins.splice(idx, 1);
+                if (typeof showToast === 'function') showToast('Presença removida do lobby.');
+            } else {
+                nextEvent.checkins.push(activeUser.id);
+                if (typeof showToast === 'function') showToast('Presença confirmada no lobby!');
+            }
+
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            if (typeof window.refreshAllViews === 'function') window.refreshAllViews();
+        };
+
+        window.openCloudConfigModal = function() {
+            const modal = document.getElementById('cloud-config-modal');
+            const urlInp = document.getElementById('sb-url-input');
+            const keyInp = document.getElementById('sb-key-input');
+            if (urlInp && supabaseConfig.url) urlInp.value = supabaseConfig.url;
+            if (keyInp && supabaseConfig.key) keyInp.value = supabaseConfig.key;
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.saveSupabaseConfig = async function(e) {
+            if (e) e.preventDefault();
+            const url = document.getElementById('sb-url-input')?.value.trim() || '';
+            const key = document.getElementById('sb-key-input')?.value.trim() || '';
+            if (!url || !key) {
+                if (typeof showToast === 'function') showToast('Preencha a Project URL e a Anon Key.');
+                return;
+            }
+            await window.connectToSupabase(url, key);
+        };
+
+        window.saveCustomFirebaseConfig = async function(e) {
+            if (e) e.preventDefault();
+            const input = document.getElementById('firebase-config-input');
+            const raw = input ? input.value.trim() : '';
+            if (!raw) {
+                if (typeof showToast === 'function') showToast('Cole o firebaseConfig antes de conectar.');
+                return;
+            }
+            if (typeof window.connectToFirestore === 'function') {
+                await window.connectToFirestore(raw);
+                if (typeof showToast === 'function') showToast('Tentando conectar ao banco de dados...');
+            }
+        };
+
+        window.exportBackupJSON = function() {
+            try {
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({
+                    teamName: state.teamName,
+                    roster: state.roster,
+                    customRoles: state.customRoles,
+                    events: state.events
+                }, null, 2));
+                const dlAnchor = document.createElement('a');
+                dlAnchor.setAttribute("href", dataStr);
+                dlAnchor.setAttribute("download", "lunar-stars-backup.json");
+                document.body.appendChild(dlAnchor);
+                dlAnchor.click();
+                dlAnchor.remove();
+                if (typeof showToast === 'function') showToast('Backup exportado com sucesso!');
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        // ==================== CONSTANTES & UTILITÁRIOS ====================
+        const VALORANT_AGENTS = [
+            "Jett", "Raze", "Reyna", "Phoenix", "Yoru", "Neon", "Iso", "Waylay",
+            "Sova", "Breach", "Skye", "KAY/O", "Fade", "Gekko", "Tejo",
+            "Omen", "Brimstone", "Viper", "Astra", "Harbor", "Clove",
+            "Killjoy", "Cypher", "Sage", "Chamber", "Deadlock", "Vyse"
+        ];
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+        window.showToast = showToast;
+
+        function getDefaultAvatar(name) {
+            const initial = (name && name.trim()) ? name.trim().charAt(0).toUpperCase() : 'L';
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+                <defs>
+                    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#7B337E"/>
+                        <stop offset="100%" stop-color="#210635"/>
+                    </linearGradient>
+                </defs>
+                <rect width="120" height="120" rx="60" fill="url(#g)"/>
+                <circle cx="60" cy="60" r="56" fill="none" stroke="#F5D5E0" stroke-opacity="0.35" stroke-width="2"/>
+                <text x="60" y="72" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="bold" fill="#F5D5E0">${initial}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function generateStarfield() {
+            const container = document.getElementById('starfield');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let i = 0; i < 65; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2.5 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = (Math.random() * 100) + '%';
+                star.style.top = (Math.random() * 100) + '%';
+                star.style.setProperty('--duration', (Math.random() * 4 + 2.5) + 's');
+                star.style.setProperty('--opacity', (Math.random() * 0.6 + 0.25).toFixed(2));
+                container.appendChild(star);
+            }
+        }
+
+        function setupPWAManifest() {
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+                    <rect width="512" height="512" rx="110" fill="#210635"/>
+                    <circle cx="256" cy="256" r="150" fill="#7B337E" opacity="0.5"/>
+                    <path d="M290 136a120 120 0 1 0 96 192 96 96 0 1 1-96-192z" fill="#F5D5E0"/>
+                </svg>`;
+                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+                const appleIcon = document.getElementById('apple-touch-icon');
+                if (appleIcon) appleIcon.href = iconUrl;
+
+                const manifest = {
+                    name: "MoonVal • Lunar Stars",
+                    short_name: "MoonVal",
+                    start_url: ".",
+                    display: "standalone",
+                    background_color: "#210635",
+                    theme_color: "#210635",
+                    icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                const manifestLink = document.getElementById('pwa-manifest');
+                if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+            } catch (e) {
+                console.warn('PWA manifest:', e);
+            }
+        }
+
+        // ==================== NAVEGAÇÃO ENTRE ABAS ====================
+        window.switchTab = function(tabName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById('view-' + tabName);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('opacity-100', 'font-bold');
+                btn.classList.add('opacity-65');
+            });
+            const activeBtn = document.getElementById('nav-' + tabName);
+            if (activeBtn) {
+                activeBtn.classList.remove('opacity-65');
+                activeBtn.classList.add('opacity-100', 'font-bold');
+            }
+
+            if (tabName === 'create') buildCompBuilderRows();
+            if (tabName === 'agenda') renderAgenda();
+            if (tabName === 'roster') renderRoster();
+            if (tabName === 'profile') renderMyProfilePage();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeModal = function(modalId) {
+            const el = document.getElementById(modalId);
+            if (el) el.classList.add('hidden');
+        };
+
+        window.openInstallModal = function() {
+            const el = document.getElementById('install-modal');
+            if (el) el.classList.remove('hidden');
+        };
+
+        // ==================== NOTIFICAÇÕES & ÁUDIO (TONE.JS) ====================
+        window.requestNotificationPermission = async function() {
+            if (!('Notification' in window)) {
+                showToast('Navegador sem suporte a notificações.');
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                updateNotificationBadge();
+                if (perm === 'granted') {
+                    showToast('Notificações ativadas com sucesso!');
+                    new Notification('MoonVal • Lunar Stars', {
+                        body: 'Alertas sonoros e visuais ativados para os jogos do time!'
+                    });
+                } else {
+                    showToast('Permissão de notificação bloqueada no navegador.');
+                }
+            } catch (e) {
+                console.warn(e);
+            }
+        };
+
+        function updateNotificationBadge() {
+            const dot = document.getElementById('notif-dot');
+            const label = document.getElementById('notif-label');
+            if (!dot || !label) return;
+            if ('Notification' in window && Notification.permission === 'granted') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                label.textContent = 'Alertas ON';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                label.textContent = 'Ativar Alertas';
+            }
+        }
+
+        async function playAlarmMelody(type = 'celestial') {
+            try {
+                if (window.Tone) {
+                    await Tone.start();
+                    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    const now = Tone.now();
+                    if (type === 'spike') {
+                        synth.triggerAttackRelease('A5', '16n', now);
+                        synth.triggerAttackRelease('A5', '16n', now + 0.18);
+                        synth.triggerAttackRelease('E6', '8n', now + 0.36);
+                    } else if (type === 'chime') {
+                        synth.triggerAttackRelease(['C5', 'G5'], '4n', now);
+                        synth.triggerAttackRelease(['E5', 'B5'], '2n', now + 0.35);
+                    } else {
+                        synth.triggerAttackRelease('F4', '8n', now);
+                        synth.triggerAttackRelease('A4', '8n', now + 0.15);
+                        synth.triggerAttackRelease('C5', '8n', now + 0.3);
+                        synth.triggerAttackRelease('E5', '4n', now + 0.45);
+                    }
+                }
+            } catch (e) {
+                console.warn('Áudio aguardando interação:', e);
+            }
+        }
+
+        window.previewSelectedSound = function() {
+            const sel = document.getElementById('inp-sound');
+            playAlarmMelody(sel ? sel.value : 'celestial');
+        };
+
+        let activeAlarmInterval = null;
+        window.triggerTestAlarm = function() {
+            const ev = state.events[0] || {
+                type: 'SCRIM',
+                map: 'Ascent',
+                time: '20:30',
+                opponent: 'vs Adversário',
+                repeatCount: 3,
+                intervalSec: 30,
+                sound: 'celestial',
+                comp: []
+            };
+            startAlarmSequence(ev);
+        };
+
+        function startAlarmSequence(ev) {
+            stopAlarmSequence();
+            let currentCount = 1;
+            const maxRepeats = parseInt(ev.repeatCount || 3, 10);
+            const intervalMs = Math.max(5, parseInt(ev.intervalSec || 30, 10)) * 1000;
+
+            const fireOnce = () => {
+                const modal = document.getElementById('active-alarm-modal');
+                const counterEl = document.getElementById('alarm-modal-counter');
+                const titleEl = document.getElementById('alarm-modal-title');
+                const subEl = document.getElementById('alarm-modal-subtitle');
+                const compEl = document.getElementById('alarm-modal-comp');
+
+                if (counterEl) counterEl.textContent = `Alerta ${currentCount} de ${maxRepeats}`;
+                if (titleEl) titleEl.textContent = `${ev.type || 'Partida'} • ${ev.map || 'Mapa'}`;
+                if (subEl) subEl.textContent = `Horário: ${ev.time || '--:--'} ${ev.opponent ? '• ' + ev.opponent : ''}`;
+                if (compEl) {
+                    const validComp = (ev.comp || []).filter(c => c.player || c.agent);
+                    compEl.innerHTML = validComp.length > 0
+                        ? validComp.map(c => `<div class="flex justify-between text-moon-petal"><span>${escapeHtml(c.player || 'A definir')}</span><strong class="text-white">${escapeHtml(c.agent || '-')}</strong></div>`).join('')
+                        : '<p class="text-moon-petal/70 text-center">Entrar na call do Discord!</p>';
+                }
+                if (modal) modal.classList.remove('hidden');
+
+                playAlarmMelody(ev.sound || 'celestial');
+                if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification(`MoonVal (${currentCount}/${maxRepeats}): ${ev.type} • ${ev.map}`, {
+                        body: `Horário: ${ev.time}. Entre no lobby!`
+                    });
+                }
+
+                if (currentCount >= maxRepeats) {
+                    clearInterval(activeAlarmInterval);
+                    activeAlarmInterval = null;
+                }
+                currentCount++;
+            };
+
+            fireOnce();
+            if (maxRepeats > 1) {
+                activeAlarmInterval = setInterval(fireOnce, intervalMs);
+            }
+        }
+
+        window.stopAlarmSequence = function() {
+            if (activeAlarmInterval) {
+                clearInterval(activeAlarmInterval);
+                activeAlarmInterval = null;
+            }
+            closeModal('active-alarm-modal');
+        };
+
+        // ==================== CABEÇALHO & CONTA ATIVA ====================
+        function updateHeaderIdentity() {
+            const avatarEl = document.getElementById('header-user-avatar');
+            const nameEl = document.getElementById('header-team-name');
+            const roleTagEl = document.getElementById('header-user-role-tag');
+            const activeUser = state.roster.find(p => String(p.id) === String(state.currentUserId));
+
+            if (activeUser) {
+                if (avatarEl) avatarEl.src = activeUser.avatar || getDefaultAvatar(activeUser.name);
+                if (nameEl) nameEl.textContent = activeUser.name;
+                if (roleTagEl) roleTagEl.textContent = activeUser.hierarchy || 'Player';
+            } else {
+                if (avatarEl) avatarEl.src = getDefaultAvatar('Lunar Stars');
+                if (nameEl) nameEl.textContent = state.teamName || 'Lunar Stars';
+                if (roleTagEl) roleTagEl.textContent = 'Entrar';
+            }
+        }
+
+        window.openAccountSwitcher = function() {
+            const list = document.getElementById('account-switcher-list');
+            if (list) {
+                if (state.roster.length === 0) {
+                    list.innerHTML = `<p class="text-xs text-moon-petal/70 text-center py-4">Nenhuma integrante cadastrada ainda. Crie seu perfil abaixo!</p>`;
+                } else {
+                    list.innerHTML = state.roster.map(p => {
+                        const isSelected = String(p.id) === String(state.currentUserId);
+                        return `
+                            <button onclick="selectActiveUser('${p.id}')" class="w-full flex items-center justify-between p-2.5 rounded-2xl border ${isSelected ? 'border-moon-petal bg-moon-orchid/40' : 'border-moon-petal/15 bg-moon-void/60'} hover:bg-moon-orchid/30 transition text-left">
+                                <div class="flex items-center gap-2.5">
+                                    <img src="${p.avatar || getDefaultAvatar(p.name)}" class="w-9 h-9 rounded-full object-cover border border-moon-petal/40">
+                                    <div>
+                                        <p class="text-xs font-bold text-white">${escapeHtml(p.name)}</p>
+                                        <p class="text-[10px] text-moon-petal/70">${escapeHtml(p.hierarchy || 'Player')} • ${escapeHtml(p.mainAgent || 'Flex')}</p>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full ${isSelected ? 'bg-moon-petal text-moon-void font-bold' : 'moon-pill text-moon-petal'}">
+                                    ${isSelected ? 'Ativa' : 'Selecionar'}
+                                </span>
+                            </button>
+                        `;
+                    }).join('');
+                }
+            }
+            const modal = document.getElementById('account-switcher-modal');
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        window.selectActiveUser = function(playerId) {
+            state.currentUserId = playerId;
+            window.sessionStorage.setItem('lunar_active_member', playerId);
+            closeModal('account-switcher-modal');
+            refreshAllViews();
+            const user = state.roster.find(p => String(p.id) === String(playerId));
+            if (user) showToast(`Conectada como ${user.name}`);
+        };
+
+        window.startNewProfileFlow = function() {
+            state.currentUserId = null;
+            window.sessionStorage.removeItem('lunar_active_member');
+            closeModal('account-switcher-modal');
+            switchTab('profile');
+        };
+
+        // ==================== PAINEL PRINCIPAL (HOME) ====================
+        function renderHome() {
+            const nextPill = document.getElementById('next-event-pill');
+            const heroType = document.getElementById('hero-event-type');
+            const heroMap = document.getElementById('hero-event-map');
+            const cardTitle = document.getElementById('card-title');
+            const cardSub = document.getElementById('card-subtitle');
+            const compList = document.getElementById('card-comp-list');
+            const checkinBtn = document.getElementById('checkin-btn');
+
+            if (!state.events || state.events.length === 0) {
+                if (nextPill) nextPill.textContent = 'Nenhum alarme ativo';
+                if (heroType) heroType.textContent = 'AGUARDANDO';
+                if (heroMap) heroMap.textContent = 'Sem Partida';
+                if (cardTitle) cardTitle.textContent = `${state.teamName} • Agenda Livre`;
+                if (cardSub) cardSub.textContent = 'Nenhuma partida agendada ainda';
+                if (compList) {
+                    compList.innerHTML = `<p class="text-[11px] text-moon-petal/65 text-center py-2">Toque em "Alertar" no menu inferior para marcar um jogo ou scrim.</p>`;
+                }
+                return;
+            }
+
+            const ev = state.events[0];
+            if (nextPill) nextPill.textContent = `${ev.date || ''} às ${ev.time || '--:--'} • ${ev.repeatCount || 3}x alertas`;
+            if (heroType) heroType.textContent = (ev.type || 'PARTIDA').toUpperCase();
+            if (heroMap) heroMap.textContent = ev.map || 'Mapa';
+            if (cardTitle) cardTitle.textContent = `${ev.type || 'Partida'} ${ev.format ? '(' + ev.format + ')' : ''} • ${ev.map || ''}`;
+            if (cardSub) cardSub.textContent = `${ev.date || ''} às ${ev.time || ''} ${ev.opponent ? '• ' + ev.opponent : ''}`;
+
+            const checkins = Array.isArray(ev.checkins) ? ev.checkins : [];
+            const validComp = (ev.comp || []).filter(c => c.player || c.agent);
+
+            if (compList) {
+                if (validComp.length === 0) {
+                    compList.innerHTML = `<p class="text-[11px] text-moon-petal/65 text-center py-1">Composição aberta • ${checkins.length} confirmada(s) no lobby</p>`;
+                } else {
+                    compList.innerHTML = validComp.map(slot => {
+                        const member = state.roster.find(p => p.name === slot.player);
+                        const isReady = member && checkins.some(id => String(id) === String(member.id));
+                        return `
+                            <div class="flex items-center justify-between text-xs bg-moon-void/45 px-3 py-1.5 rounded-xl border border-moon-petal/10">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full ${isReady ? 'bg-emerald-400' : 'bg-moon-petal/30'}"></span>
+                                    <span class="text-white font-medium">${escapeHtml(slot.player || 'A definir')}</span>
+                                </div>
+                                <span class="text-[11px] text-moon-petal font-semibold">${escapeHtml(slot.agent || 'Flex')}</span>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const activeUser = state.roster.find(p => String(p.id) === String(state.currentUserId));
+            const userCheckedIn = activeUser && checkins.some(id => String(id) === String(activeUser.id));
+            if (checkinBtn) {
+                checkinBtn.innerHTML = userCheckedIn
+                    ? `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Presença Confirmada (${checkins.length})</span>`
+                    : `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Confirmar Presença no Lobby (${checkins.length})</span>`;
+            }
+        }
+
+        window.shareMatchSummary = function() {
+            if (!state.events || state.events.length === 0) {
+                showToast('Nenhuma partida agendada para compartilhar.');
+                return;
+            }
+            const ev = state.events[0];
+            const compLines = (ev.comp || [])
+                .filter(c => c.player || c.agent)
+                .map(c => `• ${c.player || 'A definir'}: ${c.agent || 'Flex'}`)
+                .join('\n');
+
+            const text = `*${state.teamName.toUpperCase()} • ${ev.type || 'PARTIDA'}*\n` +
+                `Data: ${ev.date || '-'} às ${ev.time || '-'}\n` +
+                `Mapas: ${ev.map || '-'} ${ev.format ? '(' + ev.format + ')' : ''}\n` +
+                (ev.opponent ? `Info: ${ev.opponent}\n` : '') +
+                (compLines ? `\n*Composição:*\n${compLines}` : '');
+
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            tempArea.remove();
+            showToast('Chamada copiada! Cole no Discord ou WhatsApp.');
+        };
+
+        // ==================== EXPORTAR ALARME NATIVO PARA CELULAR (.ICS) ====================
+        window.downloadMatchICS = function(evId) {
+            const ev = evId
+                ? state.events.find(e => String(e.id) === String(evId))
+                : (state.events && state.events[0]);
+
+            if (!ev) {
+                showToast('Agende uma partida primeiro para adicionar ao alarme do celular.');
+                return;
+            }
+
+            const now = new Date();
+            let year = now.getFullYear();
+            let month = now.getMonth() + 1;
+            let day = now.getDate();
+
+            if (ev.date && ev.date.includes('/')) {
+                const parts = ev.date.split('/').map(Number);
+                if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                    day = parts[0];
+                    month = parts[1];
+                    if (parts.length === 3 && !isNaN(parts[2])) year = parts[2];
+                }
+            }
+
+            let hour = 20;
+            let minute = 0;
+            if (ev.time && ev.time.includes(':')) {
+                const tParts = ev.time.split(':').map(Number);
+                if (!isNaN(tParts[0])) hour = tParts[0];
+                if (!isNaN(tParts[1])) minute = tParts[1];
+            }
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const startDate = new Date(year, month - 1, day, hour, minute, 0);
+            const endDate = new Date(startDate.getTime() + 60 * 60 * 1000); // 1h de duração padrão
+
+            const formatICSDate = (d) =>
+                `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+
+            const compLines = (ev.comp || [])
+                .filter(c => c.player || c.agent)
+                .map(c => `- ${c.player || 'A definir'}: ${c.agent || 'Flex'}`)
+                .join('\\n');
+
+            const leadMins = Math.max(1, parseInt(ev.leadTime, 10) || 15);
+            const summary = `MoonVal: ${ev.type || 'Partida'} - ${ev.map || 'Valorant'}`;
+            const description = `${state.teamName} • ${ev.type || 'Partida'} (${ev.format || 'MD1'})\\nMapa: ${ev.map || '-'}\\n${ev.opponent ? 'Info: ' + ev.opponent + '\\n' : ''}${compLines ? 'Composição:\\n' + compLines : ''}`;
+
+            const icsContent = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//MoonVal//Lunar Stars Valorant//PT',
+                'CALSCALE:GREGORIAN',
+                'BEGIN:VEVENT',
+                `UID:${ev.id || Date.now()}@moonval.app`,
+                `DTSTAMP:${formatICSDate(now)}`,
+                `DTSTART:${formatICSDate(startDate)}`,
+                `DTEND:${formatICSDate(endDate)}`,
+                `SUMMARY:${summary}`,
+                `DESCRIPTION:${description}`,
+                'BEGIN:VALARM',
+                'ACTION:DISPLAY',
+                `DESCRIPTION:${summary} em ${leadMins} minutos!`,
+                `TRIGGER:-PT${leadMins}M`,
+                'END:VALARM',
+                'BEGIN:VALARM',
+                'ACTION:DISPLAY',
+                `DESCRIPTION:${summary} COMEÇANDO AGORA!`,
+                'TRIGGER:PT0M',
+                'END:VALARM',
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+
+            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `lunar-stars-${(ev.type || 'jogo').toLowerCase().replace(/\s+/g, '-')}.ics`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+            showToast('Arquivo de alarme gerado! Abra-o para salvar no despertador/agenda do celular.');
+        };
+
+        // ==================== AGENDAMENTO (CREATE & AGENDA) ====================
+        function buildCompBuilderRows() {
+            const container = document.getElementById('comp-builder-rows');
+            if (!container) return;
+            const playerOptions = `<option value="">-- Jogadora --</option>` +
+                state.roster.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('');
+            const agentOptions = `<option value="">-- Agente --</option>` +
+                VALORANT_AGENTS.map(a => `<option value="${a}">${a}</option>`).join('');
+
+            let html = '';
+            for (let i = 0; i < 5; i++) {
+                html += `
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="comp-player-${i}" class="bg-moon-void text-white text-xs rounded-xl px-2.5 py-2 border border-moon-petal/25 focus:outline-none">
+                            ${playerOptions}
+                        </select>
+                        <select id="comp-agent-${i}" class="bg-moon-void text-white text-xs rounded-xl px-2.5 py-2 border border-moon-petal/25 focus:outline-none">
+                            ${agentOptions}
+                        </select>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        document.querySelectorAll('.day-orb').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('bg-moon-petal');
+                btn.classList.toggle('text-moon-void');
+                btn.classList.toggle('font-bold');
+            });
+        });
+
+        window.saveEvent = function(e) {
+            e.preventDefault();
+            const comp = [];
+            for (let i = 0; i < 5; i++) {
+                const player = document.getElementById(`comp-player-${i}`)?.value || '';
+                const agent = document.getElementById(`comp-agent-${i}`)?.value || '';
+                if (player || agent) comp.push({ player, agent });
+            }
+
+            const days = [];
+            document.querySelectorAll('.day-orb.bg-moon-petal').forEach(b => days.push(b.dataset.day));
+
+            const newEv = {
+                id: 'ev-' + Date.now(),
+                type: document.getElementById('inp-type').value.trim(),
+                format: document.getElementById('inp-format').value.trim(),
+                date: document.getElementById('inp-date').value.trim(),
+                time: document.getElementById('inp-time').value.trim(),
+                map: document.getElementById('inp-map').value.trim(),
+                opponent: document.getElementById('inp-opponent').value.trim(),
+                leadTime: parseInt(document.getElementById('inp-lead-time').value, 10),
+                repeatCount: parseInt(document.getElementById('inp-repeat-count').value, 10),
+                intervalSec: parseInt(document.getElementById('inp-interval-sec').value, 10),
+                sound: document.getElementById('inp-sound').value,
+                comp,
+                repeatDays: days,
+                checkins: [],
+                triggered: false
+            };
+
+            state.events.unshift(newEv);
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+
+            e.target.reset();
+            document.querySelectorAll('.day-orb').forEach(b => b.classList.remove('bg-moon-petal', 'text-moon-void', 'font-bold'));
+            showToast('Compromisso e alarme salvos!');
+            switchTab('home');
+            refreshAllViews();
+        };
+
+        window.filterAgenda = function(filterType) {
+            state.agendaFilter = filterType;
+            document.querySelectorAll('.agenda-filter').forEach(btn => {
+                btn.classList.remove('bg-moon-petal', 'text-moon-void');
+                btn.classList.add('text-moon-petal');
+            });
+            const active = document.getElementById('filter-' + filterType);
+            if (active) {
+                active.classList.add('bg-moon-petal', 'text-moon-void');
+                active.classList.remove('text-moon-petal');
+            }
+            renderAgenda();
+        };
+
+        function renderAgenda() {
+            const list = document.getElementById('agenda-list');
+            if (!list) return;
+
+            const filtered = state.events.filter(ev => {
+                if (state.agendaFilter === 'ALL') return true;
+                return (ev.type || '').toUpperCase().includes(state.agendaFilter);
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="moon-card rounded-3xl p-6 text-center text-xs text-moon-petal/70">Nenhum compromisso encontrado nesta categoria.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(ev => `
+                <div class="moon-card rounded-3xl p-4 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-moon-orchid text-white">${escapeHtml(ev.type || 'Evento')}</span>
+                                ${ev.format ? `<span class="text-[10px] px-2 py-0.5 rounded-full moon-pill text-moon-petal">${escapeHtml(ev.format)}</span>` : ''}
+                            </div>
+                            <h3 class="text-sm font-bold text-white mt-1.5">${escapeHtml(ev.map || 'Mapa a definir')}</h3>
+                            <p class="text-xs text-moon-petal/80">${escapeHtml(ev.date || '')} às ${escapeHtml(ev.time || '')} ${ev.opponent ? '• ' + escapeHtml(ev.opponent) : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="downloadMatchICS('${ev.id}')" class="p-1.5 rounded-full moon-pill text-moon-petal hover:text-white" title="Salvar no Alarme do Celular (.ics)">
+                                <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteEvent('${ev.id}')" class="p-1.5 rounded-full text-moon-petal/60 hover:text-rose-300 hover:bg-moon-void/60" title="Excluir">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-moon-petal/70 pt-2 border-t border-moon-petal/10">
+                        <span>Alarme: ${ev.leadTime || 0}m antes • ${ev.repeatCount || 1}x (${ev.intervalSec || 30}s)</span>
+                        <span>${(ev.checkins || []).length} confirmada(s)</span>
+                    </div>
+                </div>
+            `).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.deleteEvent = function(evId) {
+            state.events = state.events.filter(e => String(e.id) !== String(evId));
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            refreshAllViews();
+            showToast('Compromisso removido.');
+        };
+
+        // ==================== TIME, CARGOS & PERFIS ====================
+        window.switchRosterSubtab = function(subtab) {
+            state.rosterSubtab = subtab;
+            const memPanel = document.getElementById('roster-members-panel');
+            const rolePanel = document.getElementById('roster-roles-panel');
+            const memBtn = document.getElementById('subtab-members');
+            const roleBtn = document.getElementById('subtab-roles');
+
+            if (subtab === 'members') {
+                memPanel?.classList.remove('hidden');
+                rolePanel?.classList.add('hidden');
+                memBtn?.classList.add('bg-moon-petal', 'text-moon-void');
+                memBtn?.classList.remove('text-moon-petal');
+                roleBtn?.classList.remove('bg-moon-petal', 'text-moon-void');
+                roleBtn?.classList.add('text-moon-petal');
+            } else {
+                memPanel?.classList.add('hidden');
+                rolePanel?.classList.remove('hidden');
+                roleBtn?.classList.add('bg-moon-petal', 'text-moon-void');
+                roleBtn?.classList.remove('text-moon-petal');
+                memBtn?.classList.remove('bg-moon-petal', 'text-moon-void');
+                memBtn?.classList.add('text-moon-petal');
+            }
+        };
+
+        function renderRoster() {
+            const rosterList = document.getElementById('roster-list');
+            if (rosterList) {
+                if (state.roster.length === 0) {
+                    rosterList.innerHTML = `<p class="text-xs text-moon-petal/65 text-center py-4">Nenhuma integrante na constelação ainda. Cadastre abaixo ou na aba Perfil!</p>`;
+                } else {
+                    rosterList.innerHTML = state.roster.map(p => {
+                        const roleBadges = (p.roles || []).map(rId => {
+                            const roleObj = state.customRoles.find(r => r.id === rId);
+                            if (!roleObj) return '';
+                            return `<span class="text-[9px] px-2 py-0.5 rounded-full font-semibold border" style="background:${roleObj.color}22; color:${roleObj.color}; border-color:${roleObj.color}55">${escapeHtml(roleObj.name)}</span>`;
+                        }).join('');
+
+                        return `
+                            <div onclick="openPlayerProfile('${p.id}')" class="flex items-center justify-between p-2.5 rounded-2xl bg-moon-void/55 border border-moon-petal/15 hover:border-moon-petal/40 cursor-pointer transition">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img src="${p.avatar || getDefaultAvatar(p.name)}" class="w-11 h-11 rounded-full object-cover border border-moon-petal/40 shrink-0">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <h4 class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</h4>
+                                            <span class="text-[9px] px-1.5 py-0.2 rounded-full bg-moon-orchid/70 text-moon-petal font-semibold shrink-0">${escapeHtml(p.hierarchy || 'Player')}</span>
+                                        </div>
+                                        <p class="text-[10px] text-moon-petal/70 truncate">${escapeHtml(p.bio || 'Sem bio definida')}</p>
+                                        <div class="flex flex-wrap gap-1 mt-1">${roleBadges}</div>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-moon-petal/60 shrink-0"></i>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const rolesList = document.getElementById('custom-roles-list');
+            if (rolesList) {
+                rolesList.innerHTML = state.customRoles.map(r => `
+                    <div class="flex items-center justify-between p-2.5 rounded-2xl bg-moon-void/60 border border-moon-petal/15">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${r.color}; box-shadow: 0 0 8px ${r.color}"></span>
+                            <div>
+                                <p class="text-xs font-bold text-white">${escapeHtml(r.name)}</p>
+                                <p class="text-[10px] text-moon-petal/65">${escapeHtml(r.category || 'Função')}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="editCustomRole('${r.id}')" class="p-1.5 rounded-full moon-pill text-moon-petal hover:text-white" title="Editar Cargo">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteCustomRole('${r.id}')" class="p-1.5 rounded-full moon-pill text-rose-300 hover:bg-rose-950" title="Excluir Cargo">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.addPlayer = function() {
+            const nameInp = document.getElementById('new-player-name');
+            const hierInp = document.getElementById('new-player-hierarchy');
+            const name = nameInp ? nameInp.value.trim() : '';
+            if (!name) {
+                showToast('Digite o nick da jogadora.');
+                return;
+            }
+            const newPlayer = {
+                id: 'pl-' + Date.now(),
+                name,
+                hierarchy: hierInp ? hierInp.value : 'Player',
+                bio: '',
+                avatar: '',
+                mainAgent: 'Jett',
+                praki: '',
+                vlr: '',
+                tracker: '',
+                roles: []
+            };
+            state.roster.push(newPlayer);
+            if (!state.currentUserId) {
+                state.currentUserId = newPlayer.id;
+                window.sessionStorage.setItem('lunar_active_member', newPlayer.id);
+            }
+            if (nameInp) nameInp.value = '';
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            refreshAllViews();
+            showToast(`${name} adicionada ao time!`);
+        };
+
+        window.saveCustomRole = function() {
+            const id = document.getElementById('edit-role-id')?.value;
+            const name = document.getElementById('role-name-input')?.value.trim();
+            const color = document.getElementById('role-color-input')?.value || '#F5D5E0';
+            const category = document.getElementById('role-category-input')?.value || 'Função In-Game';
+
+            if (!name) {
+                showToast('Digite o nome do cargo.');
+                return;
+            }
+
+            if (id) {
+                const role = state.customRoles.find(r => r.id === id);
+                if (role) {
+                    role.name = name;
+                    role.color = color;
+                    role.category = category;
+                }
+                showToast('Cargo atualizado!');
+            } else {
+                state.customRoles.push({
+                    id: 'role-' + Date.now(),
+                    name,
+                    color,
+                    category
+                });
+                showToast('Cargo criado com sucesso!');
+            }
+
+            resetRoleForm();
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            refreshAllViews();
+        };
+
+        window.editCustomRole = function(roleId) {
+            const role = state.customRoles.find(r => r.id === roleId);
+            if (!role) return;
+            document.getElementById('edit-role-id').value = role.id;
+            document.getElementById('role-name-input').value = role.name;
+            document.getElementById('role-color-input').value = role.color;
+            document.getElementById('role-category-input').value = role.category || 'Função In-Game';
+            document.getElementById('save-role-btn').textContent = 'Atualizar';
+            document.getElementById('cancel-role-edit-btn')?.classList.remove('hidden');
+        };
+
+        window.resetRoleForm = function() {
+            document.getElementById('edit-role-id').value = '';
+            document.getElementById('role-name-input').value = '';
+            document.getElementById('role-color-input').value = '#F5D5E0';
+            document.getElementById('save-role-btn').textContent = 'Criar Cargo';
+            document.getElementById('cancel-role-edit-btn')?.classList.add('hidden');
+        };
+
+        window.deleteCustomRole = function(roleId) {
+            state.customRoles = state.customRoles.filter(r => r.id !== roleId);
+            state.roster.forEach(p => {
+                if (Array.isArray(p.roles)) p.roles = p.roles.filter(id => id !== roleId);
+            });
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            refreshAllViews();
+            showToast('Cargo removido.');
+        };
+
+        // ==================== MODAL DE PERFIL DA INTEGRANTE ====================
+        let editingModalPlayerId = null;
+
+        window.openPlayerProfile = function(playerId) {
+            const player = state.roster.find(p => String(p.id) === String(playerId));
+            if (!player) return;
+            editingModalPlayerId = player.id;
+
+            document.getElementById('prof-avatar-img').src = player.avatar || getDefaultAvatar(player.name);
+            document.getElementById('prof-display-name').textContent = player.name;
+            document.getElementById('prof-hierarchy-badge').textContent = player.hierarchy || 'Player';
+            document.getElementById('prof-display-bio').textContent = player.bio ? `"${player.bio}"` : 'Integrante da Lunar Stars';
+
+            const badgesContainer = document.getElementById('prof-assigned-roles-badges');
+            badgesContainer.innerHTML = (player.roles || []).map(rId => {
+                const r = state.customRoles.find(x => x.id === rId);
+                if (!r) return '';
+                return `<span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold border" style="background:${r.color}25; color:${r.color}; border-color:${r.color}66">${escapeHtml(r.name)}</span>`;
+            }).join('');
+
+            const linksContainer = document.getElementById('prof-links-buttons');
+            const makeLinkBtn = (label, url) => {
+                if (!url) {
+                    return `<span class="text-center py-2 rounded-xl bg-moon-void/40 text-moon-petal/35 text-[11px] border border-moon-petal/10">${label}</span>`;
+                }
+                const fullUrl = url.startsWith('http') ? url : 'https://' + url;
+                return `<a href="${escapeHtml(fullUrl)}" target="_blank" rel="noopener" class="text-center py-2 rounded-xl moon-pill text-white hover:bg-moon-orchid text-[11px] font-semibold transition">${label}</a>`;
+            };
+            linksContainer.innerHTML =
+                makeLinkBtn('Pracc/Praki', player.praki) +
+                makeLinkBtn('VLR.gg', player.vlr) +
+                makeLinkBtn('Tracker.gg', player.tracker);
+
+            // Permissões abertas para todas (conforme solicitado)
+            document.getElementById('prof-edit-form').classList.remove('hidden');
+            document.getElementById('prof-photo-upload-label').classList.remove('hidden');
+            document.getElementById('prof-readonly-notice').classList.add('hidden');
+
+            document.getElementById('edit-prof-name').value = player.name || '';
+            document.getElementById('edit-prof-bio').value = player.bio || '';
+            document.getElementById('edit-prof-avatar-url').value = player.avatar || '';
+            document.getElementById('edit-prof-praki').value = player.praki || '';
+            document.getElementById('edit-prof-vlr').value = player.vlr || '';
+            document.getElementById('edit-prof-tracker').value = player.tracker || '';
+            document.getElementById('edit-prof-hierarchy').value = player.hierarchy || 'Player';
+
+            const mainSel = document.getElementById('edit-prof-main');
+            mainSel.innerHTML = VALORANT_AGENTS.map(a => `<option value="${a}" ${player.mainAgent === a ? 'selected' : ''}>${a}</option>`).join('');
+
+            const rolesCheckboxes = document.getElementById('edit-prof-roles-checkboxes');
+            rolesCheckboxes.innerHTML = state.customRoles.map(r => {
+                const checked = (player.roles || []).includes(r.id);
+                return `
+                    <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition" style="background:${checked ? r.color + '33' : '#210635'}; color:${r.color}; border-color:${r.color}">
+                        <input type="checkbox" value="${r.id}" class="prof-role-chk accent-pink-300" ${checked ? 'checked' : ''}>
+                        <span>${escapeHtml(r.name)}</span>
+                    </label>
+                `;
+            }).join('');
+
+            document.getElementById('player-profile-modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.handlePhotoUpload = function(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const imgUrl = evt.target.result;
+                document.getElementById('prof-avatar-img').src = imgUrl;
+                document.getElementById('edit-prof-avatar-url').value = imgUrl;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.savePlayerProfile = function(e) {
+            e.preventDefault();
+            const player = state.roster.find(p => String(p.id) === String(editingModalPlayerId));
+            if (!player) return;
+
+            player.name = document.getElementById('edit-prof-name').value.trim();
+            player.bio = document.getElementById('edit-prof-bio').value.trim();
+            player.avatar = document.getElementById('edit-prof-avatar-url').value.trim();
+            player.mainAgent = document.getElementById('edit-prof-main').value;
+            player.praki = document.getElementById('edit-prof-praki').value.trim();
+            player.vlr = document.getElementById('edit-prof-vlr').value.trim();
+            player.tracker = document.getElementById('edit-prof-tracker').value.trim();
+            player.hierarchy = document.getElementById('edit-prof-hierarchy').value;
+
+            const selectedRoles = [];
+            document.querySelectorAll('.prof-role-chk:checked').forEach(chk => selectedRoles.push(chk.value));
+            player.roles = selectedRoles;
+
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            closeModal('player-profile-modal');
+            refreshAllViews();
+            showToast('Perfil atualizado!');
+        };
+
+        // ==================== ABA EXCLUSIVA: MEU PERFIL ====================
+        function renderMyProfilePage() {
+            const mainSel = document.getElementById('my-inp-main');
+            if (mainSel && mainSel.options.length === 0) {
+                mainSel.innerHTML = VALORANT_AGENTS.map(a => `<option value="${a}">${a}</option>`).join('');
+            }
+
+            const activeUser = state.roster.find(p => String(p.id) === String(state.currentUserId));
+            const previewImg = document.getElementById('my-prof-avatar-preview');
+            const headerName = document.getElementById('my-prof-header-name');
+            const headerHier = document.getElementById('my-prof-header-hierarchy');
+            const headerRoles = document.getElementById('my-prof-header-roles');
+
+            if (activeUser) {
+                if (previewImg) previewImg.src = activeUser.avatar || getDefaultAvatar(activeUser.name);
+                if (headerName) headerName.textContent = activeUser.name;
+                if (headerHier) {
+                    headerHier.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-moon-orchid text-moon-petal border border-moon-petal/30';
+                    headerHier.textContent = activeUser.hierarchy || 'Player';
+                }
+                if (headerRoles) {
+                    headerRoles.innerHTML = (activeUser.roles || []).map(rId => {
+                        const r = state.customRoles.find(x => x.id === rId);
+                        if (!r) return '';
+                        return `<span class="text-[10px] px-2.5 py-0.5 rounded-full font-semibold border" style="background:${r.color}25; color:${r.color}; border-color:${r.color}66">${escapeHtml(r.name)}</span>`;
+                    }).join('');
+                }
+
+                document.getElementById('my-inp-name').value = activeUser.name || '';
+                document.getElementById('my-inp-bio').value = activeUser.bio || '';
+                document.getElementById('my-inp-avatar-url').value = activeUser.avatar || '';
+                if (mainSel) mainSel.value = activeUser.mainAgent || 'Jett';
+                document.getElementById('my-inp-hierarchy').value = activeUser.hierarchy || 'Player';
+                document.getElementById('my-inp-praki').value = activeUser.praki || '';
+                document.getElementById('my-inp-vlr').value = activeUser.vlr || '';
+                document.getElementById('my-inp-tracker').value = activeUser.tracker || '';
+            } else {
+                if (previewImg) previewImg.src = getDefaultAvatar('Lunar Stars');
+                if (headerName) headerName.textContent = 'Criar Meu Perfil';
+                if (headerHier) headerHier.textContent = '';
+                if (headerRoles) headerRoles.innerHTML = '';
+                document.getElementById('my-inp-name').value = '';
+                document.getElementById('my-inp-bio').value = '';
+                document.getElementById('my-inp-avatar-url').value = '';
+                document.getElementById('my-inp-praki').value = '';
+                document.getElementById('my-inp-vlr').value = '';
+                document.getElementById('my-inp-tracker').value = '';
+            }
+        }
+
+        window.handleMyProfilePhotoUpload = function(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const imgUrl = evt.target.result;
+                document.getElementById('my-prof-avatar-preview').src = imgUrl;
+                document.getElementById('my-inp-avatar-url').value = imgUrl;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.saveMyProfilePage = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('my-inp-name').value.trim();
+            if (!name) return;
+
+            let activeUser = state.roster.find(p => String(p.id) === String(state.currentUserId));
+            const payload = {
+                name,
+                bio: document.getElementById('my-inp-bio').value.trim(),
+                avatar: document.getElementById('my-inp-avatar-url').value.trim(),
+                mainAgent: document.getElementById('my-inp-main').value,
+                hierarchy: document.getElementById('my-inp-hierarchy').value,
+                praki: document.getElementById('my-inp-praki').value.trim(),
+                vlr: document.getElementById('my-inp-vlr').value.trim(),
+                tracker: document.getElementById('my-inp-tracker').value.trim()
+            };
+
+            if (activeUser) {
+                Object.assign(activeUser, payload);
+            } else {
+                activeUser = Object.assign({ id: 'pl-' + Date.now(), roles: [] }, payload);
+                state.roster.push(activeUser);
+                state.currentUserId = activeUser.id;
+                window.sessionStorage.setItem('lunar_active_member', activeUser.id);
+            }
+
+            if (typeof window.persistStateToCloud === 'function') window.persistStateToCloud();
+            refreshAllViews();
+            showToast('Seu perfil foi salvo na Lunar Stars!');
+        };
+
+        // ==================== RELÓGIO AO VIVO & VERIFICAÇÃO DE ALARMES ====================
+        function startClockAndAlarmWatcher() {
+            const updateClock = () => {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+
+                const clockEl = document.getElementById('live-clock');
+                if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+
+                const countdownEl = document.getElementById('hero-event-countdown');
+                if (state.events && state.events.length > 0) {
+                    const ev = state.events[0];
+                    if (countdownEl) countdownEl.textContent = `${ev.time || '--:--'} • ${hh}:${mm}:${ss}`;
+
+                    // Verifica disparo automático do alarme conferindo data (se informada) e janela do minuto alvo
+                    state.events.forEach(item => {
+                        if (!item.time || item.triggered) return;
+
+                        // Se o usuário preencheu a data (ex: 04/12/2026 ou 04/12), valida o dia/mês
+                        if (item.date && item.date.includes('/')) {
+                            const parts = item.date.split('/').map(Number);
+                            if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                                const sameDay = now.getDate() === parts[0] && (now.getMonth() + 1) === parts[1];
+                                const sameYear = parts.length === 3 && !isNaN(parts[2]) ? now.getFullYear() === parts[2] : true;
+                                if (!sameDay || !sameYear) return;
+                            }
+                        }
+
+                        const [evH, evM] = item.time.split(':').map(Number);
+                        if (!isNaN(evH) && !isNaN(evM)) {
+                            const targetTotalMins = (evH * 60 + evM) - (parseInt(item.leadTime, 10) || 0);
+                            const currentTotalMins = now.getHours() * 60 + now.getMinutes();
+                            // Dispara dentro do minuto alvo (sem depender de pegar exatamente o segundo 00)
+                            if (currentTotalMins === targetTotalMins) {
+                                item.triggered = true;
+                                startAlarmSequence(item);
+                            }
+                        }
+                    });
+                } else {
+                    if (countdownEl) countdownEl.textContent = '--:--:--';
+                }
+            };
+
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        // Destrava o áudio do navegador no primeiro toque, ativa keep-alive silencioso e evita que a tela apague
+        function enableAudioAndWakeLock() {
+            const unlock = async () => {
+                try {
+                    if (window.Tone && Tone.context && Tone.context.state !== 'running') {
+                        await Tone.start();
+                    }
+                    // Mantém um sinal de áudio inaudível ativo para impedir o navegador mobile de congelar o timer
+                    if (!window._silentKeepAliveStarted && (window.AudioContext || window.webkitAudioContext)) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        const ctx = new AudioCtx();
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        gain.gain.value = 0.00001; // Praticamente zero (inaudível)
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        window._silentKeepAliveStarted = true;
+                    }
+                    if ('wakeLock' in navigator && !window._wakeLock) {
+                        window._wakeLock = await navigator.wakeLock.request('screen').catch(() => null);
+                    }
+                } catch (e) {}
+            };
+            document.addEventListener('click', unlock, { passive: true });
+            document.addEventListener('touchstart', unlock, { passive: true });
+        }
+
+        window.refreshAllViews = function() {
+            updateHeaderIdentity();
+            renderHome();
+            renderAgenda();
+            renderRoster();
+            renderMyProfilePage();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            generateStarfield();
+            setupPWAManifest();
+            updateNotificationBadge();
+            enableAudioAndWakeLock();
+            refreshAllViews();
+            startClockAndAlarmWatcher();
+        });
+    </script>
+</body>
+</html>
