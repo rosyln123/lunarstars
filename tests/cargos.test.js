@@ -14,3 +14,13 @@ test('não aceita apelido, cargo parcial, pendência ou tryout',()=>{
   assert(!can({hierarchy:'Dona',accountStatus:'pending'}))
   assert(!can({hierarchy:'Tryout',roleIds:['r']},[{id:'r',name:'IGL'}]))
 })
+test('auditoria é separada da gestão de cargos',()=>{
+  for(const name of ['I.G.L.','GL','Capital']){
+    assert(can({hierarchy:name}))
+    assert(!can({hierarchy:name},[],true))
+  }
+  for(const name of ['Capitão','✦ Capitã','Dona','Manager','A.D.M.']){
+    assert(can({hierarchy:'IGL',roleIds:['a']},[{id:'a',name}],true))
+    assert(!can({hierarchy:'Tryout',roleIds:['a']},[{id:'a',name}],true))
+  }
+})

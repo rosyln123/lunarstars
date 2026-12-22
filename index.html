@@ -410,7 +410,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
     </div>
-    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.5</div>
+    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.6</div>
   </section>
  </main>
 </div>
@@ -664,9 +664,21 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 
             <!-- ==================== ABA 3: AGENDA ==================== -->
             <section id="tab-ponto" class="hidden space-y-4 text-sm">
-                <style>#tab-ponto button{background:#f3c9ee;color:#281635;padding:9px 14px;border-radius:22px;font-weight:700}#ponto-body{overflow-wrap:anywhere}</style>
-                <h2 class="font-display text-xl font-bold">Ponto de treino</h2>
-                <p>Ao entrar na call, peça o código e bata o ponto. Horários de Brasília.</p>
+                <style>
+                #ponto-body,#pendentes-email,#auditList{overflow-wrap:anywhere}
+                #ponto-body button,#pendentes-email button{background:#221f2c;color:#d1baff;padding:10px 15px;border-radius:24px;font-size:12px;font-weight:700}
+                #ponto-body form{display:grid;gap:12px}
+                #ponto-body form button{background:#b492ff;color:#12091f;padding:14px;border-radius:16px;font-size:14px}
+                #ponto-body .moon-input{border-radius:16px;padding:14px;min-width:0;width:100%}
+                #ponto-body input{text-align:center;letter-spacing:.35em;font-size:23px;font-weight:700;text-transform:uppercase}
+                #ponto-body input::placeholder{color:#928c9e}
+                #ponto-body input:focus{outline:2px solid #b492ff}
+                #ponto-body small,#auditList small{display:block;color:#b9b3c6;font-size:11px}
+                #ponto-body summary,#auditList summary{cursor:pointer;color:#d1baff;font-size:12px}
+                .pt-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+                #ponto-body .pt-tag{font-size:11px;color:#d1baff;background:#221f2c;border-radius:18px;padding:6px 11px;white-space:nowrap}
+                </style>
+                <div class="pt-row"><h2 class="font-display text-xl font-bold">Ponto</h2><button class="team-tool" onclick="ponto.executar()">↻ Atualizar</button></div>
                 <div id="ponto-body" class="space-y-3"></div>
             </section>
             <section id="tab-agenda" class="hidden space-y-4">
@@ -828,6 +840,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 
                 <!-- Sub-aba 1: Elenco Oficial -->
                 <div id="roster-subview-members" class="space-y-3">
+                    <details id="auditBox" hidden class="moon-card p-4 text-xs"><summary class="cursor-pointer font-bold">Auditoria</summary><div id="auditList"></div></details>
                     <input class="moon-input" type="search" id="teamSearch" aria-label="Buscar integrante" placeholder="Buscar por nome ou cargo" oninput="filterTeam()">
                     <div id="roster-list" class="space-y-2.5"></div>
                 </div>
@@ -966,10 +979,11 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     <div class="moon-card rounded-3xl p-4 space-y-1">
                         <h3 class="font-display font-bold text-sm text-white flex items-center gap-2">
                             <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i>
-                            Fila de Aprovação de Novos Perfis
+                            Vínculos de e-mail
                         </h3>
-                        <p class="text-[10px] text-moon-petal/75">Novos cadastros ficam na sala de espera até que Dona, Manager, Capitã, Capitão, GL ou IGL aprovem.</p>
+                        <div id="pendentes-email" class="text-xs py-2"></div>
                     </div>
+                    <h3 class="font-display font-bold text-sm">Novos perfis</h3>
                     <div id="pending-accounts-list" class="space-y-2.5"></div>
                 </div>
             </section>
@@ -1606,6 +1620,12 @@ function leadershipRole(user,roles=[]){
                 if(current!==contaAtual||isPushing||priorVersion!==knownCloudVersion)return false;
                 if(current&&row.public){logoutAndOpenLoginGate();showToast('Sessão encerrada. Entre novamente.');return false;}
                 if(current && typeof row.admin==="boolean")current.admin=row.admin;
+                if(current){
+                    current.audit=!!row.audit
+                    campo('auditBox').hidden=!current.audit
+                    if(!current.audit)clearAudit()
+                    if(!current.admin){campo('pendentes-email').replaceChildren();if(currentRosterSubtab==='approve')switchRosterSubtab('members')}
+                }
                 if(!row.same){
                     const data=extractStatePayload({data:row.data});
                     if(!data)throw Error();
@@ -1760,9 +1780,26 @@ function leadershipRole(user,roles=[]){
             }catch(e){loginNotice(e.message,true);}
             finally{enviandoConta=campo('login-submit').disabled=false;}
         }
-        async function carregarVinculos(el){
+        function clearAudit(){
+            campo('auditBox').open=false
+            campo('auditList').replaceChildren()
+        }
+        campo('auditBox').ontoggle=async function(){
+            const el=campo('auditList'), owner=contaAtual
+            if(!this.open||!owner?.audit)return el.replaceChildren()
+            el.textContent='Carregando…'
             try{
-                const lista=await vinculo('pendentes','');
+                const rows=await contaAPI('auditoria',{},owner.access_token)
+                if(owner!==contaAtual||!owner.audit||!this.open)return
+                el.innerHTML=rows.map(r=>`<div class="border-t border-white/10 mt-3 pt-3"><small>${new Date(r.hora).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})} · ${escHtml(r.nome)}</small>${escHtml(r.resultado)} ${escHtml(r.titulo||'')}</div>`).join('')||'Sem registros.'
+            }catch{el.textContent='Auditoria indisponível.'}
+        }
+        async function carregarVinculos(el){
+            const owner=contaAtual
+            if(!owner?.admin)return el.replaceChildren()
+
+            try{
+                const lista=await vinculo('pendentes','');if(owner!==contaAtual||!owner.admin)return;
                 el.textContent=lista.length?'Confirme a identidade e o e-mail com a pessoa antes de liberar o perfil.':'Nenhum vínculo aguardando aprovação.';
                 for(const p of lista){
                     const row=document.createElement('div');
@@ -1795,6 +1832,10 @@ function leadershipRole(user,roles=[]){
             panel.id='rolePanel'
             panel.setAttribute('aria-label','Editar cargos')
             const roles=window.state.customRoles.filter(r=>r.id!=='r_tryout')
+            const key=n=>n.normalize('NFKD').toLowerCase().replace(/[^a-z]/g,'').replace(/^capitao$/,'capita')
+            for(const r of [...DEFAULT_ROLES.slice(0,4),{id:'r_lunar_adm',name:'ADM',category:'Hierarquia',color:'#b292ff'}]){
+                if(!roles.some(x=>leadershipRole({hierarchy:x.name})&&key(x.name)===key(r.name)))roles.push({...r,id:'lead_'+key(r.name)+'_'+crypto.randomUUID()})
+            }
             const selected=(p.roleIds||[]).map(String)
             const hierarchy=p.hierarchy||'Player'
             panel.innerHTML=`<h2 class="text-xl font-bold">${escHtml(p.name)}</h2>
@@ -1815,6 +1856,7 @@ function leadershipRole(user,roles=[]){
               if(String(activeUserId)===id&&!leadershipRole(next,roles))return status.textContent='Outra liderança deve retirar seu acesso.'
               if(leadershipRole(next,roles)!==leadershipRole(p,roles)&&!confirm(p.name+' • '+status.textContent+' Confirmar?'))return
               e.target.disabled=true
+              for(const r of roles)if(next.roleIds.includes(String(r.id))&&!window.state.customRoles.includes(r))window.state.customRoles.push(r)
               Object.assign(p,next)
               const ok=await persistState()
               panel.close()
@@ -2189,6 +2231,8 @@ const ponto = (() => {
         clearTimeout(timer);
         token = null;
         box().replaceChildren();
+        clearAudit()
+        campo('pendentes-email').replaceChildren()
     }
     async function executar(acao='listar', evento='', valor='', login) {
         const rev = ++revision;
@@ -2211,38 +2255,34 @@ const ponto = (() => {
             if (revision===rev) root.inert = false;
         }
     }
-    function render({admin, treinos=[], log=[]}) {
-        const root = box();
-        const h = escHtml;
-        treinos ||= [];
-        let html = '<div class="flex justify-between"><button id="pt-refresh">Atualizar</button><button id="pt-exit">Sair da conta</button></div>';
-        if (admin) {
-            html+=card('<strong>Vínculos de e-mail</strong><div id="pendentes-email">Carregando…</div>');
-            const options = window.state.events.filter(e=>/scrim|treino/i.test(e.type) && !treinos.some(t=>t.id===String(e.id)))
-                .sort((a,b)=>parseEventTimestamp(b)-parseEventTimestamp(a))
-                .map(e=>`<option value="${h(e.id)}">${h(e.date)} • ${h(e.time)} • ${h(e.opponent||e.type)}</option>`).join('');
-            html += card('<strong>Chamada da equipe</strong><p>Abra nos primeiros 15 minutos. Todos os membros ativos, inclusive a liderança, terão 15 minutos para bater ponto.</p>'+
-                (options?'<form data-action="abrir" class="space-y-2"><select class="moon-input w-full" name="event">'+options+'</select><button>Abrir chamada</button></form>':'Nenhum treino novo na Agenda.'));
+    function render({admin, treinos=[]}) {
+        const root=box(), h=escHtml
+        treinos ||= []
+        let html=''
+        if(admin){
+            const options=window.state.events.filter(e=>/scrim|treino/i.test(e.type)&&!treinos.some(t=>t.id===String(e.id)))
+                .sort((a,b)=>Math.abs(parseEventTimestamp(a)-Date.now())-Math.abs(parseEventTimestamp(b)-Date.now()))
+                .map(e=>`<option value="${h(e.id)}">${h(e.date)} · ${h(e.time)} · ${h(e.opponent||e.type)}</option>`).join('')
+            if(options)html+=card('<form data-action="abrir"><select aria-label="Treino" class="moon-input" name="event">'+options+'</select><button>Abrir chamada · 15 min</button></form>')
         }
-        if (!treinos.length) html += card('Nenhuma chamada registrada. Atualize quando a liderança abrir a chamada.');
-        for (const t of treinos) {
-            const me = t.lista.find(p=>p.eu);
-            let content = `<h3 class="font-bold text-base">${h(t.titulo)}</h3><p>${data(t.inicio)} · ${t.aberto?'Ponto até '+data(t.fim):'Encerrado'}</p>`;
-            if (t.codigo) content += '<p>Avise na call • <strong class="text-lg tracking-widest">'+h(t.codigo)+'</strong></p>';
-            if (me && !me.entrada && !me.motivo) {
-                content += `<form class="space-y-2" data-event="${h(t.id)}" data-action="${t.aberto?'entrar':'justificar'}">
-                    ${t.aberto?'<input name="value" class="moon-input w-full" required placeholder="Código da call • 5 tentativas" maxlength="6" minlength="6">':
-                    '<p class="text-amber-200">Falta registrada. Envie sua justificativa para a liderança.</p><textarea class="moon-input w-full" required minlength="3" maxlength="500" name="value" placeholder="Motivo da ausência"></textarea>'}
-                    <button>${t.aberto?'Bater ponto':'Enviar justificativa'}</button></form>`;
+        if(!treinos.some(t=>t.aberto))html+=card('<p class="text-center py-3 text-moon-petal">Nenhuma chamada aberta</p>')
+        let history=''
+        for(const t of treinos){
+            const list=t.lista||[], me=list.find(p=>p.eu)
+            const status=p=>p?.entrada?'Presente':t.aberto?'Em aberto':p?.motivo?'Justificada':'Ausente'
+            const title=`<div class="pt-row"><div><h3 class="font-bold text-base">${h(t.titulo)}</h3><small>${data(t.inicio)}${t.aberto?' · até '+data(t.fim).slice(-5):''} · Brasília</small></div><span class="pt-tag">${me?status(me):'Equipe'}</span></div>`
+            let content=title
+            if(t.codigo)content+='<div class="pt-row"><small>Código da call</small><strong class="text-lg tracking-widest">'+h(t.codigo)+'</strong></div>'
+            if(me&&!me.entrada&&!me.motivo){
+                content+=`<form data-event="${h(t.id)}" data-action="${t.aberto?'entrar':'justificar'}">${t.aberto?
+                    '<label class="text-xs" for="code-'+h(t.id)+'">Código da call</label><input id="code-'+h(t.id)+'" name="value" class="moon-input" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required placeholder="······" maxlength="6" minlength="6"><button>✓　Bater ponto</button>':
+                    '<textarea class="moon-input" aria-label="Motivo da ausência" required minlength="3" maxlength="500" name="value" placeholder="Motivo da ausência"></textarea><button>Enviar justificativa</button>'}</form>`
             }
-            content += t.lista.map(p=>`<p class="border-t border-white/10 pt-2">${h(p.nome)}${p.eu?' (você)':''} · ${p.entrada?'Presente em '+data(p.entrada):t.aberto?'Aguardando':p.motivo?'Falta • justificativa enviada — '+h(p.motivo):'Falta pendente'}</p>`).join('');
-            html += card(content);
+            if(admin)content+=`<details><summary>Presenças · ${list.filter(p=>p.entrada).length}/${list.length}</summary>${list.map(p=>`<div class="border-t border-white/10 py-2 mt-2"><div class="pt-row"><span>${h(p.nome)}</span><small>${status(p)} ${p.entrada?data(p.entrada).slice(-5):''}</small></div>${p.motivo?'<small>'+h(p.motivo)+'</small>':''}</div>`).join('')}</details>`
+            if(t.aberto)html+=card(content)
+            else history+=card(me&&!me.entrada&&!me.motivo?'<details><summary>'+title+'<span>Justificar ausência</span></summary><div class="space-y-3 mt-3">'+content.slice(title.length)+'</div></details>':content)
         }
-        if (admin) html += card('<details><summary>Auditoria • últimos 100 registros</summary>'+(log||[]).map(l=>`<p class="py-2">${data(l.hora)} · ${h(l.nome)} · ${h(l.resultado)} · ${h(treinos.find(t=>t.id===l.treino)?.titulo||l.treino)}</p>`).join('')+'</details>');
-        root.innerHTML = html;
-        if(admin)carregarVinculos(campo('pendentes-email'));
-        root.querySelector('#pt-refresh').onclick = ()=>executar();
-        root.querySelector('#pt-exit').onclick = logoutAndOpenLoginGate;
+        root.innerHTML=html+(history?'<h3 class="font-bold pt-2">Histórico</h3>'+history:'')
         root.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{
             e.preventDefault();
             const fields = new FormData(f);
@@ -2268,7 +2308,7 @@ const ponto = (() => {
             }
 
             currentTab = tabName;
-            if(tabName==='roster')loadMail();
+            if(tabName==='roster'){loadMail();if(currentRosterSubtab==='approve')switchRosterSubtab('approve')}else clearAudit();
             const tabs = ['home', 'create', 'agenda', 'ponto', 'comps', 'roster', 'profile'];
             tabs.forEach(t => {
                 const sec = document.getElementById('tab-' + t);
@@ -3190,6 +3230,7 @@ const ponto = (() => {
         function switchRosterSubtab(sub) {
             if (sub === 'approve' && !canManageTrials()) sub = 'members';
             currentRosterSubtab = sub;
+            if(sub==='approve')carregarVinculos(campo('pendentes-email'));
             ['members', 'tryouts', 'roles', 'approve'].forEach(s => {
                 const view = document.getElementById('roster-subview-' + s);
                 const btn = document.getElementById('subtab-btn-' + s);

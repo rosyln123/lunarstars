@@ -89,6 +89,7 @@ function merge(data,next,m){
       for(const key of ['pin','password','senha','email'])delete p[key]
     }
     if(!leadershipRole(next.roster.find(p=>String(p.id)===m.perfil),next.customRoles))fail(403,'Outra liderança deve remover seu acesso.')
+    if(!m.audit && leadershipRole(next.roster.find(p=>String(p.id)===m.perfil),next.customRoles,true))fail(403,'Outra liderança precisa conceder seu acesso à auditoria.')
     return next
   }
   const own=data.roster.find(p=>p.id===m.perfil)
@@ -112,7 +113,7 @@ module.exports=handler(async req=>{
         return {data:{roster:[]},public:true}
       }
       const r=await db.query("select data,updated_at::text as version from moonval_state where id='main' and updated_at::text<>$1",[req.query.version||''])
-      return {...(r.rows[0]||{same:true}),admin:!!m.admin}
+      return {...(r.rows[0]||{same:true}),admin:!!m.admin,audit:!!m.audit}
     },false)
   }
   if(req.method!=='POST')fail(405,'Método inválido')
@@ -120,7 +121,7 @@ module.exports=handler(async req=>{
   const result=await tx(req,async(db,m)=>{
     if(b.action==='me'){
       if(!m.perfil)return {pendente:true}
-      return {perfil:m.perfil,admin:!!m.admin}
+      return {perfil:m.perfil,admin:!!m.admin,audit:!!m.audit}
     }
     if(b.action==='conta'){
       if(b.acao==='status'){
@@ -136,7 +137,15 @@ module.exports=handler(async req=>{
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
     if(b.action==='entregas' && m.admin)return (await db.query('select perfil,decisao,enviado from ponto.entregas')).rows
-    if(b.action==='ponto')return (await db.query('select ponto_v1($1,$2,$3,$4) as v',[m.perfil,b.acao,b.evento,b.valor])).rows[0].v
+    if(b.action==='auditoria'){
+      if(!m.audit)fail(403,'Acesso restrito à auditoria.')
+      return (await db.query(`select g.hora,coalesce(m.nome,'Equipe') nome,t.titulo,g.resultado
+        from ponto.log g left join ponto.membros m on m.uid=g.pessoa
+        left join ponto.treinos t on t.id=g.treino order by g.hora desc limit 100`)).rows
+    }
+    if(b.action==='ponto'){
+      return (await db.query("select ponto_v1($1,$2,$3,$4) - 'log' as v",[m.perfil,b.acao,b.evento,b.valor])).rows[0].v
+    }
     if(b.action!=='save')fail(400,'Operação inválida')
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
