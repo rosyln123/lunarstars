@@ -79,6 +79,9 @@ module.exports=handler(async req=>{
   if(['signup','login'].includes(b.action))return auth(req,b)
   const result=await tx(req,async(db,m)=>{
     if(b.action==='conta'){
+      if(b.acao==='status'){
+        return (await db.query('select exists(select 1 from ponto.membros where perfil=$1) as vinculado, exists(select 1 from ponto.pedidos where perfil=$1) as pendente',[String(b.alvo)])).rows[0]
+      }
       if(b.acao!=='status'&&!m)fail(401,'Entre novamente.')
       return (await db.query('select lunar_conta($1,$2) as v',[b.acao,b.alvo])).rows[0].v
     }

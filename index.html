@@ -232,7 +232,7 @@
                 <div class="w-16 h-16 rounded-full bg-moon-petal/15 border border-moon-petal/40 flex items-center justify-center mx-auto mb-3 shadow-[0_0_30px_rgba(245,213,224,0.25)]">
                     <i data-lucide="moon" class="w-8 h-8 text-moon-petal"></i>
                 </div>
-                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito • v2.1</span>
+                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito • v2.2</span>
                 <h1 class="font-display font-bold text-2xl text-white mt-1">Quem está logando agora?</h1>
                 <p class="text-xs text-moon-petal/70 mt-1">Selecione seu perfil para entrar ou cadastrar seu e-mail. Quem já tem perfil não precisa criar outro.</p>
             </div>
@@ -255,20 +255,23 @@
                     <span class="text-xs font-bold text-white">Entrando como <span id="login-selected-name" class="text-moon-petal"></span></span>
                     <button type="button" onclick="cancelLoginSelection()" class="text-[10px] text-moon-petal/70 hover:text-white underline">Trocar</button>
                 </div>
-                <p class="text-xs text-moon-petal" role="status" id="login-msg"></p>
+                <p class="text-xs text-moon-petal" role="status" id="login-msg" tabindex="-1" style="padding:12px;border-radius:12px;background:#382648;font-size:14px;line-height:1.5"></p>
+                <button hidden id="check-request" class="btn-lunar w-full rounded-full p-3 text-xs font-bold" onclick="selectLoginAccount(selectedLoginUserId)">Verificar aprovação</button>
+                <div id="login-fields" class="space-y-3">
                 <input id="login-email" type="email" autocomplete="email" placeholder="Seu e-mail" class="moon-input w-full rounded-xl p-3 text-sm">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
-                        <input id="login-pin-input" type="password" autocomplete="current-password" placeholder="Senha • mínimo 8 caracteres" class="moon-input w-full rounded-2xl pl-3.5 pr-9 py-2.5 text-sm text-center tracking-widest font-mono" onkeydown="if(event.key==='Enter') confirmLoginWithPin()">
+                        <input id="login-pin-input" type="password" autocomplete="current-password" placeholder="Senha • mínimo 8 caracteres" class="moon-input w-full rounded-2xl pl-3.5 pr-9 py-2.5 text-sm text-center tracking-widest font-mono" onkeydown="if(event.key==='Enter') confirmLoginWithPin(!campo('login-register-email').hidden)">
                         <button type="button" onclick="togglePasswordVisibility('login-pin-input', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-moon-petal/70 hover:text-white p-1" title="Mostrar/ocultar senha">
                             <i data-lucide="eye" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <button type="button" onclick="confirmLoginWithPin()" class="btn-lunar px-5 py-2.5 rounded-2xl text-xs font-bold">
+                    <button type="button" id="login-submit" onclick="confirmLoginWithPin()" class="btn-lunar px-5 py-2.5 rounded-2xl text-xs font-bold">
                         Entrar
                     </button>
                 </div>
                 <button hidden id="login-register-email" onclick="confirmLoginWithPin(true)" class="btn-lunar w-full rounded-full p-3 text-xs font-bold">Cadastrar meu e-mail e senha</button>
+                </div>
             </div>
 
             <!-- Botão para Criar Novo Perfil (2 etapas para Tryout) -->
@@ -1631,26 +1634,48 @@ function leadershipRole(user,roles=[]){
             validarDados(email,password);
             return contaAPI('signup',{email,password,newPlayer,perfil:selectedLoginUserId});
         }
-        async function selectLoginAccount(userId) {
-            const player=window.state.roster.find(p=>String(p.id)===String(userId));
-            if(!player)return;
-            selectedLoginUserId=String(userId);
-            campo('login-selected-name').textContent=player.name;
-            campo('login-pin-box').classList.remove('hidden');
-            campo('login-email').value=campo('login-pin-input').value='';
-            campo('login-msg').textContent='Consultando cadastro…';
+        function loginNotice(text,error=false){
+            const msg=campo('login-msg');
+            msg.textContent=text;
+            msg.style.color=error?'#ffbaca':'#fff';
+            msg.scrollIntoView({block:'nearest'});
+        }
+        function pendingRequest(){
+            campo('login-pin-input').value='';
+            campo('login-fields').hidden=true;
             campo('login-register-email').hidden=true;
+            campo('check-request').hidden=false;
+            loginNotice('✓ Pedido recebido para '+campo('login-selected-name').textContent+'. Aguarde a aprovação da liderança. Não precisa se cadastrar outra vez. Se não foi você, avise a liderança.');
+            campo('login-msg').focus();
+        }
+        let statusSeq=0;
+        async function selectLoginAccount(userId){
+            const player=window.state.roster.find(p=>String(p.id)===String(userId));
+            if(!player || (enviandoConta && !campo('login-pin-box').classList.contains('hidden')))return;
+            const seq=++statusSeq;
+            selectedLoginUserId=String(userId);
+            campo('login-selected-name').textContent=player.name+' • '+player.hierarchy;
+            campo('login-pin-box').classList.remove('hidden');
+            campo('login-register-box').classList.add('hidden');
+            campo('login-email').value=campo('login-pin-input').value='';
+            campo('login-fields').hidden=campo('check-request').hidden=campo('login-register-email').hidden=true;
             renderLoginGate();
-            campo('login-pin-box').scrollIntoView({block:'nearest'});
-            try {
+            loginNotice('Consultando cadastro…');
+            try{
                 const status=await vinculo('status',userId);
-                if(selectedLoginUserId!==String(userId))return;
-                campo('login-register-email').hidden=status.vinculado;
-                campo('login-msg').textContent=status.vinculado?'Digite o e-mail e a senha da sua conta.':
-                  'Primeiro acesso? Cadastre seu e-mail e uma senha nova. A liderança confere seu e-mail antes de liberar o acesso. Se já cadastrou, use Entrar.';
-            } catch(e){campo('login-msg').textContent=e.message;}
+                if(seq!==statusSeq)return;
+                if(!status.vinculado && status.pendente)return pendingRequest();
+                campo('login-fields').hidden=false;
+                campo('login-register-email').hidden=!!status.vinculado;
+                campo('login-register-email').textContent='Cadastrar meu e-mail e senha • '+player.name;
+                campo('login-pin-input').autocomplete=status.vinculado?'current-password':'new-password';
+                campo('login-submit').textContent=status.vinculado?'Entrar':'Já tenho conta';
+                loginNotice(status.vinculado?'Digite o e-mail e a senha da sua conta.':'Confira se este é seu perfil. Use seu e-mail pessoal e crie uma senha de pelo menos 8 caracteres. A liderança precisa aprovar o vínculo.');
+                campo('login-pin-box').scrollIntoView({block:'nearest'});
+            }catch(e){if(seq===statusSeq){loginNotice(e.message,true);campo('check-request').hidden=false;}}
         }
         function cancelLoginSelection(){
+            if(enviandoConta)return; ++statusSeq;
             selectedLoginUserId=null;
             campo('login-pin-input').value='';
             campo('login-pin-box').classList.add('hidden');
@@ -1662,22 +1687,24 @@ function leadershipRole(user,roles=[]){
             enviandoConta=true;
             try {
                 validarDados(email,password);
+                loginNotice(criar?'Enviando cadastro…':'Entrando…');
                 if(criar){
-                    await cadastrarEmail(email,password);
-                    campo('login-msg').textContent='Cadastro enviado! Confirme seu e-mail com a liderança do time. Após a aprovação, toque em Entrar.';
-                    campo('login-register-email').hidden=true;
+                    const result=await cadastrarEmail(email,password);
+                    if(String(result.perfil)!==id)throw Error('Não foi possível confirmar o cadastro. Verifique seu perfil.');
+                    pendingRequest();
                     return;
                 }
                 const auth=await contaAPI('login',{email,password});
                 const access=await vinculo('entrar',id,auth.access_token);
                 if(selectedLoginUserId!==id)return;
-                if(!access.ok){await contaAPI('logout',{},auth.access_token);campo('login-msg').textContent='Cadastro recebido. A liderança precisa aprovar o vínculo. Depois, entre novamente.';return;}
+                if(!access.ok){await contaAPI('logout',{},auth.access_token);pendingRequest();return;}
                 contaAtual={access_token:auth.access_token,admin:access.admin,email};
                 if(!await fetchFromNeon(true)){contaAtual=null;throw Error('Atualize a página e tente novamente.');}
                 autoEnableAlertsOnAction();
+                campo('login-pin-input').value='';
                 completeLogin(id);
-            }catch(e){campo('login-msg').textContent=e.message;}
-            finally{campo('login-pin-input').value='';enviandoConta=false;}
+            }catch(e){loginNotice(e.message,true);campo('login-msg').focus();}
+            finally{enviandoConta=false;}
         }
         async function carregarVinculos(el){
             try{
@@ -1710,6 +1737,7 @@ function leadershipRole(user,roles=[]){
             }catch{showToast('Envio não confirmado. Confira a configuração de e-mail.');}
         }
         function toggleLoginRegisterForm() {
+            if(enviandoConta)return; cancelLoginSelection();
             if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
             const box = document.getElementById('login-register-box');
             if (box) {
@@ -1811,10 +1839,11 @@ function leadershipRole(user,roles=[]){
                 backRegisterStep();
                 await selectLoginAccount(newPlayer.id);
                 campo('login-email').value=email;
-                campo('login-msg').textContent='Cadastro recebido! Confirme seu e-mail com a liderança. Entre após a aprovação.';
+                pendingRequest();
                 campo('login-register-email').hidden=true;
+            campo('reg-pin').value='';
             }catch(e){showToast(e.message,7000);}
-            finally{campo('reg-pin').value='';enviandoConta=false;}
+            finally{enviandoConta=false;}
         }
 
         function renderPendingApprovalScreen(user) {
