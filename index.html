@@ -232,7 +232,7 @@
                 <div class="w-16 h-16 rounded-full bg-moon-petal/15 border border-moon-petal/40 flex items-center justify-center mx-auto mb-3 shadow-[0_0_30px_rgba(245,213,224,0.25)]">
                     <i data-lucide="moon" class="w-8 h-8 text-moon-petal"></i>
                 </div>
-                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito • v2.2</span>
+                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito • v2.3</span>
                 <h1 class="font-display font-bold text-2xl text-white mt-1">Quem está logando agora?</h1>
                 <p class="text-xs text-moon-petal/70 mt-1">Selecione seu perfil para entrar ou cadastrar seu e-mail. Quem já tem perfil não precisa criar outro.</p>
             </div>
@@ -269,6 +269,11 @@
                     <button type="button" id="login-submit" onclick="confirmLoginWithPin()" class="btn-lunar px-5 py-2.5 rounded-2xl text-xs font-bold">
                         Entrar
                     </button>
+                </div>
+                <div id="old-options" hidden class="space-y-2 text-sm text-moon-petal">
+                    <label><input type="checkbox" id="change-old" onchange="campo('replacement').hidden=!this.checked"> Quero trocar minha senha agora</label>
+                    <input hidden id="replacement" type="password" autocomplete="new-password" placeholder="Nova senha • mínimo 8 caracteres" class="moon-input w-full rounded-xl p-3 text-sm">
+                    <p class="text-xs">Se deixar desmarcado, sua senha atual continua valendo. Recomendamos trocar PINs curtos ou compartilhados.</p>
                 </div>
                 <button hidden id="login-register-email" onclick="confirmLoginWithPin(true)" class="btn-lunar w-full rounded-full p-3 text-xs font-bold">Cadastrar meu e-mail e senha</button>
                 </div>
@@ -1625,9 +1630,10 @@ function leadershipRole(user,roles=[]){
             if(!r.ok)throw Error(data.error||'Falha na conexão. Tente novamente.');
             return data;
         }
-        function validarDados(email,password){
+        function validarDados(email,password,nova=true){
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Digite um e-mail válido.');
-            if(password.length<8) throw Error('Crie uma senha nova com pelo menos 8 caracteres.');
+            if(!password)throw Error('Informe sua senha.');
+            if(nova && password.length<8) throw Error('Crie uma senha nova com pelo menos 8 caracteres.');
         }
         const vinculo=(acao,alvo,token=contaAtual?.access_token)=>contaAPI('conta',{acao,alvo:String(alvo)},token);
         async function cadastrarEmail(email,password,newPlayer){
@@ -1658,25 +1664,39 @@ function leadershipRole(user,roles=[]){
             campo('login-pin-box').classList.remove('hidden');
             campo('login-register-box').classList.add('hidden');
             campo('login-email').value=campo('login-pin-input').value='';
+            campo('replacement').value='';
+            campo('change-old').checked=false;
+            campo('old-options').hidden=campo('replacement').hidden=true;
+            campo('login-submit').hidden=false;
             campo('login-fields').hidden=campo('check-request').hidden=campo('login-register-email').hidden=true;
             renderLoginGate();
             loginNotice('Consultando cadastro…');
             try{
                 const status=await vinculo('status',userId);
                 if(seq!==statusSeq)return;
-                if(!status.vinculado && status.pendente)return pendingRequest();
+                if(!status.vinculado && !status.antigo && status.pendente)return pendingRequest();
                 campo('login-fields').hidden=false;
                 campo('login-register-email').hidden=!!status.vinculado;
                 campo('login-register-email').textContent='Cadastrar meu e-mail e senha • '+player.name;
                 campo('login-pin-input').autocomplete=status.vinculado?'current-password':'new-password';
                 campo('login-submit').textContent=status.vinculado?'Entrar':'Já tenho conta';
                 loginNotice(status.vinculado?'Digite o e-mail e a senha da sua conta.':'Confira se este é seu perfil. Use seu e-mail pessoal e crie uma senha de pelo menos 8 caracteres. A liderança precisa aprovar o vínculo.');
+                const old=status.antigo&&!status.vinculado;
+                campo('login-pin-input').placeholder=old?'Senha ou PIN antigo':status.vinculado?'Sua senha':'Senha • mínimo 8 caracteres';
+                if(old){
+                    campo('old-options').hidden=false;
+                    campo('login-submit').hidden=true;
+                    campo('login-pin-input').autocomplete='current-password';
+                    campo('login-register-email').textContent='Salvar e entrar • '+player.name;
+                    loginNotice('Este perfil já existe. Informe seu e-mail e a senha antiga para entrar sem aguardar aprovação.');
+                }
                 campo('login-pin-box').scrollIntoView({block:'nearest'});
             }catch(e){if(seq===statusSeq){loginNotice(e.message,true);campo('check-request').hidden=false;}}
         }
         function cancelLoginSelection(){
             if(enviandoConta)return; ++statusSeq;
             selectedLoginUserId=null;
+            campo('replacement').value='';
             campo('login-pin-input').value='';
             campo('login-pin-box').classList.add('hidden');
             renderLoginGate();
@@ -1686,15 +1706,24 @@ function leadershipRole(user,roles=[]){
             const id=selectedLoginUserId,email=campo('login-email').value.trim(),password=campo('login-pin-input').value;
             enviandoConta=true;
             try {
-                validarDados(email,password);
+                const antigo=!campo('old-options').hidden;
+                validarDados(email,password,criar&&!antigo);
+                const newPassword=antigo&&campo('change-old').checked?campo('replacement').value:undefined;
+                if(newPassword!==undefined)validarDados(email,newPassword);
                 loginNotice(criar?'Enviando cadastro…':'Entrando…');
-                if(criar){
+                if(criar&&!antigo){
                     const result=await cadastrarEmail(email,password);
                     if(String(result.perfil)!==id)throw Error('Não foi possível confirmar o cadastro. Verifique seu perfil.');
                     pendingRequest();
                     return;
                 }
-                const auth=await contaAPI('login',{email,password});
+                const auth=antigo?await contaAPI('activate',{email,password,newPassword,perfil:id}):await contaAPI('login',{email,password});
+                if(antigo){
+                    campo('replacement').value=campo('login-pin-input').value='';
+                    campo('old-options').hidden=campo('login-register-email').hidden=true;
+                    campo('login-submit').hidden=false;
+                    campo('login-submit').textContent='Entrar';
+                }
                 const access=await vinculo('entrar',id,auth.access_token);
                 if(selectedLoginUserId!==id)return;
                 if(!access.ok){await contaAPI('logout',{},auth.access_token);pendingRequest();return;}

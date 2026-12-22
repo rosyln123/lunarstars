@@ -9,17 +9,44 @@ function editProfile(p,input){
   }
   return p
 }
+async function activate(req,b,email){
+  const perfil=b.perfil
+  if(typeof perfil!=='string'||!perfil||perfil.length>150)fail(400,'Escolha um perfil.')
+  await limit('legacy:'+perfil,5)
+  const old=b.password.trim()
+  const row=(await pool.query('select verifier from lunar.legacy_access where perfil=$1',[perfil])).rows[0]
+  if(!row||!old||Buffer.byteLength(old)>72||!await require('bcryptjs').compare(old,row.verifier))fail(403,'Senha antiga incorreta ou perfil já ativado. Confira o apelido e a senha.')
+  if(b.newPassword!==undefined&&(typeof b.newPassword!=='string'||b.newPassword.length<8||b.newPassword.length>256))fail(400,'A nova senha precisa ter de 8 a 256 caracteres.')
+  const hash=await password(b.newPassword??old)
+  return tx(req,async db=>{
+    const {data}=(await db.query("select data from moonval_state where id='main' for update")).rows[0]
+    const player=data.roster.find(p=>String(p.id)===perfil)
+    if(!player||player.accountStatus==='pending')fail(403,'Perfil não disponível.')
+    const used=await db.query('delete from lunar.legacy_access where perfil=$1 and verifier=$2 returning perfil',[perfil,row.verifier])
+    if(!used.rows.length||(await db.query('select 1 from ponto.membros where perfil=$1',[perfil])).rows.length)fail(409,'Perfil já ativado. Entre com sua conta.')
+    const account=await db.query('insert into lunar.accounts(email,hash,email_confirmed_at) values($1,$2,now()) on conflict do nothing returning id',[email,hash])
+    if(!account.rows.length)fail(409,'E-mail já cadastrado. Use o e-mail pessoal deste perfil.')
+    const uid=account.rows[0].id
+    await db.query('insert into ponto.membros(uid,perfil,nome) values($1,$2,$3)',[uid,perfil,player.name])
+    await db.query("insert into ponto.log(pessoa,resultado) values($1,'Ativação por senha anterior')",[uid])
+    const token=randomBytes(32).toString('hex')
+    await db.query('insert into lunar.sessions(digest,uid) values($1,$2)',[digest(token),uid])
+    return {access_token:token}
+  },false)
+}
 async function auth(req,b){
   const email=String(b.email||'').toLowerCase().trim()
-  if(!/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(email)||email.length>254||typeof b.password!=='string'||b.password.length<8||b.password.length>256)fail(400,'Confira o e-mail e use uma senha de 8 a 256 caracteres.')
+  if(!/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(email)||email.length>254||typeof b.password!=='string'||b.password.length<(b.action==='signup'?8:1)||b.password.length>256)fail(400,'Confira seu e-mail e senha. Senhas novas precisam de 8 a 256 caracteres.')
   await limit('ip:'+String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'').split(',')[0],60)
   await limit('login:'+email,12)
+  if(b.action==='activate')return activate(req,b,email)
   if(b.action==='signup'){
     const hash=await password(b.password)
     return tx(req,async db=>{
       const uid=(await db.query('insert into lunar.accounts(email,hash) values($1,$2) returning id',[email,hash])).rows[0].id
       const {data}=(await db.query("select data from moonval_state where id='main' for update")).rows[0]
       let perfil=b.perfil
+      if(!b.newPlayer&&(await db.query('select 1 from lunar.legacy_access where perfil=$1',[perfil])).rows.length)fail(403,'Atualize a página e use a senha antiga.')
       if(b.newPlayer){
         const p=editProfile({},b.newPlayer)
         if(!p.name?.trim()||data.roster.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))fail(409,'Escolha outro nick ou selecione o perfil existente.')
@@ -76,13 +103,14 @@ module.exports=handler(async req=>{
     },false)
   }
   if(req.method!=='POST')fail(405,'Método inválido')
-  if(['signup','login'].includes(b.action))return auth(req,b)
+  if(['signup','login','activate'].includes(b.action))return auth(req,b)
   const result=await tx(req,async(db,m)=>{
     if(b.action==='conta'){
       if(b.acao==='status'){
-        return (await db.query('select exists(select 1 from ponto.membros where perfil=$1) as vinculado, exists(select 1 from ponto.pedidos where perfil=$1) as pendente',[String(b.alvo)])).rows[0]
+        return (await db.query('select exists(select 1 from ponto.membros where perfil=$1) as vinculado, exists(select 1 from ponto.pedidos where perfil=$1) as pendente, exists(select 1 from lunar.legacy_access where perfil=$1) as antigo',[String(b.alvo)])).rows[0]
       }
       if(b.acao!=='status'&&!m)fail(401,'Entre novamente.')
+      if(b.acao==='entrar'&&!m.perfil&&(await db.query('select 1 from lunar.legacy_access where perfil=$1',[b.alvo])).rows.length)fail(403,'Use a senha antiga deste perfil.')
       return (await db.query('select lunar_conta($1,$2) as v',[b.acao,b.alvo])).rows[0].v
     }
     if(b.action==='logout'){

@@ -1,6 +1,6 @@
 # Operação na Vercel e no Neon
 
-O banco de produção já foi criado. Não execute neon.sql novamente nele. A cópia de migração não inclui PINs, fotos, senhas ou endereços de e-mail. Cada pessoa cadastra seus dados no site e pode enviar uma foto nova. O banco antigo permanece separado.
+O banco de produção já foi criado. Não execute neon.sql novamente nele. A migração inicial excluiu PINs, fotos, senhas e e-mails. A versão 2.3 recebeu verificadores bcrypt para 14 perfis antigos em lunar.legacy_access. Cada ativação consome o verificador e grava a senha escolhida com scrypt. Há um limite de cinco tentativas por perfil a cada 15 minutos. A senha anterior confirma o perfil. A posse da caixa de e-mail não é verificada automaticamente. Cada pessoa cadastra seus dados no site e pode enviar uma foto nova. O banco antigo permanece separado.
 
 ## Primeiro acesso de liderança
 
@@ -15,7 +15,7 @@ Ao desligar um membro, marque ativo como false em ponto.membros. Preserve os reg
 
 ## Configuração técnica
 
-- DATABASE_URL vem da integração Neon na Vercel, apenas em Production. A aplicação usa sessões e senhas protegidas por scrypt na API do servidor. O cadastro não depende do SMTP para abrir uma solicitação. O e-mail é confirmado pela liderança antes de aprovar o vínculo. Não há recuperação automática por e-mail.
+- DATABASE_URL vem da integração Neon na Vercel, apenas em Production. A aplicação usa sessões e senhas protegidas por scrypt na API do servidor. O cadastro não depende do SMTP para abrir uma solicitação. Para contas sem senha anterior, a liderança confirma o e-mail antes de aprovar o vínculo. Não há recuperação automática por e-mail.
 - VAPID_EMAIL deve ser o endereço Gmail remetente da equipe. Mantenha VAPID_PUBLIC e VAPID_PRIVATE já configuradas. Só gere novas chaves com node gerar-chaves.cjs se estiver configurando outro projeto. LUNAR_TOKEN era usado apenas na versão anterior.
 - Em Conta Google da equipe, habilite verificação em duas etapas e gere uma senha de app se disponível. Em Vercel → lunarstars → Settings → Environment Variables, salve a senha de app como GMAIL_APP_PASSWORD do tipo Secret em Production. Não use a senha normal nem envie a chave no chat. Depois faça um Redeploy. Não é necessário configurar SMTP no Supabase.
 - Os avisos são programados por evento em Vercel Queues. O plano gratuito tem limites de uso. Acompanhe as métricas nas duas plataformas. A ausência de horário exato garantido também se aplica ao push.

@@ -4,6 +4,8 @@ revoke all on schema lunar from public;
 create table public.moonval_state(id text primary key,data jsonb not null,updated_at timestamptz default now());
 revoke all on public.moonval_state from public;
 create table lunar.accounts(id uuid primary key default gen_random_uuid(),email text unique not null,hash text not null,email_confirmed_at timestamptz);
+create table if not exists lunar.legacy_access(perfil text primary key, verifier text not null);
+revoke all on lunar.legacy_access from public;
 create table lunar.sessions(digest text primary key,uid uuid references lunar.accounts,expires timestamptz default now()+interval '12 hours');
 create table lunar.limits(k text primary key,hits int,until_at timestamptz);
 create table lunar.devices(endpoint text primary key,player text not null,sub jsonb not null);
