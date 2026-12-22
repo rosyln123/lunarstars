@@ -44,7 +44,7 @@ Em Settings → Build and Deployment, use Framework Preset “Other”, Root Dir
 | lunar_token | Exatamente o valor de LUNAR_TOKEN da Vercel |
 
 2. No SQL Editor → New query, cole todo o conteúdo de alertas.sql e clique em Run. Isso cria o armazenamento das inscrições e o agendamento lunar-alertas. Se já houver outra automação antiga de envio para este site, confira se precisa desativá-la para evitar duplicatas.
-3. Em Cron → Jobs, confira lunar-alertas ativo a cada minuto. A cada minuto com aparelhos inscritos ele chama a Vercel, mesmo sem treino. Isso consome requisições e pode chegar a cerca de 44.640 chamadas em um mês de 31 dias. Acompanhe Usage nas duas plataformas. Para pausar, desative o job.
+3. Em Cron → Jobs, confira lunar-alertas ativo a cada minuto. Com aparelhos inscritos ele chama a Vercel a cada minuto enquanto houver eventos na Agenda ou testes recentes pendentes. Isso consome requisições e pode chegar a cerca de 44.640 chamadas em um mês de 31 dias. Acompanhe Usage nas duas plataformas. Para pausar, desative o job.
 4. A aba Ponto é independente. Se ainda não configurou, siga INSTALAR.md e use ponto.sql uma única vez. Se ela já funciona, mantenha os vínculos e pule esse arquivo.
 
 ## 5. Teste em cada aparelho

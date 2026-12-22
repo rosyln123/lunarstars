@@ -1633,19 +1633,29 @@
             return Object.assign(h, extra || {});
         }
 
+        let knownCloudVersion = '';
+        let retryCloudAfter = 0;
+        let cloudReading = false;
         async function fetchFromSupabase(force = false) {
+            if (cloudReading || (!force && (document.hidden || Date.now() < retryCloudAfter))) return false;
             if (!force && (isPushing || Date.now() - lastLocalWrite < 4000)) return true;
             const dot = document.getElementById('cloud-status-dot');
             try {
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ID}&select=*`, { headers: supaHeaders() });
+                cloudReading = true;
+                const versionFilter = knownCloudVersion && !force
+                    ? '&updated_at=neq.' + encodeURIComponent(knownCloudVersion) : '';
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ID}&select=data,updated_at${versionFilter}`, { headers: supaHeaders(),cache:'no-store' });
                 if (!res.ok) {
                     cloudLoadedOk = false;
-                    cloudStatusMsg = `Não consegui ler a nuvem • HTTP ${res.status}`;
+                    retryCloudAfter = Date.now() + (res.status===402 ? 900000 : 60000);
+                    cloudStatusMsg = res.status===402 ? 'O Supabase suspendeu a sincronização por limite de tráfego. Dados locais podem estar desatualizados.' : `Não consegui ler a nuvem • HTTP ${res.status}`;
+                    if (res.status===402) showToast(cloudStatusMsg,8000);
                     if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
                     return false;
                 }
                 const rows = await res.json();
                 if (Array.isArray(rows) && rows.length > 0) {
+                    knownCloudVersion = rows[0].updated_at || '';
                     let d = rows[0].data;
                     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
                     const ex = d ? extractStatePayload({ data: d }) : null;
@@ -1657,6 +1667,7 @@
                         saveLocalState();
                     }
                 }
+                retryCloudAfter = 0;
                 cloudLoadedOk = true;
                 cloudStatusMsg = `Conectado à nuvem (${(window.state.roster || []).length} perfis)`;
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0';
@@ -1666,6 +1677,8 @@
                 cloudStatusMsg = 'Não consegui ler a nuvem • erro de rede';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
                 return false;
+            } finally {
+                cloudReading = false;
             }
         }
 
@@ -2194,6 +2207,7 @@ const ponto = (() => {
                 });
                 const auth = await r.json();
                 if (revision!==rev) return;
+                if (r.status===402) throw Error('Ponto indisponível por limite de tráfego do Supabase.');
                 if (!r.ok || !auth.access_token) throw Error('Confira o e-mail e a senha do Supabase.');
                 token = auth.access_token;
             }
@@ -2217,6 +2231,7 @@ const ponto = (() => {
             });
             const result = await res.json();
             if (revision!==rev) return;
+            if (res.status===402) throw Error('Ponto indisponível por limite de tráfego do Supabase.');
             if (!res.ok || result.erro) throw Error(result.erro || (res.status===401?'Sessão expirada. Entre novamente.':'Confira a instalação do ponto.sql no Supabase.'));
             if (result.msg) showToast(result.msg);
             render(result);
@@ -4039,7 +4054,7 @@ const ponto = (() => {
                         renderLoginGate();
                     }
                 }
-            }, 5000);
+            }, 15000);
 
             if (window.lucide) lucide.createIcons();
         }

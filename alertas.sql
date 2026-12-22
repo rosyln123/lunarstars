@@ -60,7 +60,7 @@ begin
  if destino is null or destino !~ '^https://[a-zA-Z0-9.-]+$' or chave is null or length(chave)<32 then
    raise exception 'Confira lunar_url e lunar_token no Vault';
  end if;
- if exists(select from devices) then
+ if exists(select from devices) and (exists(select from devices where teste>now()-interval '5 minutes') or exists(select from public.moonval_state where id='main' and jsonb_array_length(data->'events')>0)) then
    perform net.http_post(url:=destino||'/api/alertas',headers:=jsonb_build_object(
     'Content-Type','application/json','Authorization','Bearer '||chave),body:='{}'::jsonb,timeout_milliseconds:=25000);
  end if;
