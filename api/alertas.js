@@ -26,7 +26,7 @@ module.exports=handler(async req=>{
   })
   if(result){
     await limit('push:'+result,8)
-    await deliver(sub,{title:'Lunar Stars',body:'Notificações de treino ativadas!',wave:'teste'})
+    await deliver(sub,{title:'Lunar Stars',body:'Notificações de treino ativadas!',wave:'teste',testId:/^[a-f0-9-]{36}$/.test(req.body.testId)?req.body.testId:undefined})
   }
   return {ok:true}
 })

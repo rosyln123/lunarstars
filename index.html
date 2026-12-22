@@ -6,13 +6,13 @@
     <title>Lunar Stars • Treinos e Ponto</title>
 
     <!-- PWA & Mobile App Icons -->
-    <meta name="theme-color" content="#210635">
+    <meta name="theme-color" content="#09090c">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="MoonVal">
-    <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon-192.png">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23F5D5E0'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='32' fill='%23210635'/%3E%3Cpath d='M74 24A36 36 0 1 0 98 76A28 28 0 1 1 74 24Z' fill='url(%23g)'/%3E%3Ccircle cx='86' cy='34' r='4' fill='%23F5D5E0'/%3E%3C/svg%3E">
+    <meta name="apple-mobile-web-app-title" content="Lunar Stars">
+    <link rel="manifest" href="manifest.json?v=24">
+    <link rel="apple-touch-icon" href="/icon-192.png?v=24">
+    <link rel="icon" type="image/png" href="/icon-192.png?v=24">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -40,14 +40,14 @@
                     },
                     colors: {
                         moon: {
-                            void: '#210635',
-                            deep: '#210635',
-                            plum: '#420D4B',
-                            orchid: '#7B337E',
-                            periwinkle: '#6667AB',
-                            petal: '#F5D5E0',
-                            blush: '#FFDCE8',
-                            glow: '#6667AB',
+                            void: '#09090c',
+                            deep: '#09090c',
+                            plum: '#191522',
+                            orchid: '#503881',
+                            periwinkle: '#8857e9',
+                            petal: '#e2d9ff',
+                            blush: '#efe9ff',
+                            glow: '#8857e9',
                         }
                     }
                 }
@@ -57,8 +57,8 @@
 
     <style>
         body {
-            background: radial-gradient(ellipse at top, #420D4B 0%, #210635 65%, #160324 100%);
-            color: #F5D5E0;
+            background: radial-gradient(ellipse at top, #191522 0%, #09090c 65%, #08080a 100%);
+            color: #e2d9ff;
             font-family: 'Plus Jakarta Sans', sans-serif;
             min-height: 100vh;
             overflow-x: hidden;
@@ -66,8 +66,8 @@
         }
 
         select, select option {
-            background-color: #210635;
-            color: #F5D5E0;
+            background-color: #09090c;
+            color: #e2d9ff;
         }
 
         #starfield {
@@ -81,7 +81,7 @@
         .star {
             position: absolute;
             border-radius: 9999px;
-            background: #F5D5E0;
+            background: #e2d9ff;
             animation: twinkle var(--dur, 4s) ease-in-out infinite alternate;
         }
 
@@ -91,16 +91,16 @@
         }
 
         .moon-card {
-            background: rgba(66, 13, 75, 0.52);
+            background: rgba(22, 19, 30, 0.52);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(245, 213, 224, 0.14);
+            border: 1px solid rgba(186, 149, 255, 0.14);
             box-shadow: 0 10px 30px -10px rgba(10, 2, 20, 0.7);
         }
 
         .moon-pill {
-            background: rgba(123, 51, 126, 0.42);
-            border: 1px solid rgba(245, 213, 224, 0.22);
+            background: rgba(82, 49, 141, 0.42);
+            border: 1px solid rgba(186, 149, 255, 0.22);
             backdrop-filter: blur(8px);
         }
 
@@ -111,9 +111,9 @@
             height: 210px;
             margin: 0 auto;
             border-radius: 9999px;
-            background: radial-gradient(circle at center, rgba(102, 103, 171, 0.24) 0%, rgba(33, 6, 53, 0.72) 68%, rgba(66, 13, 75, 0.92) 100%);
-            border: 1px solid rgba(245, 213, 224, 0.28);
-            box-shadow: 0 0 40px rgba(102, 103, 171, 0.28), inset 0 0 28px rgba(245, 213, 224, 0.12);
+            background: radial-gradient(circle at center, rgba(102, 103, 171, 0.24) 0%, rgba(10, 9, 14, 0.72) 68%, rgba(22, 19, 30, 0.92) 100%);
+            border: 1px solid rgba(186, 149, 255, 0.28);
+            box-shadow: 0 0 40px rgba(102, 103, 171, 0.28), inset 0 0 28px rgba(186, 149, 255, 0.12);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -125,7 +125,7 @@
             position: absolute;
             inset: -7px;
             border-radius: 9999px;
-            border: 1px dashed rgba(245, 213, 224, 0.26);
+            border: 1px dashed rgba(186, 149, 255, 0.26);
             animation: orbitSpin 28s linear infinite;
             pointer-events: none;
         }
@@ -147,8 +147,8 @@
             width: 8px;
             height: 8px;
             border-radius: 9999px;
-            background: #F5D5E0;
-            box-shadow: 0 0 12px #F5D5E0;
+            background: #e2d9ff;
+            box-shadow: 0 0 12px #e2d9ff;
         }
 
         @keyframes orbitSpin {
@@ -158,26 +158,26 @@
 
         /* Horizonte Planetário Original na Barra Inferior */
         .planet-horizon {
-            background: radial-gradient(circle at 50% 0%, rgba(245, 213, 224, 0.22) 0%, rgba(102, 103, 171, 0.42) 48%, rgba(66, 13, 75, 0.96) 100%);
-            border-top: 1px solid rgba(245, 213, 224, 0.28);
+            background: radial-gradient(circle at 50% 0%, rgba(186, 149, 255, 0.22) 0%, rgba(102, 103, 171, 0.42) 48%, rgba(22, 19, 30, 0.96) 100%);
+            border-top: 1px solid rgba(186, 149, 255, 0.28);
             border-top-left-radius: 50% 26px;
             border-top-right-radius: 50% 26px;
-            box-shadow: 0 -10px 35px rgba(245, 213, 224, 0.16);
+            box-shadow: 0 -10px 35px rgba(186, 149, 255, 0.16);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
         }
 
         .moon-input {
             background: rgba(18, 7, 30, 0.65);
-            border: 1px solid rgba(245, 213, 224, 0.22);
+            border: 1px solid rgba(186, 149, 255, 0.22);
             color: #FFF5F9;
             transition: all 0.2s ease;
         }
 
         .moon-input:focus {
             outline: none;
-            border-color: #F5D5E0;
-            box-shadow: 0 0 0 3px rgba(245, 213, 224, 0.18);
+            border-color: #e2d9ff;
+            box-shadow: 0 0 0 3px rgba(186, 149, 255, 0.18);
         }
 
         input[type="date"],
@@ -189,10 +189,10 @@
         }
 
         .btn-lunar {
-            background: linear-gradient(135deg, #F5D5E0 0%, #E7B2C8 100%);
+            background: linear-gradient(135deg, #e2d9ff 0%, #ac89ff 100%);
             color: #210F37;
             font-weight: 700;
-            box-shadow: 0 6px 20px rgba(245, 213, 224, 0.28);
+            box-shadow: 0 6px 20px rgba(186, 149, 255, 0.28);
             transition: transform 0.15s ease, box-shadow 0.2s ease;
         }
 
@@ -205,9 +205,9 @@
         }
 
         @keyframes lunarPulse {
-            0% { box-shadow: 0 0 0 0 rgba(245, 213, 224, 0.55); }
-            70% { box-shadow: 0 0 0 16px rgba(245, 213, 224, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(245, 213, 224, 0); }
+            0% { box-shadow: 0 0 0 0 rgba(186, 149, 255, 0.55); }
+            70% { box-shadow: 0 0 0 16px rgba(186, 149, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(186, 149, 255, 0); }
         }
 
         body.is-tryout button[title="Excluir"],
@@ -217,8 +217,68 @@
 
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: rgba(18, 7, 30, 0.4); }
-        ::-webkit-scrollbar-thumb { background: rgba(245, 213, 224, 0.3); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(186, 149, 255, 0.3); border-radius: 9999px; }
     </style>
+<style>
+#login-gate-screen *{box-sizing:border-box}
+#login-gate-screen button{cursor:pointer;border:0}
+.ls-modes button:not([aria-pressed=true]),.ls-row button{background:none}
+#ls-form .ls-row input{border:0}
+#ls-nick,#replacement{border:0}
+#login-gate-screen button:focus-visible{outline:2px solid #c1a7ff;outline-offset:3px}
+[hidden],.hidden{display:none!important}
+#login-gate-screen{position:fixed;inset:0;z-index:50;display:flex;overflow:auto;background:radial-gradient(ellipse at 24% 43%,#221a32,transparent 59%),#0a090d;padding:clamp(12px,4vw,62px);color:#f8f6ff;font-family:'Plus Jakarta Sans',Arial,sans-serif}
+.ls-frame{margin:auto;display:grid;grid-template-columns:1.04fr 1fr;max-width:1120px;width:100%;min-height:min(710px,86vh);border:1px solid #29262e;border-radius:40px;background:#060608;box-shadow:0 38px 100px #0009;padding:14px;box-sizing:border-box}
+.ls-art{display:flex;flex-direction:column;justify-content:space-between;padding:22px 28px;position:relative}
+.ls-brand,.ls-id,.ls-modes,.ls-row,#login-submit,.ls-choice{display:flex;align-items:center}
+.ls-brand{gap:12px;font:600 23px 'Space Grotesk',Arial,sans-serif;letter-spacing:-1px}
+.ls-brand img{border-radius:100%;box-shadow:0 0 24px #a775ff33}
+.ls-id,.ls-eyebrow,.ls-version{font:11px monospace;letter-spacing:1.8px;color:#aaa4b8;justify-content:space-between}
+.ls-orbit{width:100%;margin:auto;max-height:490px}
+.ls-panel{border:1px solid #27252e;border-radius:28px;background:linear-gradient(135deg,#19171f,#101013 75%);padding:28px clamp(28px,4vw,62px);display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.ls-modes{border-radius:17px;padding:5px;background:#09090b;gap:3px;align-self:center;width:100%}
+.ls-modes button{color:#aaa5b5;border-radius:12px;padding:12px 2px;font-size:12px;font-weight:600;flex:1;white-space:nowrap}
+.ls-modes [aria-pressed=true]{background:#28252f;color:#eee7ff;box-shadow:inset 0 0 0 1px #ffffff0d}
+.ls-modes button:hover{color:white}
+.ls-body{margin:auto 0;padding:42px 0 28px}
+.ls-eyebrow{justify-content:flex-start;color:#b89bf9;display:flex;gap:9px;align-items:center}
+.ls-eyebrow span{font-size:19px}
+.ls-body h1{font:500 clamp(42px,5vw,62px)/1.15 'Space Grotesk',Arial,sans-serif;letter-spacing:-.055em;margin:12px 0}
+#ls-help,#login-msg{color:#b9b5c4;font-size:14px;line-height:1.6}
+#ls-help{margin:0 0 30px}
+#ls-form label{font-size:13px;color:#dfdbe7;font-weight:500}
+#ls-form>label{display:block;margin-bottom:22px}
+.ls-row,#ls-nick,#replacement{border-bottom:1px solid #4f4a59}
+.ls-row:focus-within,#ls-nick:focus,#replacement:focus{border-color:#b08bff}
+#ls-form input:not([type=checkbox]){font:400 16px 'Plus Jakarta Sans',Arial,sans-serif;display:block;background:transparent;width:100%;min-width:0;padding:13px 0;outline:none;color:white}
+#ls-form input::placeholder{color:#878291}
+.ls-row button{padding:10px;color:#b9b3c6}
+.ls-choice{gap:10px;margin:14px 0;accent-color:#ac85ff}
+#self-photo{flex:none;display:grid;place-items:center;background:#482990;border:1px solid #a178ff;border-radius:50%;height:34px;width:34px;overflow:hidden;color:white;font-weight:bold}
+#self-photo img{width:100%;height:100%;object-fit:cover}
+#login-submit{justify-content:space-between;width:100%;padding:14px 21px;margin-top:32px;border-radius:16px;font-size:15px;font-weight:700;line-height:24px;background:#b292ff;color:#160c28}
+#login-submit span+span{font-size:23px}
+#login-submit:hover{background:#c6acff}
+#login-submit:disabled{opacity:.65}
+#login-msg:not(:empty){margin-top:16px;color:#d1baff}
+.ls-version{text-align:right;color:#928c9e;font-size:10px}
+.moon-card{background:#141318ed;border-color:#ffffff17}
+.moon-pill{background:#221f2c;border-color:#ffffff1f}
+.moon-input{background:#0c0b10;border-color:#484253}
+.planet-horizon{background:#0c0b10f7;border:1px solid #ffffff20;border-radius:24px;box-shadow:0 0 32px #0008}
+nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
+.btn-lunar{background:#b492ff;color:#12091f;box-shadow:none}
+@media(max-width:760px){
+#login-gate-screen{padding:12px;background:#070709}
+.ls-frame{display:block;border:0;padding:0;min-height:0;max-width:500px;background:none;box-shadow:none}
+.ls-art{padding:14px 12px 22px;flex-direction:row;align-items:center}
+.ls-art:after{content:'✦';font-size:25px;color:#bb9aff}
+.ls-orbit,.ls-id{display:none}
+.ls-panel{padding:18px clamp(16px,5vw,30px)}
+.ls-body{padding:34px 0 26px}
+.ls-modes button{font-size:11px}
+}
+</style>
 </head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
@@ -226,67 +286,50 @@
     <div id="starfield"></div>
 
     <!-- ==================== TELA DE LOGIN OBRIGATÓRIA ==================== -->
-    <div id="login-gate-screen" class="fixed inset-0 z-50 bg-moon-void/95 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
-        <div class="moon-card rounded-3xl max-w-md w-full p-6 border border-moon-petal/30 relative my-auto">
-            <div class="text-center mb-5">
-                <div class="w-16 h-16 rounded-full bg-moon-petal/15 border border-moon-petal/40 flex items-center justify-center mx-auto mb-3 shadow-[0_0_30px_rgba(245,213,224,0.25)]">
-                    <i data-lucide="moon" class="w-8 h-8 text-moon-petal"></i>
-                </div>
-                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito • v2.3</span>
-                <h1 class="font-display font-bold text-2xl text-white mt-1">Quem está logando agora?</h1>
-                <p class="text-xs text-moon-petal/70 mt-1">Selecione seu perfil para entrar ou cadastrar seu e-mail. Quem já tem perfil não precisa criar outro.</p>
-            </div>
-
-            <!-- Lista de Perfis para Login -->
-            <div id="login-accounts-list" class="space-y-2 max-h-60 overflow-y-auto pr-1 mb-3">
-                <p class="text-xs text-moon-petal/70 text-center py-4">Carregando perfis do time...</p>
-            </div>
-
-            <!-- Status da Nuvem + Recarregar + Chave Custom -->
-            <div class="flex items-center justify-between gap-2 px-1 mb-4 text-[10px] text-moon-petal/65">
-                <span id="login-cloud-status" class="truncate">Conectando...</span>
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="manualReloadProfiles()" class="text-moon-petal/80 hover:text-white underline">Recarregar</button>
-                </div>
-            </div>
-            <!-- Caixa de Senha ao Selecionar Perfil -->
-            <div id="login-pin-box" class="hidden moon-pill rounded-2xl p-4 mb-4 space-y-3 border border-moon-petal/40 bg-moon-void/60">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-white">Entrando como <span id="login-selected-name" class="text-moon-petal"></span></span>
-                    <button type="button" onclick="cancelLoginSelection()" class="text-[10px] text-moon-petal/70 hover:text-white underline">Trocar</button>
-                </div>
-                <p class="text-xs text-moon-petal" role="status" id="login-msg" tabindex="-1" style="padding:12px;border-radius:12px;background:#382648;font-size:14px;line-height:1.5"></p>
-                <button hidden id="check-request" class="btn-lunar w-full rounded-full p-3 text-xs font-bold" onclick="selectLoginAccount(selectedLoginUserId)">Verificar aprovação</button>
-                <div id="login-fields" class="space-y-3">
-                <input id="login-email" type="email" autocomplete="email" placeholder="Seu e-mail" class="moon-input w-full rounded-xl p-3 text-sm">
-                <div class="flex gap-2">
-                    <div class="relative flex-1">
-                        <input id="login-pin-input" type="password" autocomplete="current-password" placeholder="Senha • mínimo 8 caracteres" class="moon-input w-full rounded-2xl pl-3.5 pr-9 py-2.5 text-sm text-center tracking-widest font-mono" onkeydown="if(event.key==='Enter') confirmLoginWithPin(!campo('login-register-email').hidden)">
-                        <button type="button" onclick="togglePasswordVisibility('login-pin-input', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-moon-petal/70 hover:text-white p-1" title="Mostrar/ocultar senha">
-                            <i data-lucide="eye" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                    <button type="button" id="login-submit" onclick="confirmLoginWithPin()" class="btn-lunar px-5 py-2.5 rounded-2xl text-xs font-bold">
-                        Entrar
-                    </button>
-                </div>
-                <div id="old-options" hidden class="space-y-2 text-sm text-moon-petal">
-                    <label><input type="checkbox" id="change-old" onchange="campo('replacement').hidden=!this.checked"> Quero trocar minha senha agora</label>
-                    <input hidden id="replacement" type="password" autocomplete="new-password" placeholder="Nova senha • mínimo 8 caracteres" class="moon-input w-full rounded-xl p-3 text-sm">
-                    <p class="text-xs">Se deixar desmarcado, sua senha atual continua valendo. Recomendamos trocar PINs curtos ou compartilhados.</p>
-                </div>
-                <button hidden id="login-register-email" onclick="confirmLoginWithPin(true)" class="btn-lunar w-full rounded-full p-3 text-xs font-bold">Cadastrar meu e-mail e senha</button>
-                </div>
-            </div>
-
-            <!-- Botão para Criar Novo Perfil (2 etapas para Tryout) -->
-            <div class="border-t border-moon-petal/15 pt-4">
-                <button type="button" onclick="toggleLoginRegisterForm()" class="w-full moon-pill py-3 rounded-2xl text-xs font-bold text-moon-petal hover:bg-moon-orchid/50 transition flex items-center justify-center gap-2">
-                    <i data-lucide="user-plus" class="w-4 h-4"></i>
-                    <span>Primeiro acesso? Criar Meu Perfil</span>
-                </button>
-
-                <div id="login-register-box" class="hidden mt-3 space-y-2.5 bg-moon-void/50 p-3.5 rounded-2xl border border-moon-petal/20">
+    <div id="login-gate-screen">
+ <main class="ls-frame">
+  <aside class="ls-art">
+   <div class="ls-brand"><img src="/icon-192.png?v=24" alt="" width="42" height="42">Lunar Stars</div>
+   <svg class="ls-orbit" viewBox="0 0 500 500" aria-hidden="true">
+    <defs>
+     <radialGradient id="ls-core" cx="76%" cy="72%" r="80%"><stop stop-color="#09080d"/><stop offset=".63" stop-color="#120d1e"/><stop offset=".91" stop-color="#6943ad"/><stop offset="1" stop-color="#e6d5ff"/></radialGradient>
+     <radialGradient id="ls-light"><stop stop-color="#8d53fc" stop-opacity=".6"/><stop offset="1" stop-color="#7c3cff" stop-opacity="0"/></radialGradient>
+     <linearGradient id="ls-ring"><stop stop-color="#ede6ff"/><stop offset=".5" stop-color="#9854fe"/><stop offset="1" stop-color="#d8bdff"/></linearGradient>
+     <path id="ls-spark" d="M0 -21Q2 -2 16 0Q2 2 0 21Q-2 2 -16 0Q-2 -2 0 -21" fill="#f8f4ff"/>
+    </defs>
+    <circle cx="225" cy="212" r="214" fill="url(#ls-light)"/>
+    <g fill="none" stroke="#b493ff" stroke-opacity=".22"><circle cx="250" cy="250" r="193"/><circle cx="250" cy="250" r="155" stroke-dasharray="2 7"/><path d="M0 250H500M250 0V500" stroke-opacity=".10"/></g>
+    <g transform="rotate(-25 250 250)"><ellipse cx="250" cy="250" rx="218" ry="55" fill="none" stroke="url(#ls-ring)" stroke-width="2"/></g>
+    <circle cx="250" cy="250" r="125" fill="url(#ls-core)" stroke="#ac86fb" stroke-width="1"/>
+    <g transform="rotate(-25 250 250)" fill="none" stroke="url(#ls-ring)"><path d="M32 250a218 55 0 0 0 436 0" stroke-width="5"/><path d="M20 250a230 63 0 0 0 460 0" opacity=".6"/></g>
+    <use href="#ls-spark" transform="translate(152 171) scale(1.35)"/><use href="#ls-spark" transform="translate(128 145) scale(.45)"/><use href="#ls-spark" transform="translate(386 113)"/><use href="#ls-spark" transform="translate(355 365) scale(.6)"/>
+    <g fill="#c8b4ff"><circle cx="57" cy="250" r="4"/><circle cx="250" cy="443" r="3"/><circle cx="80" cy="119" r="2"/><circle cx="431" cy="327" r="2"/><circle cx="318" cy="91" r="2"/><circle cx="180" cy="396" r="2"/></g>
+   </svg>
+   <div class="ls-id">VALORANT &nbsp; / &nbsp; EQUIPE <span>✦ &nbsp; LS</span></div>
+  </aside>
+  <section class="ls-panel">
+   <div class="ls-modes" role="group" aria-label="Acesso">
+    <button type="button" data-mode="login" aria-pressed="true" onclick="accessMode('login')">Entrar</button>
+    <button type="button" data-mode="old" aria-pressed="false" onclick="accessMode('old')">Ativar perfil</button>
+    <button type="button" data-mode="new" aria-pressed="false" onclick="accessMode('new')">Criar conta</button>
+   </div>
+   <div class="ls-body">
+    <div class="ls-eyebrow"><span>✦</span> ÁREA DA EQUIPE</div>
+    <h1 id="ls-title">Entrar</h1>
+    <p id="ls-help">Acesse sua conta da Lunar Stars.</p>
+    <form id="ls-form" onsubmit="event.preventDefault();confirmLoginWithPin()">
+     <label id="nick-wrap" hidden>Nick do perfil atual<input id="ls-nick" autocomplete="off" placeholder="Nick completo, incluindo a tag"></label>
+     <label>E-mail<div class="ls-row"><input id="login-email" type="email" required autocomplete="username" placeholder="voce@exemplo.com" oninput="previewSelf()"><span hidden id="self-photo"></span></div></label>
+     <label><span id="pass-label">Senha</span><div class="ls-row"><input id="login-pin-input" type="password" required autocomplete="current-password" placeholder="Digite sua senha"><button type="button" aria-label="Mostrar ou ocultar senha" onclick="togglePasswordVisibility('login-pin-input',this)"><i data-lucide="eye" class="w-4 h-4"></i></button></div></label>
+     <div id="ls-legacy" hidden>
+      <label class="ls-choice" id="update-choice"><input id="change-old" type="checkbox" onchange="legacyChoice()"> Trocar minha senha agora</label>
+      <input id="replacement" hidden type="password" placeholder="Nova senha • mínimo 8 caracteres" autocomplete="new-password" aria-label="Nova senha">
+      <label class="ls-choice"><input type="checkbox" id="no-pin" onchange="legacyChoice()"> Meu perfil nunca teve PIN</label>
+     </div>
+     <button type="submit" id="login-submit"><span>Entrar</span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5 M5 5H19V19"/></svg></button>
+    </form>
+    <div id="login-msg" role="status" tabindex="-1"></div>
+<div id="login-register-box" class="hidden mt-3 space-y-2.5 bg-moon-void/50 p-3.5 rounded-2xl border border-moon-petal/20">
                     <!-- Etapa 1: Dados básicos -->
                     <div id="reg-step-1" class="space-y-2.5">
                         <div class="flex items-center justify-between">
@@ -315,7 +358,7 @@
                     <!-- Etapa 2: Obrigatória para Tryout (Tracker + Rede Social) -->
                     <div id="reg-step-2" class="hidden space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[10px] uppercase tracking-wider text-pink-200 font-bold">Ficha de Tryout (Etapa 2/2)</span>
+                            <span class="text-[10px] uppercase tracking-wider text-violet-200 font-bold">Ficha de Tryout (Etapa 2/2)</span>
                             <button type="button" onclick="backRegisterStep()" class="text-[10px] text-moon-petal/75 hover:text-white underline">Voltar</button>
                         </div>
                         <p class="text-[10px] text-moon-petal/75">Para entrar como Tryout, informe seu Tracker.gg e sua rede social:</p>
@@ -336,10 +379,11 @@
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
     </div>
-
+    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.4</div>
+  </section>
+ </main>
+</div>
     <!-- ==================== SALA DE ESPERA (CONTA PENDENTE DE APROVAÇÃO) ==================== -->
     <div id="pending-approval-screen" class="fixed inset-0 z-50 hidden bg-moon-void/95 backdrop-blur-xl flex items-center justify-center p-5">
         <div class="moon-card rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border border-amber-300/35">
@@ -359,7 +403,7 @@
                 <button type="button" onclick="checkPendingAccountRelease(true)" class="btn-lunar flex-1 py-2.5 rounded-2xl text-xs font-bold">
                     Verificar Agora
                 </button>
-                <button type="button" onclick="logoutAndOpenLoginGate()" class="moon-pill px-4 py-2.5 rounded-2xl text-xs font-semibold text-moon-petal hover:bg-rose-500/20">
+                <button type="button" onclick="logoutAndOpenLoginGate()" class="moon-pill px-4 py-2.5 rounded-2xl text-xs font-semibold text-moon-petal hover:bg-purple-500/20">
                     Sair
                 </button>
             </div>
@@ -375,7 +419,7 @@
                 <!-- Logo & Status Nuvem -->
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-moon-petal to-moon-glow text-moon-void flex items-center justify-center shadow-md shrink-0">
-                        <i data-lucide="moon" class="w-5 h-5"></i>
+                        <img src="/icon-192.png?v=24" alt="Lunar Stars" class="rounded-2xl w-full h-full">
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
@@ -399,7 +443,7 @@
                         <div id="header-user-avatar" class="w-6 h-6 rounded-full bg-moon-orchid text-moon-petal flex items-center justify-center text-[10px] font-bold overflow-hidden">L</div>
                         <span id="header-user-name" class="text-xs font-bold text-white max-w-[78px] truncate">Jogadora</span>
                     </button>
-                    <button onclick="logoutAndOpenLoginGate()" class="moon-pill p-2 rounded-full text-moon-petal/80 hover:text-rose-300 hover:bg-rose-500/20 transition" title="Sair / Trocar Conta">
+                    <button onclick="logoutAndOpenLoginGate()" class="moon-pill p-2 rounded-full text-moon-petal/80 hover:text-purple-300 hover:bg-purple-500/20 transition" title="Sair / Trocar Conta">
                         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
@@ -489,10 +533,11 @@
 
                     <p class="text-xs text-moon-petal/80">Para ouvir o toque, teste o som e deixe esta aba aberta. Com a tela bloqueada, o som depende das configurações do celular.</p>
                     <button type="button" onclick="enablePush()" class="btn-lunar w-full py-2.5 rounded-full text-xs font-bold">Ativar alertas neste aparelho</button>
-                    <button type="button" onclick="sendTestPush()" class="w-full moon-pill py-2.5 rounded-full font-semibold text-xs text-moon-petal hover:bg-moon-orchid/60 transition">
+                    <button type="button" id="push-test" onclick="sendTestPush()" class="w-full moon-pill py-2.5 rounded-full font-semibold text-xs text-moon-petal hover:bg-moon-orchid/60 transition">
                         Enviar push de teste para mim
                     </button>
 
+                    <p id="push-feedback" role="status" class="text-xs text-moon-petal"></p>
                     <div id="hero-confirmed-list" class="text-[11px] text-moon-petal/75 flex items-center gap-1.5 flex-wrap"></div>
                 </div>
             </section>
@@ -600,7 +645,7 @@
                         <button onclick="filterAgenda('ALL')" id="filter-ALL" class="agenda-filter-btn btn-lunar px-3.5 py-1.5 rounded-full text-xs font-bold">Todos</button>
                         <button onclick="filterAgenda('SCRIM')" id="filter-SCRIM" class="agenda-filter-btn moon-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-moon-petal">Scrims</button>
                         <button onclick="filterAgenda('CAMP')" id="filter-CAMP" class="agenda-filter-btn moon-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-moon-petal">Camps</button>
-                        <button onclick="filterAgenda('TRYOUT')" id="filter-TRYOUT" class="agenda-filter-btn moon-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-pink-200">Tryouts</button>
+                        <button onclick="filterAgenda('TRYOUT')" id="filter-TRYOUT" class="agenda-filter-btn moon-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-violet-200">Tryouts</button>
                     </div>
                 </div>
 
@@ -657,7 +702,7 @@
                                     <h3 id="active-folder-title" class="font-display font-bold text-lg text-white">Sunset</h3>
                                 </div>
                             </div>
-                            <button onclick="deleteActiveMapFolder()" class="moon-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-rose-300 hover:bg-rose-500/25">
+                            <button onclick="deleteActiveMapFolder()" class="moon-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-purple-300 hover:bg-purple-500/25">
                                 Apagar Pasta
                             </button>
                         </div>
@@ -713,7 +758,7 @@
                                         <input id="comp-image-input" type="file" accept="image/*" class="hidden" onchange="handleCompImageSelect(event)">
                                     </label>
 
-                                    <button type="button" id="comp-record-btn" onclick="toggleAudioRecording()" class="moon-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-pink-200 hover:bg-moon-orchid/50 flex items-center gap-1.5">
+                                    <button type="button" id="comp-record-btn" onclick="toggleAudioRecording()" class="moon-pill px-3 py-1.5 rounded-xl text-[11px] font-semibold text-violet-200 hover:bg-moon-orchid/50 flex items-center gap-1.5">
                                         <i data-lucide="mic" class="w-3.5 h-3.5"></i>
                                         <span id="comp-record-label">Gravar Call/Áudio</span>
                                     </button>
@@ -743,7 +788,7 @@
                 <!-- Sub-abas -->
                 <div id="roster-subtabs-bar" class="grid grid-cols-3 gap-1.5 moon-card p-1.5 rounded-2xl">
                     <button id="subtab-btn-members" onclick="switchRosterSubtab('members')" class="btn-lunar py-2 rounded-xl text-xs font-bold">Elenco</button>
-                    <button id="subtab-btn-tryouts" onclick="switchRosterSubtab('tryouts')" class="moon-pill py-2 rounded-xl text-xs font-semibold text-pink-200">Tryouts</button>
+                    <button id="subtab-btn-tryouts" onclick="switchRosterSubtab('tryouts')" class="moon-pill py-2 rounded-xl text-xs font-semibold text-violet-200">Tryouts</button>
                     <button id="subtab-btn-roles" onclick="switchRosterSubtab('roles')" class="moon-pill py-2 rounded-xl text-xs font-semibold text-moon-petal">Cargos</button>
                     <button id="subtab-btn-approve" onclick="switchRosterSubtab('approve')" class="hidden moon-pill py-2 rounded-xl text-xs font-semibold text-amber-200 items-center justify-center gap-1">
                         <span>Aprovar</span>
@@ -772,7 +817,7 @@
                                     <span class="text-xs font-bold text-white">Pastas de Tryout</span>
                                     <p id="tryout-perm-subtitle" class="text-[10px] text-moon-petal/70">Aprovação exclusiva: Dona, Manager, Capitã, Capitão, GL e IGL</p>
                                 </div>
-                                <button onclick="switchTab('agenda'); filterAgenda('TRYOUT');" class="moon-pill px-2.5 py-1 rounded-full text-[10px] text-pink-200 font-semibold hover:bg-moon-orchid">
+                                <button onclick="switchTab('agenda'); filterAgenda('TRYOUT');" class="moon-pill px-2.5 py-1 rounded-full text-[10px] text-violet-200 font-semibold hover:bg-moon-orchid">
                                     Ver Agenda Tryout
                                 </button>
                             </div>
@@ -803,7 +848,7 @@
                         <div id="tryout-roster-list" class="space-y-2.5"></div>
 
                         <!-- Ficha Detalhada da Pasta de Tryout Aberta -->
-                        <div id="tryout-folder-detail" class="hidden moon-card rounded-3xl p-4 space-y-3 border border-pink-400/35"></div>
+                        <div id="tryout-folder-detail" class="hidden moon-card rounded-3xl p-4 space-y-3 border border-violet-400/35"></div>
                     </div>
 
                     <!-- Visão Interna B: Dias & Duplas -->
@@ -835,7 +880,7 @@
                             </select>
                             <textarea id="ts-notes" rows="2" placeholder="Feedback da sessão (comunicação, calls, postura, impacto)..." class="moon-input w-full rounded-xl px-3 py-2 text-xs"></textarea>
                             <label class="flex items-center gap-2 text-[11px] text-moon-petal/90 cursor-pointer select-none">
-                                <input id="ts-add-agenda" type="checkbox" checked class="rounded accent-pink-300">
+                                <input id="ts-add-agenda" type="checkbox" checked class="rounded accent-violet-300">
                                 <span>Criar também na Agenda (com alertas automáticos)</span>
                             </label>
                             <button onclick="saveTryoutSession()" class="btn-lunar w-full py-2.5 rounded-xl text-xs font-bold">
@@ -861,8 +906,8 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input id="role-name-input" type="text" placeholder="Ex: • Dona, ✦ Capitã, • IGL..." class="moon-input rounded-2xl px-3 py-2 text-xs sm:col-span-2">
                             <div class="flex items-center gap-2 moon-input rounded-2xl px-3 py-1.5">
-                                <input id="role-color-input" type="color" value="#F5D5E0" oninput="document.getElementById('role-color-hex').textContent=this.value" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
-                                <span id="role-color-hex" class="text-[11px] font-mono text-moon-petal">#F5D5E0</span>
+                                <input id="role-color-input" type="color" value="#e2d9ff" oninput="document.getElementById('role-color-hex').textContent=this.value" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                                <span id="role-color-hex" class="text-[11px] font-mono text-moon-petal">#e2d9ff</span>
                             </div>
                         </div>
 
@@ -900,9 +945,9 @@
 
             <!-- ==================== ABA 6: MEU PERFIL ==================== -->
             <section id="tab-profile" class="hidden space-y-4">
-                <!-- Aviso de Tryout Aguardando Aprovação -->
-                <div id="tryout-profile-lock-box" class="hidden moon-card rounded-3xl p-6 text-center space-y-3 border border-pink-400/35">
-                    <div class="w-14 h-14 rounded-full bg-pink-500/20 text-pink-200 flex items-center justify-center mx-auto">
+                <div class="flex items-center gap-3 px-2"><img width="44" height="44" class="rounded-full" alt="" src="/icon-192.png?v=24"><div><strong>Lunar Stars</strong><p class="text-xs text-moon-petal/70">Meu perfil</p></div></div>
+                <div id="tryout-profile-lock-box" class="hidden moon-card rounded-3xl p-6 text-center space-y-3 border border-violet-400/35">
+                    <div class="w-14 h-14 rounded-full bg-violet-500/20 text-violet-200 flex items-center justify-center mx-auto">
                         <i data-lucide="hourglass" class="w-7 h-7"></i>
                     </div>
                     <h2 class="font-display font-bold text-lg text-white">Você está em período de Tryout 🌙</h2>
@@ -1078,7 +1123,7 @@
             <div id="view-player-links" class="grid grid-cols-2 gap-2"></div>
 
             <div class="pt-2 border-t border-moon-petal/15 flex gap-2">
-                <button id="view-player-delete-btn" onclick="removeModalPlayer()" class="moon-pill flex-1 py-2.5 rounded-2xl text-xs font-bold text-rose-300 hover:bg-rose-500/25" title="Remover integrante">
+                <button id="view-player-delete-btn" onclick="removeModalPlayer()" class="moon-pill flex-1 py-2.5 rounded-2xl text-xs font-bold text-purple-300 hover:bg-purple-500/25" title="Remover integrante">
                     Excluir Perfil
                 </button>
                 <button onclick="closeModal('player-view-modal')" class="btn-lunar flex-1 py-2.5 rounded-2xl text-xs font-bold">
@@ -1090,8 +1135,8 @@
 
     <!-- ==================== MODAL: CONFIRMAÇÃO DE EXCLUSÃO PERMANENTE ==================== -->
     <div id="confirm-delete-modal" class="fixed inset-0 z-[60] hidden bg-moon-void/90 backdrop-blur-lg flex items-center justify-center p-5">
-        <div class="moon-card rounded-3xl max-w-xs w-full p-5 text-center space-y-4 border border-rose-400/40">
-            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center mx-auto">
+        <div class="moon-card rounded-3xl max-w-xs w-full p-5 text-center space-y-4 border border-purple-400/40">
+            <div class="w-12 h-12 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center mx-auto">
                 <i data-lucide="trash-2" class="w-6 h-6"></i>
             </div>
             <div>
@@ -1100,7 +1145,7 @@
             </div>
             <div class="flex gap-2">
                 <button type="button" onclick="closeModal('confirm-delete-modal')" class="moon-pill flex-1 py-2.5 rounded-2xl text-xs font-semibold text-moon-petal">Cancelar</button>
-                <button type="button" onclick="confirmPermanentDelete()" class="flex-1 py-2.5 rounded-2xl text-xs font-bold bg-rose-500 text-white hover:bg-rose-600 transition">Excluir</button>
+                <button type="button" onclick="confirmPermanentDelete()" class="flex-1 py-2.5 rounded-2xl text-xs font-bold bg-purple-500 text-white hover:bg-purple-600 transition">Excluir</button>
             </div>
         </div>
     </div>
@@ -1148,7 +1193,7 @@
         ];
 
         const DEFAULT_ROLES = [
-            { id: 'r_dona', name: 'Dona', color: '#F5D5E0', category: 'Hierarquia' },
+            { id: 'r_dona', name: 'Dona', color: '#e2d9ff', category: 'Hierarquia' },
             { id: 'r_manager', name: 'Manager', color: '#C084FC', category: 'Hierarquia' },
             { id: 'r_capitao', name: 'Capitã', color: '#FBBF24', category: 'Liderança' },
             { id: 'r_igl', name: 'IGL', color: '#38BDF8', category: 'Liderança' },
@@ -1412,7 +1457,7 @@ function leadershipRole(user,roles=[]){
                 tag: 'moonval_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 renotify: true,
                 requireInteraction: true,
-                icon: './icon-192.png'
+                icon: '/icon-192.png?v=24'
             };
             try {
                 const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
@@ -1542,7 +1587,7 @@ function leadershipRole(user,roles=[]){
                 return true;
             }catch{
                 cloudLoadedOk=false;cloudStatusMsg='Não foi possível sincronizar. Toque em Recarregar.';
-                if(dot)dot.className='w-2 h-2 rounded-full bg-rose-400';
+                if(dot)dot.className='w-2 h-2 rounded-full bg-purple-400';
                 return false;
             }finally{cloudReading=false;}
         }
@@ -1571,55 +1616,6 @@ function leadershipRole(user,roles=[]){
             return writes;
         }
 
-        function renderLoginGate() {
-            const list = document.getElementById('login-accounts-list');
-            const statusEl = document.getElementById('login-cloud-status');
-            if (statusEl) statusEl.textContent = cloudStatusMsg;
-            if (!list) return;
-
-            const deletedSet = new Set((window.state.deletedProfileIds || []).map(String));
-            const roster = (window.state.roster || []).filter(p => !deletedSet.has(String(p.id)));
-            if (roster.length === 0) {
-                list.innerHTML = `
-                    <div class="text-center py-4 space-y-2">
-                        <p class="text-xs text-moon-petal/75">${cloudLoadedOk?'Nenhum perfil encontrado ainda.':'Os perfis não estão disponíveis agora. Confira o aviso de sincronização.'}</p>
-                        <button type="button" onclick="manualReloadProfiles()" class="moon-pill px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-moon-petal hover:bg-moon-orchid/50">
-                            Recarregar Perfis
-                        </button>
-                    </div>`;
-                return;
-            }
-
-            list.innerHTML = roster.map(p => {
-                const isSelected = String(selectedLoginUserId) === String(p.id);
-                let roleTag = `<span class="text-[9px] px-2 py-0.5 rounded-full bg-moon-petal/15 text-moon-petal font-semibold">${escHtml(p.hierarchy || 'Player')}</span>`;
-                if (isAccountPending(p)) {
-                    roleTag = `<span class="text-[9px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 font-bold">PENDENTE</span>`;
-                } else if (p.hierarchy === 'Tryout') {
-                    roleTag = `<span class="text-[9px] px-2 py-0.5 rounded-full bg-pink-500/25 text-pink-200 border border-pink-400/40 font-bold">TRYOUT</span>`;
-                }
-                return `
-                    <button type="button" onclick="selectLoginAccount('${escHtml(p.id)}')" class="w-full flex items-center justify-between gap-3 p-2.5 rounded-2xl border transition ${isSelected ? 'bg-moon-orchid/60 border-moon-petal' : 'bg-moon-void/50 border-moon-petal/15 hover:border-moon-petal/40'}">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            ${renderAvatarHTML(p, 'w-9 h-9 text-xs shrink-0')}
-                            <div class="text-left min-w-0">
-                                <p class="text-xs font-bold text-white truncate">${escHtml(p.name)}</p>
-                                <p class="text-[10px] text-moon-petal/70 truncate">${escHtml(p.agent || p.tryoutRole || 'Flex')}</p>
-                            </div>
-                        </div>
-                        ${roleTag}
-                    </button>
-                `;
-            }).join('');
-        }
-
-        async function manualReloadProfiles() {
-            const list = document.getElementById('login-accounts-list');
-            if (list) list.innerHTML = '<p class="text-xs text-moon-petal/70 text-center py-4">Carregando perfis do time...</p>';
-            await fetchFromNeon(true);
-            renderLoginGate();
-        }
-
         // O link de confirmação não deve manter tokens no endereço.
         if(location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);
         let contaAtual=null, enviandoConta=false;
@@ -1640,100 +1636,97 @@ function leadershipRole(user,roles=[]){
             validarDados(email,password);
             return contaAPI('signup',{email,password,newPlayer,perfil:selectedLoginUserId});
         }
+        let accessTab='login',previewSerial=0;
         function loginNotice(text,error=false){
             const msg=campo('login-msg');
             msg.textContent=text;
-            msg.style.color=error?'#ffbaca':'#fff';
-            msg.scrollIntoView({block:'nearest'});
+            msg.style.color=error?'#efcbbb':'#d8c4ff';
+            if(text)msg.scrollIntoView({block:'nearest'});
         }
-        function pendingRequest(){
-            campo('login-pin-input').value='';
-            campo('login-fields').hidden=true;
-            campo('login-register-email').hidden=true;
-            campo('check-request').hidden=false;
-            loginNotice('✓ Pedido recebido para '+campo('login-selected-name').textContent+'. Aguarde a aprovação da liderança. Não precisa se cadastrar outra vez. Se não foi você, avise a liderança.');
-            campo('login-msg').focus();
+        async function photoKey(email){
+            const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(email.trim().toLowerCase()));
+            return 'ls-photo-'+Array.from(new Uint8Array(hash)).join('-');
         }
-        let statusSeq=0;
-        async function selectLoginAccount(userId){
-            const player=window.state.roster.find(p=>String(p.id)===String(userId));
-            if(!player || (enviandoConta && !campo('login-pin-box').classList.contains('hidden')))return;
-            const seq=++statusSeq;
-            selectedLoginUserId=String(userId);
-            campo('login-selected-name').textContent=player.name+' • '+player.hierarchy;
-            campo('login-pin-box').classList.remove('hidden');
-            campo('login-register-box').classList.add('hidden');
-            campo('login-email').value=campo('login-pin-input').value='';
-            campo('replacement').value='';
-            campo('change-old').checked=false;
-            campo('old-options').hidden=campo('replacement').hidden=true;
-            campo('login-submit').hidden=false;
-            campo('login-fields').hidden=campo('check-request').hidden=campo('login-register-email').hidden=true;
-            renderLoginGate();
-            loginNotice('Consultando cadastro…');
+        async function previewSelf(){
+            const n=++previewSerial,field=campo('login-email'),el=campo('self-photo');
+            el.hidden=true;el.textContent='';
+            if(!field.value||!field.validity.valid||!field.value.includes('.'))return;
+            el.hidden=false;el.textContent=field.value[0].toUpperCase();
             try{
-                const status=await vinculo('status',userId);
-                if(seq!==statusSeq)return;
-                if(!status.vinculado && !status.antigo && status.pendente)return pendingRequest();
-                campo('login-fields').hidden=false;
-                campo('login-register-email').hidden=!!status.vinculado;
-                campo('login-register-email').textContent='Cadastrar meu e-mail e senha • '+player.name;
-                campo('login-pin-input').autocomplete=status.vinculado?'current-password':'new-password';
-                campo('login-submit').textContent=status.vinculado?'Entrar':'Já tenho conta';
-                loginNotice(status.vinculado?'Digite o e-mail e a senha da sua conta.':'Confira se este é seu perfil. Use seu e-mail pessoal e crie uma senha de pelo menos 8 caracteres. A liderança precisa aprovar o vínculo.');
-                const old=status.antigo&&!status.vinculado;
-                campo('login-pin-input').placeholder=old?'Senha ou PIN antigo':status.vinculado?'Sua senha':'Senha • mínimo 8 caracteres';
-                if(old){
-                    campo('old-options').hidden=false;
-                    campo('login-submit').hidden=true;
-                    campo('login-pin-input').autocomplete='current-password';
-                    campo('login-register-email').textContent='Salvar e entrar • '+player.name;
-                    loginNotice('Este perfil já existe. Informe seu e-mail e a senha antiga para entrar sem aguardar aprovação.');
+                const key=await photoKey(field.value);
+                const saved=JSON.parse(localStorage.getItem('ls-last-preview')||'{}');
+                const data=saved.key===key?saved.photo:'';
+                if(n===previewSerial && /^data:image\/(png|jpeg|webp);base64,/.test(data)){
+                    const img=new Image();img.alt='Seu perfil';img.src=data;el.replaceChildren(img);
                 }
-                campo('login-pin-box').scrollIntoView({block:'nearest'});
-            }catch(e){if(seq===statusSeq){loginNotice(e.message,true);campo('check-request').hidden=false;}}
+            }catch{}
         }
-        function cancelLoginSelection(){
-            if(enviandoConta)return; ++statusSeq;
-            selectedLoginUserId=null;
-            campo('replacement').value='';
-            campo('login-pin-input').value='';
-            campo('login-pin-box').classList.add('hidden');
-            renderLoginGate();
+        async function rememberPhoto(){
+            const user=getCurrentUser(),email=contaAtual?.email;
+            if(!user||!email)return;
+            try{
+                const key=await photoKey(email);
+                if(user.avatar?.startsWith('data:image/'))localStorage.setItem('ls-last-preview',JSON.stringify({key,photo:user.avatar}));
+                else localStorage.removeItem('ls-last-preview');
+            }catch{}
         }
-        async function confirmLoginWithPin(criar=false){
+        function legacyChoice(){
+            const manual=campo('no-pin').checked;
+            campo('update-choice').hidden=manual;
+            campo('replacement').hidden=manual||!campo('change-old').checked;
+            campo('pass-label').textContent=manual?'Crie uma senha':accessTab==='old'?'Senha ou PIN antigo':'Senha';
+            campo('login-pin-input').placeholder=manual?'Mínimo de 8 caracteres':'Digite sua senha';
+            campo('login-submit').firstElementChild.textContent=manual?'Solicitar vínculo':accessTab==='old'?'Salvar e entrar':'Entrar';
+            if(accessTab==='old')campo('ls-help').textContent=manual?'A liderança precisa confirmar perfis sem PIN.':'Vincule seu e-mail com a senha antiga. A troca de senha é opcional.';
+        }
+        function accessMode(mode){
             if(enviandoConta)return;
-            const id=selectedLoginUserId,email=campo('login-email').value.trim(),password=campo('login-pin-input').value;
-            enviandoConta=true;
-            try {
-                const antigo=!campo('old-options').hidden;
-                validarDados(email,password,criar&&!antigo);
-                const newPassword=antigo&&campo('change-old').checked?campo('replacement').value:undefined;
+            accessTab=mode;
+            for(const el of document.querySelectorAll('[data-mode]'))el.setAttribute('aria-pressed',String(el.dataset.mode===mode));
+            campo('ls-form').reset();
+            campo('login-pin-input').type='password';
+            campo('reg-pin').value='';
+            campo('ls-form').hidden=mode==='new';
+            campo('login-register-box').classList.toggle('hidden',mode!=='new');
+            campo('nick-wrap').hidden=campo('ls-legacy').hidden=mode!=='old';
+            campo('ls-nick').required=mode==='old';
+            campo('ls-title').textContent={old:'Ativar perfil',login:'Entrar',new:'Criar conta'}[mode];
+            campo('ls-help').textContent=mode==='new'?'Para quem ainda não tem perfil na equipe.':'Acesse sua conta da Lunar Stars.';
+            backRegisterStep();onRegHierarchyChange();legacyChoice();previewSelf();loginNotice('');
+        }
+        function renderLoginGate(){if(!activeUserId)accessMode('login')}
+        function pendingRequest(){
+            campo('ls-form').hidden=true;
+            campo('login-register-box').classList.add('hidden');
+            campo('ls-title').textContent='Pedido recebido';
+            campo('ls-help').textContent='Aguarde a liderança confirmar seu perfil. Depois selecione Entrar. Não é preciso cadastrar de novo.';
+            campo('login-pin-input').value='';
+            loginNotice('');
+        }
+        async function confirmLoginWithPin(){
+            if(enviandoConta)return;
+            const email=campo('login-email').value.trim(),password=campo('login-pin-input').value;
+            const old=accessTab==='old',manual=old&&campo('no-pin').checked;
+            const newPassword=old&&!manual&&campo('change-old').checked?campo('replacement').value:undefined;
+            enviandoConta=campo('login-submit').disabled=true;
+            try{
+                validarDados(email,password,manual);
                 if(newPassword!==undefined)validarDados(email,newPassword);
-                loginNotice(criar?'Enviando cadastro…':'Entrando…');
-                if(criar&&!antigo){
-                    const result=await cadastrarEmail(email,password);
-                    if(String(result.perfil)!==id)throw Error('Não foi possível confirmar o cadastro. Verifique seu perfil.');
-                    pendingRequest();
-                    return;
-                }
-                const auth=antigo?await contaAPI('activate',{email,password,newPassword,perfil:id}):await contaAPI('login',{email,password});
-                if(antigo){
-                    campo('replacement').value=campo('login-pin-input').value='';
-                    campo('old-options').hidden=campo('login-register-email').hidden=true;
-                    campo('login-submit').hidden=false;
-                    campo('login-submit').textContent='Entrar';
-                }
-                const access=await vinculo('entrar',id,auth.access_token);
-                if(selectedLoginUserId!==id)return;
-                if(!access.ok){await contaAPI('logout',{},auth.access_token);pendingRequest();return;}
+                const nick=campo('ls-nick').value.trim();
+                if(old&&!nick)throw Error('Informe o nick do perfil.');
+                loginNotice('Conectando…');
+                const auth=await contaAPI(old?'activate':'login',{email,password,nick,manual,newPassword});
+                if(auth.pendente)return pendingRequest();
+                const access=await contaAPI('me',{},auth.access_token);
+                if(!access.perfil){await contaAPI('logout',{},auth.access_token);pendingRequest();return;}
                 contaAtual={access_token:auth.access_token,admin:access.admin,email};
-                if(!await fetchFromNeon(true)){contaAtual=null;throw Error('Atualize a página e tente novamente.');}
+                if(!await fetchFromNeon(true)){contaAtual=null;throw Error('Tente entrar novamente com seu e-mail.');}
                 autoEnableAlertsOnAction();
-                campo('login-pin-input').value='';
-                completeLogin(id);
-            }catch(e){loginNotice(e.message,true);campo('login-msg').focus();}
-            finally{enviandoConta=false;}
+                campo('ls-form').reset();loginNotice('');
+                completeLogin(access.perfil);
+                rememberPhoto();
+            }catch(e){loginNotice(e.message,true);}
+            finally{enviandoConta=campo('login-submit').disabled=false;}
         }
         async function carregarVinculos(el){
             try{
@@ -1765,17 +1758,6 @@ function leadershipRole(user,roles=[]){
                 showToast(info.ok?'Resultado enviado por e-mail.':info.error||'Confira o envio.',6500);
             }catch{showToast('Envio não confirmado. Confira a configuração de e-mail.');}
         }
-        function toggleLoginRegisterForm() {
-            if(enviandoConta)return; cancelLoginSelection();
-            if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
-            const box = document.getElementById('login-register-box');
-            if (box) {
-                box.classList.toggle('hidden');
-                backRegisterStep();
-                onRegHierarchyChange();
-            }
-        }
-
         function onRegHierarchyChange() {
             const h = document.getElementById('reg-hierarchy')?.value || 'Player';
             const btn = document.getElementById('reg-step1-btn');
@@ -1790,7 +1772,7 @@ function leadershipRole(user,roles=[]){
         }
 
         function handleRegisterStep1() {
-            if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
+
             const name = (document.getElementById('reg-name')?.value || '').trim();
             const hierarchy = campo('reg-hierarchy').value==='Tryout'?'Tryout':'Player';
             const pin=campo('reg-pin').value, email=campo('reg-email').value.trim();
@@ -1813,7 +1795,7 @@ function leadershipRole(user,roles=[]){
         }
 
         async function registerAndLogin() {
-            if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
+
             const name = (document.getElementById('reg-name')?.value || '').trim();
             const hierarchy = campo('reg-hierarchy').value==='Tryout'?'Tryout':'Player';
             const pin=campo('reg-pin').value, email=campo('reg-email').value.trim();
@@ -1860,16 +1842,11 @@ function leadershipRole(user,roles=[]){
             if(enviandoConta)return;
             enviandoConta=true;
             try{
-                if(window.state.roster.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Esse nick já existe. Selecione seu perfil acima.');
+                if(window.state.roster.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Esse nick já existe. Use Ativar perfil.');
                 const created=await cadastrarEmail(email,pin,newPlayer);
-                newPlayer.id=created.perfil;
-                await fetchFromNeon(true);
                 ['reg-name','reg-email','reg-tracker','reg-social','reg-tryout-avail'].forEach(id=>campo(id).value='');
                 backRegisterStep();
-                await selectLoginAccount(newPlayer.id);
-                campo('login-email').value=email;
                 pendingRequest();
-                campo('login-register-email').hidden=true;
             campo('reg-pin').value='';
             }catch(e){showToast(e.message,7000);}
             finally{enviandoConta=false;}
@@ -1935,12 +1912,13 @@ function leadershipRole(user,roles=[]){
         }
 
         function logoutAndOpenLoginGate() {
+            lastTest='';clearTimeout(testTimeout);pushStatus('');
             const previous=contaAtual;
             if(previous)disablePush().finally(()=>contaAPI('logout',{},previous.access_token).catch(()=>{}));
             contaAtual=null;
             knownCloudVersion='';
-            window.state.roster=window.state.roster.map(({id,name,hierarchy,accountStatus})=>({id,name,hierarchy,accountStatus}));
-            fetchFromNeon(true).then(renderLoginGate);
+            window.state.roster=[];
+            window.state.events=[];
             ponto.sair();
             alarmWaveTimers.forEach(clearTimeout);
             closeModal('alarm-ring-modal');
@@ -2020,13 +1998,13 @@ function leadershipRole(user,roles=[]){
                         <span class="text-[9px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold">PENDENTE</span>
                     </div>
                     ${p.tracker ? `<p class="text-[10px] text-sky-300 truncate">Tracker: <a href="${escHtml(formatExternalHref(p.tracker))}" target="_blank" rel="noopener" class="underline">${escHtml(p.tracker)}</a></p>` : ''}
-                    ${p.socialLink ? `<p class="text-[10px] text-pink-200 truncate">Social: <a href="${escHtml(formatExternalHref(p.socialLink))}" target="_blank" rel="noopener" class="underline">${escHtml(p.socialLink)}</a></p>` : ''}
+                    ${p.socialLink ? `<p class="text-[10px] text-violet-200 truncate">Social: <a href="${escHtml(formatExternalHref(p.socialLink))}" target="_blank" rel="noopener" class="underline">${escHtml(p.socialLink)}</a></p>` : ''}
                     ${p.tryoutAvailability ? `<p class="text-[10px] text-moon-petal/75">Horários: ${escHtml(p.tryoutAvailability)}</p>` : ''}
                     <div class="flex gap-2 pt-1">
                         <button type="button" onclick="approvePendingAccount('${escHtml(p.id)}')" class="btn-lunar flex-1 py-2 rounded-xl text-xs font-bold">
                             Aprovar Acesso
                         </button>
-                        <button type="button" onclick="requestPermanentDelete('${escHtml(p.id)}')" class="moon-pill px-3.5 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-500/25">
+                        <button type="button" onclick="requestPermanentDelete('${escHtml(p.id)}')" class="moon-pill px-3.5 py-2 rounded-xl text-xs font-bold text-purple-300 hover:bg-purple-500/25">
                             Recusar & Excluir
                         </button>
                     </div>
@@ -2783,7 +2761,7 @@ const ponto = (() => {
                                 <button onclick="shareEventById('${escHtml(ev.id)}')" class="moon-pill p-2 rounded-xl text-moon-petal hover:bg-moon-orchid/50" title="Copiar convocação">
                                     <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
                                 </button>
-                                <button onclick="deleteEvent('${escHtml(ev.id)}')" class="moon-pill p-2 rounded-xl text-rose-300 hover:bg-rose-500/25" title="Excluir">
+                                <button onclick="deleteEvent('${escHtml(ev.id)}')" class="moon-pill p-2 rounded-xl text-purple-300 hover:bg-purple-500/25" title="Excluir">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -2962,7 +2940,7 @@ const ponto = (() => {
                         <div class="bg-moon-void/60 rounded-2xl p-3.5 border border-moon-petal/15 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <h4 class="font-display font-bold text-sm text-white">${escHtml(c.title || 'Composição')}</h4>
-                                <button onclick="deleteMapComp('${escHtml(c.id)}')" class="text-rose-300 hover:text-rose-200 p-1" title="Excluir">
+                                <button onclick="deleteMapComp('${escHtml(c.id)}')" class="text-purple-300 hover:text-purple-200 p-1" title="Excluir">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -3185,7 +3163,7 @@ const ponto = (() => {
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-xs font-bold text-white truncate">${escHtml(player.name)}</span>
                                 <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-moon-petal/15 text-moon-petal font-semibold">${escHtml(player.hierarchy || 'Player')}</span>
-                                ${isDisapproved ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold">Desaprovada</span>` : ''}
+                                ${isDisapproved ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-semibold">Desaprovada</span>` : ''}
                             </div>
                             <p class="text-[10px] text-moon-petal/70 truncate">${escHtml(player.tryoutRole || player.agent || 'Flex')}${player.tryoutAvailability ? ' • ' + escHtml(player.tryoutAvailability) : ''}</p>
                             <div class="flex flex-wrap gap-1 mt-1">${renderRoleBadgesHTML(player.roleIds)}</div>
@@ -3197,11 +3175,11 @@ const ponto = (() => {
                                 Aprovar
                             </button>
                             ${isDisapproved ? `
-                                <button type="button" onclick="event.stopPropagation(); requestPermanentDelete('${escHtml(player.id)}')" class="moon-pill px-2.5 py-1 rounded-full text-[10px] font-bold text-rose-300 hover:bg-rose-500/30">
+                                <button type="button" onclick="event.stopPropagation(); requestPermanentDelete('${escHtml(player.id)}')" class="moon-pill px-2.5 py-1 rounded-full text-[10px] font-bold text-purple-300 hover:bg-purple-500/30">
                                     Excluir
                                 </button>
                             ` : `
-                                <button type="button" onclick="event.stopPropagation(); disapproveTryoutPlayer('${escHtml(player.id)}')" class="moon-pill px-2.5 py-1 rounded-full text-[10px] font-bold text-rose-300 hover:bg-rose-500/25">
+                                <button type="button" onclick="event.stopPropagation(); disapproveTryoutPlayer('${escHtml(player.id)}')" class="moon-pill px-2.5 py-1 rounded-full text-[10px] font-bold text-purple-300 hover:bg-purple-500/25">
                                     Desaprovar
                                 </button>
                             `}
@@ -3245,7 +3223,7 @@ const ponto = (() => {
                     <div class="flex items-center gap-3 min-w-0">
                         ${renderAvatarHTML(p, 'w-12 h-12 text-sm shrink-0')}
                         <div class="min-w-0">
-                            <span class="text-[9px] uppercase tracking-widest text-pink-200 font-bold">Pasta de Tryout</span>
+                            <span class="text-[9px] uppercase tracking-widest text-violet-200 font-bold">Pasta de Tryout</span>
                             <h3 class="font-display font-bold text-base text-white truncate">${escHtml(p.name)}</h3>
                             <p class="text-[11px] text-moon-petal/80">${escHtml(p.tryoutRole || p.agent || 'Flex')}${p.tryoutAvailability ? ' • ' + escHtml(p.tryoutAvailability) : ''}</p>
                         </div>
@@ -3261,7 +3239,7 @@ const ponto = (() => {
                         : `<span class="moon-pill py-2 px-3 rounded-xl text-[11px] text-moon-petal/50 text-center">Sem Tracker</span>`
                     }
                     ${p.socialLink
-                        ? `<a href="${escHtml(formatExternalHref(p.socialLink))}" target="_blank" rel="noopener" class="moon-pill py-2 px-3 rounded-xl text-[11px] font-semibold text-pink-200 text-center truncate hover:bg-moon-orchid/50">Rede Social ↗</a>`
+                        ? `<a href="${escHtml(formatExternalHref(p.socialLink))}" target="_blank" rel="noopener" class="moon-pill py-2 px-3 rounded-xl text-[11px] font-semibold text-violet-200 text-center truncate hover:bg-moon-orchid/50">Rede Social ↗</a>`
                         : `<span class="moon-pill py-2 px-3 rounded-xl text-[11px] text-moon-petal/50 text-center">Sem Rede Social</span>`
                     }
                 </div>
@@ -3282,7 +3260,7 @@ const ponto = (() => {
                                 Desaprovar
                             </button>
                         ` : ''}
-                        <button type="button" onclick="requestPermanentDelete('${escHtml(p.id)}')" class="moon-pill px-3.5 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-500/25">
+                        <button type="button" onclick="requestPermanentDelete('${escHtml(p.id)}')" class="moon-pill px-3.5 py-2 rounded-xl text-xs font-bold text-purple-300 hover:bg-purple-500/25">
                             Excluir Perfil
                         </button>
                     </div>
@@ -3328,12 +3306,12 @@ const ponto = (() => {
                         <div class="flex items-center justify-between gap-2">
                             <div class="min-w-0">
                                 <span class="text-xs font-bold text-white">${escHtml(s.playerName || 'Jogadora')}</span>
-                                ${s.partnerName ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-pink-500/20 text-pink-200 ml-1">Dupla: ${escHtml(s.partnerName)}</span>` : ''}
+                                ${s.partnerName ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-200 ml-1">Dupla: ${escHtml(s.partnerName)}</span>` : ''}
                                 <p class="text-[10px] text-moon-petal/75 mt-0.5">${s.date ? formatEventDateBR(s.date) + (s.time ? ' às ' + escHtml(s.time) : '') + ' • ' : ''}${escHtml(s.map || 'Mapa')} • ${escHtml(s.agent || 'Flex')}</p>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 <span class="text-[11px] text-amber-300 font-bold">${'★'.repeat(Number(s.rating || 4))}</span>
-                                <button onclick="deleteTryoutSession('${escHtml(s.id)}')" class="text-rose-300 hover:text-rose-200 p-1" title="Excluir">
+                                <button onclick="deleteTryoutSession('${escHtml(s.id)}')" class="text-purple-300 hover:text-purple-200 p-1" title="Excluir">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -3357,7 +3335,7 @@ const ponto = (() => {
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button onclick="editRole('${escHtml(r.id)}')" class="moon-pill px-2.5 py-1 rounded-xl text-[10px] text-moon-petal">Editar</button>
-                            <button onclick="deleteCustomRole('${escHtml(r.id)}')" class="moon-pill px-2.5 py-1 rounded-xl text-[10px] text-rose-300" title="Excluir">Apagar</button>
+                            <button onclick="deleteCustomRole('${escHtml(r.id)}')" class="moon-pill px-2.5 py-1 rounded-xl text-[10px] text-purple-300" title="Excluir">Apagar</button>
                         </div>
                     </div>
                 `).join('');
@@ -3592,7 +3570,7 @@ const ponto = (() => {
             if (extraEl) {
                 const extras = [];
                 if (p.tryoutAvailability) extras.push(`<strong>Disponibilidade:</strong> ${escHtml(p.tryoutAvailability)}`);
-                if (p.socialLink) extras.push(`<strong>Rede Social:</strong> <a href="${escHtml(formatExternalHref(p.socialLink))}" target="_blank" rel="noopener" class="text-pink-200 underline">${escHtml(p.socialLink)}</a>`);
+                if (p.socialLink) extras.push(`<strong>Rede Social:</strong> <a href="${escHtml(formatExternalHref(p.socialLink))}" target="_blank" rel="noopener" class="text-violet-200 underline">${escHtml(p.socialLink)}</a>`);
                 extraEl.innerHTML = extras.join('<br>');
                 extraEl.classList.toggle('hidden', extras.length === 0);
             }
@@ -3626,7 +3604,7 @@ const ponto = (() => {
 
         function saveRole() {
             const name = (document.getElementById('role-name-input')?.value || '').trim();
-            const color = document.getElementById('role-color-input')?.value || '#F5D5E0';
+            const color = document.getElementById('role-color-input')?.value || '#e2d9ff';
             const category = document.getElementById('role-category-input')?.value || 'Extra';
             if (!name) {
                 showToast('Digite o nome do cargo!');
@@ -3668,8 +3646,8 @@ const ponto = (() => {
         function resetRoleForm() {
             editingRoleId = null;
             document.getElementById('role-name-input').value = '';
-            document.getElementById('role-color-input').value = '#F5D5E0';
-            document.getElementById('role-color-hex').textContent = '#F5D5E0';
+            document.getElementById('role-color-input').value = '#e2d9ff';
+            document.getElementById('role-color-hex').textContent = '#e2d9ff';
             document.getElementById('role-form-badge').textContent = 'Novo';
             document.getElementById('role-cancel-btn').classList.add('hidden');
         }
@@ -3754,7 +3732,7 @@ const ponto = (() => {
                 const side=Math.min(image.width,image.height);
                 canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,112,112);
                 image.close();
-                user.avatar=canvas.toDataURL('image/webp',0.74);
+                user.avatar=canvas.toDataURL('image/webp',0.74);rememberPhoto();
                 persistState();
                 refreshAllViews(false);
                 showToast('Foto de perfil atualizada!');
@@ -3788,7 +3766,7 @@ const ponto = (() => {
 
             persistState();
             refreshAllViews(false);
-            showToast('Perfil salvo com sucesso!');
+            rememberPhoto();showToast('Perfil salvo com sucesso!');
         }
 
         /* ==================== ATUALIZAÇÃO GERAL ==================== */
@@ -3852,10 +3830,10 @@ const ponto = (() => {
             try { return await navigator.serviceWorker.register('/sw.js'); }
             catch { return null; }
         }
-        async function pushAPI(action,sub,player=activeUserId,auth=contaAtual?.access_token) {
+        async function pushAPI(action,sub,player=activeUserId,auth=contaAtual?.access_token,testId) {
             const res = await fetch('/api/alertas',action ? {
                 method:'POST',headers:headers(auth),
-                body:JSON.stringify({action,sub:sub.toJSON(),player:String(player)})
+                body:JSON.stringify({action,testId,sub:sub.toJSON(),player:String(player)})
             } : {});
             const out = await res.json().catch(()=>({error:'Publique a pasta api na Vercel.'}));
             if (!res.ok || out.error) throw Error(out.error||'Servidor de alertas indisponível.');
@@ -3885,7 +3863,7 @@ const ponto = (() => {
                 if (!window.Notification || !window.PushManager) throw Error('Este navegador não suporta push. Use HTTPS e um navegador atualizado.');
                 if (await Notification.requestPermission()!=='granted') throw Error('Libere as notificações nas configurações do site.');
                 await syncPushSubscription(true);
-            } catch(e) { pushReady=false; updateNotifStatusUI(); showToast(e.message); }
+            } catch(e) { pushReady=false; updateNotifStatusUI(); pushStatus(e.message);showToast(e.message); }
         }
         async function syncPushSubscription(create=false) {
             const player=activeUserId;
@@ -3896,7 +3874,7 @@ const ponto = (() => {
                 const result=await pushAPI('ativar',sub,player);
                 if (player!==activeUserId) return;
                 pushReady=result.ok===true;
-                if (create) showToast('Aparelho inscrito. Envie um push de teste para verificar a entrega.');
+                if(create) await sendTestPush();
             } catch(e) { pushReady=false; if(create) throw e; }
             finally { updateNotifStatusUI(); }
         }
@@ -3913,16 +3891,29 @@ const ponto = (() => {
                 }
             } catch {}
         }
-        async function sendTestPush() {
-            try {
-                if (!pushReady) throw Error('Toque em Ativar alertas primeiro.');
-                const sub=await getPushSubscription(false);
-                if (!sub) throw Error('Ative os alertas novamente.');
-                const result=await pushAPI('teste',sub);
-                showToast(result.ok?'Push enviado ao serviço de notificações.':'Aguarde um minuto ou reative os alertas.');
-            } catch(e) {showToast(e.message);}
+        let lastTest='',testTimeout;
+        function pushStatus(message){
+            campo('push-feedback').textContent=message;
         }
-
+        async function sendTestPush() {
+            const button=campo('push-test');
+            if(button.disabled)return;
+            button.disabled=true;
+            clearTimeout(testTimeout);
+            try {
+                if (!pushReady) throw Error('Ative os alertas neste aparelho primeiro.');
+                const sub=await getPushSubscription(false);
+                if (!sub) {pushReady=false;updateNotifStatusUI();throw Error('Ative os alertas novamente.');}
+                const id=crypto.randomUUID();
+                lastTest=id;
+                pushStatus('Aguardando o teste neste aparelho…');
+                await pushAPI('teste',sub,activeUserId,contaAtual?.access_token,id);
+                if(lastTest===id)testTimeout=setTimeout(()=>{
+                    if(lastTest===id)pushStatus('O serviço aceitou o envio, mas o aparelho ainda não confirmou. Verifique a conexão e as permissões.');
+                },20000);
+            } catch(e) {pushStatus(e.message);}
+            finally {button.disabled=false;}
+        }
         /* ==================== INICIALIZAÇÃO ==================== */
         async function initApp() {
             registerServiceWorker();
@@ -3933,14 +3924,15 @@ const ponto = (() => {
             document.addEventListener('pointerdown', unlockAudioContext);
             document.addEventListener('keydown', unlockAudioContext);
             navigator.serviceWorker?.addEventListener('message',e=>{
+                if(lastTest && e.data?.receivedTest===lastTest){
+                    lastTest='';
+                    clearTimeout(testTimeout);
+                    pushStatus('✓ Push recebido neste aparelho às '+new Date().toLocaleTimeString('pt-BR')+'. O som depende das configurações do sistema.');
+                }
                 if (e.data==='agenda' && activeUserId) switchTab('agenda');
             });
 
-            await fetchFromNeon(true);
             renderLoginGate();
-
-            const savedSessionId=localStorage.getItem(SESSION_STORAGE_KEY);
-            if(savedSessionId && cloudLoadedOk)selectLoginAccount(savedSessionId);
 
             updateLiveClock();
             setInterval(() => {

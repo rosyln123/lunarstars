@@ -10,7 +10,20 @@ function editProfile(p,input){
   return p
 }
 async function activate(req,b,email){
-  const perfil=b.perfil
+  let perfil=b.perfil
+  if(b.nick){
+    const nick=String(b.nick).trim()
+    const matches=(await pool.query(`select x->>'id' as id,l.perfil is not null as legacy from moonval_state s cross join lateral jsonb_array_elements(s.data->'roster') x left join lunar.legacy_access l on l.perfil=x->>'id' where s.id='main' and lower(trim(x->>'name'))=lower($1) and coalesce(x->>'accountStatus','approved')='approved' order by legacy desc`,[nick])).rows
+    if(!matches.length||matches.length>1&&!matches[0].legacy)fail(403,'Confira seu nick completo ou fale com a liderança.')
+    perfil=matches[0].id
+    if(!matches[0].legacy){
+      if(!b.manual)fail(409,'Se já cadastrou o e-mail, use Entrar. Se nunca teve PIN, escolha a opção sem PIN.')
+      if(b.password.length<8)fail(400,'Crie uma senha de pelo menos 8 caracteres.')
+      await auth(req,{action:'signup',perfil,email,password:b.password})
+      return {pendente:true}
+    }
+    if(b.manual)fail(403,'Este perfil exige o PIN anterior. Se esqueceu, fale com a liderança.')
+  }
   if(typeof perfil!=='string'||!perfil||perfil.length>150)fail(400,'Escolha um perfil.')
   await limit('legacy:'+perfil,5)
   const old=b.password.trim()
@@ -49,7 +62,7 @@ async function auth(req,b){
       if(!b.newPlayer&&(await db.query('select 1 from lunar.legacy_access where perfil=$1',[perfil])).rows.length)fail(403,'Atualize a página e use a senha antiga.')
       if(b.newPlayer){
         const p=editProfile({},b.newPlayer)
-        if(!p.name?.trim()||data.roster.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))fail(409,'Escolha outro nick ou selecione o perfil existente.')
+        if(!p.name?.trim()||data.roster.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))fail(409,'Esse nick já existe. Use Ativar perfil.')
         const trial=b.newPlayer.hierarchy==='Tryout'
         perfil='p_'+randomBytes(16).toString('hex')
         data.roster.push({...p,id:perfil,hierarchy:trial?'Tryout':'Player',roleIds:trial?['r_tryout']:[],accountStatus:'pending',createdAt:Date.now()})
@@ -95,8 +108,7 @@ module.exports=handler(async req=>{
   if(req.method==='GET'){
     return tx(req,async(db,m)=>{
       if(!m?.perfil){
-        const r=await db.query(`select jsonb_agg(jsonb_build_object('id',p->>'id','name',p->>'name','hierarchy',p->>'hierarchy','accountStatus',p->>'accountStatus')) as roster from moonval_state, lateral jsonb_array_elements(data->'roster') p where id='main'`)
-        return {data:{roster:r.rows[0].roster||[]},public:true}
+        return {data:{roster:[]},public:true}
       }
       const r=await db.query("select data,updated_at::text as version from moonval_state where id='main' and updated_at::text<>$1",[req.query.version||''])
       return r.rows[0]||{same:true}
@@ -105,6 +117,10 @@ module.exports=handler(async req=>{
   if(req.method!=='POST')fail(405,'Método inválido')
   if(['signup','login','activate'].includes(b.action))return auth(req,b)
   const result=await tx(req,async(db,m)=>{
+    if(b.action==='me'){
+      if(!m.perfil)return {pendente:true}
+      return {perfil:m.perfil,admin:!!m.admin}
+    }
     if(b.action==='conta'){
       if(b.acao==='status'){
         return (await db.query('select exists(select 1 from ponto.membros where perfil=$1) as vinculado, exists(select 1 from ponto.pedidos where perfil=$1) as pendente, exists(select 1 from lunar.legacy_access where perfil=$1) as antigo',[String(b.alvo)])).rows[0]
