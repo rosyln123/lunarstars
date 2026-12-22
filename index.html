@@ -489,7 +489,8 @@
                         <span>Criar Alarme no Relógio do Celular</span>
                     </button>
 
-                    <!-- Botão de Push de Teste -->
+                    <p class="text-xs text-moon-petal/80">Para ouvir o toque, teste o som e deixe esta aba aberta. Com a tela bloqueada, o som depende das configurações do celular.</p>
+                    <button type="button" onclick="enablePush()" class="btn-lunar w-full py-2.5 rounded-full text-xs font-bold">Ativar alertas neste aparelho</button>
                     <button type="button" onclick="sendTestPush()" class="w-full moon-pill py-2.5 rounded-full font-semibold text-xs text-moon-petal hover:bg-moon-orchid/60 transition">
                         Enviar push de teste para mim
                     </button>
@@ -578,17 +579,23 @@
 
                     <div class="moon-pill rounded-2xl p-3 text-[11px] text-moon-petal/85 flex items-start gap-2">
                         <i data-lucide="bell-ring" class="w-4 h-4 text-moon-petal shrink-0 mt-0.5"></i>
-                        <span>No horário exato dispara <strong>3 alertas seguidos</strong>, depois <strong>+5 alertas após 5 min</strong> e <strong>+5 alertas após 10 min</strong> até confirmar presença.</span>
+                        <span>Com a aba aberta, o toque se repete 3 vezes no início. Quem não confirmar na Agenda recebe lembretes após 5 e 10 minutos. Para receber push, ative os alertas no Início.</span>
                     </div>
 
                     <button onclick="saveEvent()" class="btn-lunar w-full py-3.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
                         <i data-lucide="alarm-clock-check" class="w-4 h-4"></i>
-                        <span>Salvar Compromisso & Ativar Alertas</span>
+                        <span>Salvar e agendar avisos</span>
                     </button>
                 </div>
             </section>
 
             <!-- ==================== ABA 3: AGENDA ==================== -->
+            <section id="tab-ponto" class="hidden space-y-4 text-sm">
+                <style>#tab-ponto button{background:#f3c9ee;color:#281635;padding:9px 14px;border-radius:22px;font-weight:700}#ponto-body{overflow-wrap:anywhere}</style>
+                <h2 class="font-display text-xl font-bold">Ponto de treino</h2>
+                <p>Ao entrar na call, peça o código e bata o ponto. Horários de Brasília.</p>
+                <div id="ponto-body" class="space-y-3"></div>
+            </section>
             <section id="tab-agenda" class="hidden space-y-4">
                 <div class="flex items-center justify-between gap-2 overflow-x-auto pb-1">
                     <div class="flex items-center gap-1.5">
@@ -902,7 +909,7 @@
                     </div>
                     <h2 class="font-display font-bold text-lg text-white">Você está em período de Tryout 🌙</h2>
                     <p class="text-xs text-moon-petal/80 leading-relaxed">
-                        Por enquanto você tem acesso a Início, Agenda e Perfil. Assim que a <strong>Dona, Manager, Capitã ou IGL</strong> aprovar seu teste na aba de Tryouts, o app completo será liberado automaticamente!
+                        Por enquanto você tem acesso a Início, Agenda, Ponto e Perfil. Assim que a <strong>Dona, Manager, Capitã ou IGL</strong> aprovar seu teste na aba de Tryouts, o app completo será liberado automaticamente!
                     </p>
                     <div id="tryout-pin-box" class="hidden space-y-2 pt-3 border-t border-moon-petal/15">
                         <p class="text-[11px] text-moon-petal/80">Defina sua senha pessoal para as próximas entradas:</p>
@@ -1016,7 +1023,7 @@
         <!-- BARRA DE NAVEGAÇÃO INFERIOR (ESTILO LUNAR ORIGINAL) -->
         <nav class="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
             <div class="max-w-md mx-auto planet-horizon px-2 pt-3 pb-2.5 pointer-events-auto">
-                <div class="grid grid-cols-6 gap-0.5">
+                <div class="grid grid-cols-7 gap-0.5">
                     <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl bg-moon-petal text-moon-void font-bold shadow-sm transition">
                         <i data-lucide="moon-star" class="w-4 h-4"></i>
                         <span class="text-[10px] mt-0.5">Início</span>
@@ -1028,6 +1035,10 @@
                     <button onclick="switchTab('agenda')" id="nav-agenda" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-moon-petal/80 hover:text-white transition">
                         <i data-lucide="calendar-days" class="w-4 h-4"></i>
                         <span class="text-[10px] font-medium mt-0.5">Agenda</span>
+                    </button>
+                    <button onclick="switchTab('ponto')" id="nav-ponto" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-moon-petal/80 hover:text-white transition">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                        <span class="text-[10px] font-medium mt-0.5">Ponto</span>
                     </button>
                     <button onclick="switchTab('comps')" id="nav-comps" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-moon-petal/80 hover:text-white transition">
                         <i data-lucide="folder-kanban" class="w-4 h-4"></i>
@@ -1060,7 +1071,7 @@
                 <p id="ring-subtitle" class="text-xs text-moon-petal/85 mt-1">Entre no lobby e confirme sua presença</p>
             </div>
             <button onclick="dismissAlarm()" class="btn-lunar w-full py-3.5 rounded-full text-xs font-bold shadow-xl">
-                Estou Pronto! Silenciar Alarme
+                Silenciar este aviso
             </button>
         </div>
     </div>
@@ -1371,14 +1382,14 @@
         async function unlockAudioContext() {
             try {
                 if (window.Tone && Tone.context && Tone.context.state !== 'running') {
-                    await Tone.start();
+                    Tone.start().catch(()=>{});
                 }
             } catch (e) {}
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (AudioCtx) {
                     if (!fallbackAudioCtx) fallbackAudioCtx = new AudioCtx();
-                    if (fallbackAudioCtx.state === 'suspended') {
+                    if (fallbackAudioCtx.state !== 'running') {
                         await fallbackAudioCtx.resume();
                     }
                 }
@@ -1390,7 +1401,7 @@
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 if (!fallbackAudioCtx) fallbackAudioCtx = new AudioCtx();
-                if (fallbackAudioCtx.state === 'suspended') {
+                if (fallbackAudioCtx.state !== 'running') {
                     fallbackAudioCtx.resume().catch(() => {});
                 }
                 const now = fallbackAudioCtx.currentTime;
@@ -1472,7 +1483,7 @@
             showInAppPush(title, body);
             playAlertSound(soundType);
             try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
-            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            if ((pushReady && !title.includes('TESTE')) || !('Notification' in window) || Notification.permission !== 'granted') return;
             const opts = {
                 body,
                 tag: 'moonval_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -1489,27 +1500,15 @@
             }
         }
 
+        let pushReady=false;
         function updateNotifStatusUI() {
-            const label = document.getElementById('notif-status-text');
-            if (!label) return;
-            if (!('Notification' in window)) {
-                label.textContent = 'Alertas Ativos ✓';
-                return;
-            }
-            if (Notification.permission === 'granted') {
-                label.textContent = 'Alertas Ativos ✓';
-            } else if (Notification.permission === 'denied') {
-                label.textContent = 'Alertas no App ✓';
-            } else {
-                label.textContent = 'Ativar Alertas';
-            }
+            const label=document.getElementById('notif-status-text');
+            const permission=window.Notification?.permission;
+            if (label) label.textContent=permission==='denied'?'Push bloqueado':
+                pushReady && permission==='granted'?'Push inscrito ✓':'Ativar alertas';
         }
-
         async function autoEnableAlertsOnAction() {
-            await unlockAudioContext();
-            if ('Notification' in window && Notification.permission === 'default') {
-                try { await Notification.requestPermission(); } catch (e) {}
-            }
+            unlockAudioContext();
             updateNotifStatusUI();
         }
 
@@ -1710,6 +1709,7 @@
                     body: JSON.stringify({ id: CLOUD_ID, data: window.state, updated_at: new Date().toISOString() })
                 });
                 if (!res.ok) showToast('Erro ao salvar na nuvem (HTTP ' + res.status + ')');
+                return res.ok;
             } catch (e) {
                 showToast('Falha de rede ao salvar na nuvem.');
             } finally {
@@ -1955,6 +1955,7 @@
         }
 
         function completeLogin(userId) {
+            ponto.sair();
             activeUserId = String(userId);
             try { localStorage.setItem(SESSION_STORAGE_KEY, activeUserId); } catch (e) {}
 
@@ -1978,13 +1979,18 @@
             unlockAudioContext();
             lastRenderedUpdatedAt = window.state.updatedAt || 0;
             refreshAllViews(false);
-            switchTab('home');
+            switchTab(location.hash==='#agenda'?'agenda':'home');
             checkScheduledAlarms();
             syncPushSubscription();
         }
 
         function logoutAndOpenLoginGate() {
+            ponto.sair();
             disablePush();
+            alarmWaveTimers.forEach(clearTimeout);
+            closeModal('alarm-ring-modal');
+            dismissedEventIds.clear();
+            firedWaveKeys.clear();
             activeUserId = null;
             selectedLoginUserId = null;
             try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
@@ -2163,14 +2169,122 @@
             showToast('Senha salva com sucesso!');
         }
 
+const ponto = (() => {
+    let token, timer, revision = 0;
+    const box = () => document.getElementById('ponto-body');
+    const data = value => new Date(value).toLocaleString('pt-BR', {
+        timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'short'
+    });
+    const card = html => '<div class="moon-card rounded-2xl p-4 space-y-3">'+html+'</div>';
+    function sair() {
+        revision++;
+        clearTimeout(timer);
+        token = null;
+        box().replaceChildren();
+    }
+    async function executar(acao='listar', evento='', valor='', login) {
+        const rev = ++revision;
+        clearTimeout(timer);
+        const root = box();
+        root.inert = true;
+        try {
+            if (login) {
+                const r = await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{
+                    method:'POST', headers:supaHeaders(), body:JSON.stringify(login)
+                });
+                const auth = await r.json();
+                if (revision!==rev) return;
+                if (!r.ok || !auth.access_token) throw Error('Confira o e-mail e a senha do Supabase.');
+                token = auth.access_token;
+            }
+            if (!token) {
+                root.innerHTML = card(`<form class="space-y-3">
+                  <p>Use a conta vinculada pela liderança. A senha é diferente do PIN do perfil.</p>
+                  <input type="email" name="email" class="moon-input w-full" placeholder="E-mail" required>
+                  <input type="password" name="password" class="moon-input w-full" placeholder="Senha do ponto" required>
+                  <button>Entrar no ponto</button></form>`);
+                root.querySelector('form').onsubmit = e => {
+                    e.preventDefault();
+                    const credentials = Object.fromEntries(new FormData(e.target));
+                    e.target.reset();
+                    executar('listar','','',credentials);
+                };
+                return;
+            }
+            const res = await fetch(SUPABASE_URL+'/rest/v1/rpc/ponto_v1',{
+                method:'POST',headers:supaHeaders({Authorization:'Bearer '+token}),
+                body:JSON.stringify({perfil_id:String(activeUserId),acao,evento,valor})
+            });
+            const result = await res.json();
+            if (revision!==rev) return;
+            if (!res.ok || result.erro) throw Error(result.erro || (res.status===401?'Sessão expirada. Entre novamente.':'Confira a instalação do ponto.sql no Supabase.'));
+            if (result.msg) showToast(result.msg);
+            render(result);
+        } catch(error) {
+            if (revision!==rev) return;
+            sair();
+            executar();
+            root.insertAdjacentHTML('afterbegin','<p role="alert">'+escHtml(error instanceof TypeError?'Falha de conexão. Entre novamente e confira o histórico.':error.message)+'</p>');
+        } finally {
+            if (revision===rev) root.inert = false;
+        }
+    }
+    function render({admin, treinos=[], log=[]}) {
+        const root = box();
+        const h = escHtml;
+        treinos ||= [];
+        let html = '<div class="flex justify-between"><button id="pt-refresh">Atualizar</button><button id="pt-exit">Sair do ponto</button></div>';
+        if (admin) {
+            const options = window.state.events.filter(e=>/scrim|treino/i.test(e.type) && !treinos.some(t=>t.id===String(e.id)))
+                .sort((a,b)=>parseEventTimestamp(b)-parseEventTimestamp(a))
+                .map(e=>`<option value="${h(e.id)}">${h(e.date)} • ${h(e.time)} • ${h(e.opponent||e.type)}</option>`).join('');
+            html += card('<strong>Chamada da equipe</strong><p>Abra nos primeiros 15 minutos. Todos os membros ativos, inclusive a liderança, terão 15 minutos para bater ponto.</p>'+
+                (options?'<form data-action="abrir" class="space-y-2"><select class="moon-input w-full" name="event">'+options+'</select><button>Abrir chamada</button></form>':'Nenhum treino novo na Agenda.'));
+        }
+        if (!treinos.length) html += card('Nenhuma chamada registrada. Atualize quando a liderança abrir a chamada.');
+        for (const t of treinos) {
+            const me = t.lista.find(p=>p.eu);
+            let content = `<h3 class="font-bold text-base">${h(t.titulo)}</h3><p>${data(t.inicio)} · ${t.aberto?'Ponto até '+data(t.fim):'Encerrado'}</p>`;
+            if (t.codigo) content += '<p>Avise na call • <strong class="text-lg tracking-widest">'+h(t.codigo)+'</strong></p>';
+            if (me && !me.entrada && !me.motivo) {
+                content += `<form class="space-y-2" data-event="${h(t.id)}" data-action="${t.aberto?'entrar':'justificar'}">
+                    ${t.aberto?'<input name="value" class="moon-input w-full" required placeholder="Código da call • 5 tentativas" maxlength="6" minlength="6">':
+                    '<p class="text-amber-200">Falta registrada. Envie sua justificativa para a liderança.</p><textarea class="moon-input w-full" required minlength="3" maxlength="500" name="value" placeholder="Motivo da ausência"></textarea>'}
+                    <button>${t.aberto?'Bater ponto':'Enviar justificativa'}</button></form>`;
+            }
+            content += t.lista.map(p=>`<p class="border-t border-white/10 pt-2">${h(p.nome)}${p.eu?' (você)':''} · ${p.entrada?'Presente em '+data(p.entrada):t.aberto?'Aguardando':p.motivo?'Falta • justificativa enviada — '+h(p.motivo):'Falta pendente'}</p>`).join('');
+            html += card(content);
+        }
+        if (admin) html += card('<details><summary>Auditoria • últimos 100 registros</summary>'+(log||[]).map(l=>`<p class="py-2">${data(l.hora)} · ${h(l.nome)} · ${h(l.resultado)} · ${h(treinos.find(t=>t.id===l.treino)?.titulo||l.treino)}</p>`).join('')+'</details>');
+        root.innerHTML = html;
+        root.querySelector('#pt-refresh').onclick = ()=>executar();
+        root.querySelector('#pt-exit').onclick = ()=>{ sair(); executar(); };
+        root.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{
+            e.preventDefault();
+            const fields = new FormData(f);
+            executar(f.dataset.action,f.dataset.event||fields.get('event'),String(fields.get('value')||'').trim());
+        });
+        if (treinos.some(t=>t.aberto)) {
+            timer = setTimeout(function atualizar(){
+                if (currentTab!=='ponto') return;
+                if (root.querySelector('textarea, input') && [...root.querySelectorAll('textarea,input')].some(el=>el.value)) {
+                    timer=setTimeout(atualizar,10000);
+                } else executar();
+            },30000);
+        }
+    }
+    return {sair, executar};
+})();
+
         function switchTab(tabName) {
-            if (isCurrentUserTryout() && !['home', 'agenda', 'profile'].includes(tabName)) {
-                showToast('Acesso de Tryout: apenas Início, Agenda e Perfil até a aprovação.');
+            if (tabName==='ponto') ponto.executar();
+            if (isCurrentUserTryout() && !['home', 'agenda', 'ponto', 'profile'].includes(tabName)) {
+                showToast('Acesso de Tryout: apenas Início, Agenda, Ponto e Perfil até a aprovação.');
                 tabName = 'profile';
             }
 
             currentTab = tabName;
-            const tabs = ['home', 'create', 'agenda', 'comps', 'roster', 'profile'];
+            const tabs = ['home', 'create', 'agenda', 'ponto', 'comps', 'roster', 'profile'];
             tabs.forEach(t => {
                 const sec = document.getElementById('tab-' + t);
                 if (sec) sec.classList.toggle('hidden', t !== tabName);
@@ -2307,7 +2421,7 @@
                 const ts = parseEventTimestamp(ev);
                 if (isNaN(ts)) return;
                 const confirmed = Array.isArray(ev.confirmedIds) && ev.confirmedIds.includes(String(user.id));
-                if (confirmed || dismissedEventIds.has(String(ev.id))) return;
+                if (dismissedEventIds.has(String(ev.id))) return;
 
                 const diffSec = Math.floor((now - ts) / 1000);
                 const advMin = Number(ev.advanceMinutes || 0);
@@ -2317,7 +2431,7 @@
                     const advKey = `${ev.id}_adv`;
                     if (advDiff >= 0 && diffSec < 0 && !firedWaveKeys.has(advKey)) {
                         firedWaveKeys.add(advKey);
-                        fireAlarmWave(ev, 2, `Faltam ${advMin} min`, `Prepare-se! ${ev.type || 'Compromisso'} às ${ev.time}`);
+                        fireAlarmWave(ev, 2, `Faltam ${Math.ceil((ts-now)/60000)} min`, `Prepare-se! ${ev.type || 'Compromisso'} às ${ev.time}`);
                     }
                 }
 
@@ -2327,6 +2441,7 @@
                     fireAlarmWave(ev, 3, 'HORA DO LOBBY', `Começou! Entre agora para ${ev.type || 'Compromisso'} (${ev.time})`);
                 }
 
+                if (confirmed) return;
                 const w2Key = `${ev.id}_w2`;
                 if (diffSec >= 300 && diffSec < 600 && !firedWaveKeys.has(w2Key)) {
                     firedWaveKeys.add(w2Key);
@@ -2344,27 +2459,17 @@
         function dismissAlarm() {
             alarmWaveTimers.forEach(t => clearTimeout(t));
             alarmWaveTimers = [];
-            if (activeAlarmEventId) {
-                dismissedEventIds.add(String(activeAlarmEventId));
-                const user = getCurrentUser();
-                const ev = (window.state.events || []).find(e => String(e.id) === String(activeAlarmEventId));
-                if (ev && user) {
-                    ev.confirmedIds = Array.isArray(ev.confirmedIds) ? ev.confirmedIds : [];
-                    if (!ev.confirmedIds.includes(String(user.id))) {
-                        ev.confirmedIds.push(String(user.id));
-                        persistState();
-                    }
-                }
-            }
+            const ev=window.state.events.find(e=>String(e.id)===String(activeAlarmEventId));
+            if (ev && Date.now()>=parseEventTimestamp(ev)) dismissedEventIds.add(String(ev.id));
+            activeAlarmEventId=null;
             closeModal('alarm-ring-modal');
-            renderHome();
-            renderAgenda();
-            showToast('Alarme silenciado e presença confirmada!');
+            navigator.vibrate?.(0);
+            showToast('Aviso silenciado neste aparelho. Use Ponto para registrar presença.');
         }
 
         function triggerTestAlarm() {
             unlockAudioContext();
-            const hero = getNextUpcomingEvent() || {
+            const hero = {
                 id: 'test_alarm',
                 type: 'Teste MoonVal',
                 opponent: 'Lunar Stars',
@@ -2373,7 +2478,7 @@
                 sound: 'celestial'
             };
             dismissedEventIds.delete('test_alarm');
-            fireAlarmWave(hero, 1, 'TESTE DE ALARME', 'Som, vibração e notificação funcionando perfeitamente!');
+            fireAlarmWave(hero, 1, 'TESTE DE ALARME', 'Confira se você ouviu o toque. Este teste não confirma presença.');
         }
 
         /* ==================== DESPERTADOR NATIVO, .ICS E COMPARTILHAR ==================== */
@@ -2409,6 +2514,11 @@
                 'ACTION:DISPLAY',
                 `DESCRIPTION:${title}`,
                 'END:VALARM',
+                'BEGIN:VALARM',
+                'TRIGGER:PT0S',
+                'ACTION:DISPLAY',
+                `DESCRIPTION:${title}`,
+                'END:VALARM',
                 'END:VEVENT',
                 'END:VCALENDAR'
             ].join('\r\n');
@@ -2440,9 +2550,9 @@
                 showToast('Nenhum compromisso agendado para criar alarme.');
                 return;
             }
-            const [hhStr, mmStr] = String(ev.time).split(':');
-            const hour = parseInt(hhStr, 10);
-            const minutes = parseInt(mmStr, 10);
+            const scheduled = new Date(parseEventTimestamp(ev));
+            const hour = scheduled.getHours();
+            const minutes = scheduled.getMinutes();
             if (isNaN(hour) || isNaN(minutes)) {
                 showToast('Horário inválido para o despertador.');
                 return;
@@ -2451,7 +2561,10 @@
             const label = encodeURIComponent(`MoonVal: ${ev.type || 'Treino'} ${ev.opponent ? 'vs ' + ev.opponent : ''}`);
             const isAndroid = /Android/i.test(navigator.userAgent || '');
 
-            if (isAndroid) {
+            const next = new Date();
+            next.setHours(hour,minutes,0,0);
+            if (next.getTime()<=Date.now()) next.setDate(next.getDate()+1);
+            if (isAndroid && scheduled.getTime()===next.getTime()) {
                 const intentUrl = `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${hour};i.android.intent.extra.alarm.MINUTES=${minutes};S.android.intent.extra.alarm.MESSAGE=${label};B.android.intent.extra.alarm.SKIP_UI=false;end`;
                 const a = document.createElement('a');
                 a.href = intentUrl;
@@ -2459,10 +2572,10 @@
                 document.body.appendChild(a);
                 a.click();
                 setTimeout(() => a.remove(), 500);
-                showToast(`Abrindo Relógio do Android para ${ev.time}...`);
+                showToast('Confira o horário e salve no Relógio. Se não abrir, use o calendário.');
             } else {
                 exportEventICS(ev);
-                showToast('No iPhone/PC, salvamos o alerta .ics com toque nativo na hora exata!');
+
             }
         }
 
@@ -2597,8 +2710,8 @@
                 showToast('Confirmação removida.');
             } else {
                 hero.confirmedIds.push(uid);
-                dismissedEventIds.add(String(hero.id));
-                showToast('Presença confirmada no lobby! ✓');
+
+                showToast('Participação confirmada. Bata o ponto na call.');
             }
             persistState();
             renderHome();
@@ -2611,11 +2724,7 @@
             if (!container) return;
             const dateInput = document.getElementById('ev-date');
             if (dateInput && !dateInput.value) {
-                const now = new Date();
-                const yyyy = now.getFullYear();
-                const mm = String(now.getMonth() + 1).padStart(2, '0');
-                const dd = String(now.getDate()).padStart(2, '0');
-                dateInput.value = `${yyyy}-${mm}-${dd}`;
+                dateInput.value = new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
             }
 
             const players = (window.state.roster || []).filter(p => !isAccountPending(p));
@@ -2676,12 +2785,13 @@
 
             window.state.events = Array.isArray(window.state.events) ? window.state.events : [];
             window.state.events.push(newEv);
-            persistState();
+            const synced = persistState();
 
             autoEnableAlertsOnAction();
             fireSingleNotification('🌙 Novo Compromisso Agendado', `${type} ${opponent ? 'vs ' + opponent : ''} • ${formatEventDateBR(date)} às ${time}`, sound);
             checkScheduledAlarms();
-            showToast('Compromisso salvo e alertas ativados!');
+            synced.then(ok=>showToast(ok ? 'Treino salvo na nuvem. Confira os alertas no Início.' :
+                'Salvo só neste aparelho. Verifique a sincronização antes de contar com o push.'));
             switchTab('agenda');
         }
 
@@ -2800,7 +2910,6 @@
                 ev.confirmedIds = ev.confirmedIds.filter(x => x !== uid);
             } else {
                 ev.confirmedIds.push(uid);
-                dismissedEventIds.add(String(ev.id));
             }
             persistState();
             renderAgenda();
@@ -3790,8 +3899,6 @@
         }
 
         /* ==================== WEB PUSH (APP FECHADO) ==================== */
-        const VAPID_PUBLIC_KEY = 'BEJ0x_l2alWKmp2gSe2m-o_WAxWct1vtJ27IVs_RVZbhsFnPcItviATiTrbVgyo2T-tMjSTLbxx6uqFbT1Ku3sA';
-
         function urlB64ToUint8Array(b64) {
             const pad = '='.repeat((4 - b64.length % 4) % 4);
             const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
@@ -3803,80 +3910,80 @@
         function isStandaloneApp() {
             return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         }
-        function pushHeaders() {
-            const key = getActiveSupabaseKey();
-            const h = { 'apikey': key, 'Content-Type': 'application/json' };
-            if (key.startsWith('eyJ')) h['Authorization'] = 'Bearer ' + key;
-            return h;
-        }
-        async function supaRpc(fn, args) {
-            const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: pushHeaders(), body: JSON.stringify(args) });
-            if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 120));
-        }
         async function registerServiceWorker() {
             if (!('serviceWorker' in navigator)) return null;
-            try { return await navigator.serviceWorker.register('./sw.js'); } catch (e) { return null; }
+            try { return await navigator.serviceWorker.register('/sw.js'); }
+            catch { return null; }
+        }
+        async function pushAPI(action,sub,player=activeUserId) {
+            const res = await fetch('/api/alertas',action ? {
+                method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action,sub:sub.toJSON(),player:String(player)})
+            } : {});
+            const out = await res.json().catch(()=>({error:'Publique a pasta api na Vercel.'}));
+            if (!res.ok || out.error) throw Error(out.error||'Servidor de alertas indisponível.');
+            return out;
         }
         async function getPushSubscription(create) {
             const reg = await registerServiceWorker();
-            if (!reg || !('PushManager' in window)) return null;
-            await navigator.serviceWorker.ready;
+            if (!reg?.pushManager) throw Error('Confira o sw.js na raiz do site e use HTTPS.');
+            await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>
+                setTimeout(()=>reject(Error('O serviço de notificações não iniciou.')),10000))]);
             let sub = await reg.pushManager.getSubscription();
-            if (!sub && create) {
-                sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+            if (create) {
+                const key = urlB64ToUint8Array((await pushAPI()).key);
+                if (sub && String(new Uint8Array(sub.options.applicationServerKey))!==String(key)) {
+                    await sub.unsubscribe();
+                    sub = null;
+                }
+                if (!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
             }
             return sub;
         }
         async function enablePush() {
             unlockAudioContext();
-            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-                if (isIOSDevice() && !isStandaloneApp()) {
-                    showToast('No iPhone: Compartilhar → Adicionar à Tela de Início, abra o MoonVal por lá e toque de novo.');
-                } else {
-                    showToast('Este navegador não suporta alertas com o app fechado.');
-                }
-                return;
-            }
-            if (!activeUserId) { showToast('Entre no seu perfil primeiro.'); return; }
-            const perm = await Notification.requestPermission();
-            updateNotifStatusUI();
-            if (perm !== 'granted') { showToast('Permissão negada. Libere as notificações nas configurações do navegador.'); return; }
+            if (!activeUserId) return showToast('Entre no perfil primeiro.');
             try {
-                const sub = await getPushSubscription(true);
-                if (!sub) { showToast('Não foi possível criar a inscrição de push.'); return; }
-                await supaRpc('register_push', { p_endpoint: sub.endpoint, p_player: String(activeUserId), p_sub: sub.toJSON() });
-                showToast('Alertas com o app fechado ativados! 🔔');
-            } catch (e) {
-                showToast('Falha ao ativar: ' + e.message);
-            }
+                if (isIOSDevice() && !isStandaloneApp()) throw Error('No Safari, toque em Compartilhar → Adicionar à Tela de Início e abra pelo ícone.');
+                if (!window.Notification || !window.PushManager) throw Error('Este navegador não suporta push. Use HTTPS e um navegador atualizado.');
+                if (await Notification.requestPermission()!=='granted') throw Error('Libere as notificações nas configurações do site.');
+                await syncPushSubscription(true);
+            } catch(e) { pushReady=false; updateNotifStatusUI(); showToast(e.message); }
         }
-        async function syncPushSubscription() {
-            if (!('Notification' in window) || Notification.permission !== 'granted' || !activeUserId) return;
+        async function syncPushSubscription(create=false) {
+            const player=activeUserId;
+            if (!player || window.Notification?.permission!=='granted') return;
             try {
-                const sub = await getPushSubscription(true);
-                if (sub) await supaRpc('register_push', { p_endpoint: sub.endpoint, p_player: String(activeUserId), p_sub: sub.toJSON() });
-            } catch (e) { /* ignora */ }
+                const sub=await getPushSubscription(create);
+                if (!sub || player!==activeUserId) return;
+                const result=await pushAPI('ativar',sub,player);
+                if (player!==activeUserId) return;
+                pushReady=result.ok===true;
+                if (create) showToast('Aparelho inscrito. Envie um push de teste para verificar a entrega.');
+            } catch(e) { pushReady=false; if(create) throw e; }
+            finally { updateNotifStatusUI(); }
         }
         async function disablePush() {
+            const player=activeUserId;
+            pushReady=false;
+            updateNotifStatusUI();
             try {
-                const reg = await navigator.serviceWorker.getRegistration();
-                const sub = reg && await reg.pushManager.getSubscription();
-                if (sub) await supaRpc('unregister_push', { p_endpoint: sub.endpoint });
-            } catch (e) { /* ignora */ }
+                const reg=await navigator.serviceWorker.getRegistration();
+                const sub=await reg?.pushManager?.getSubscription();
+                if (sub) {
+                    await sub.unsubscribe();
+                    await pushAPI('sair',sub,player);
+                }
+            } catch {}
         }
         async function sendTestPush() {
             try {
-                const sub = await getPushSubscription(false);
-                if (!sub) { showToast('Ative os alertas primeiro (botão no topo).'); return; }
-                const res = await fetch(SUPABASE_URL + '/functions/v1/send-alarms', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ test: true, endpoint: sub.endpoint })
-                });
-                const j = await res.json().catch(() => ({}));
-                showToast(res.ok && j.ok ? 'Push de teste enviado! Feche o app e espere chegar.' : 'Falhou: ' + (j.error || res.status));
-            } catch (e) {
-                showToast('Falhou: ' + e.message);
-            }
+                if (!pushReady) throw Error('Toque em Ativar alertas primeiro.');
+                const sub=await getPushSubscription(false);
+                if (!sub) throw Error('Ative os alertas novamente.');
+                const result=await pushAPI('teste',sub);
+                showToast(result.ok?'Teste na fila. Feche a aba e aguarde até 2 minutos.':'Aguarde um minuto ou reative os alertas.');
+            } catch(e) {showToast(e.message);}
         }
 
         /* ==================== INICIALIZAÇÃO ==================== */
@@ -3886,7 +3993,11 @@
             loadLocalState();
             updateNotifStatusUI();
 
-            document.addEventListener('pointerdown', unlockAudioContext, { once: true });
+            document.addEventListener('pointerdown', unlockAudioContext);
+            document.addEventListener('keydown', unlockAudioContext);
+            navigator.serviceWorker?.addEventListener('message',e=>{
+                if (e.data==='agenda' && activeUserId) switchTab('agenda');
+            });
 
             await fetchFromSupabase(true);
             renderLoginGate();
