@@ -9,7 +9,7 @@
 7. A falta aparece após o prazo. Use Atualizar para enviar uma justificativa única. Em Time → Elenco → Auditoria, Manager, Dona, ADM e Capitã ou Capitão podem consultar as últimas 100 ações. Sem chamada aberta não há falta. Confirmar na Agenda é diferente de bater ponto.
 8. A decisão de tryout feita pela liderança tenta enviar automaticamente o texto de aprovação ou reprovação ao endereço vinculado, após salvar. Confira o aviso de envio na tela. Falhas não são reenviadas automaticamente. Não use perfis reais para testes de decisão.
 
-## Cargos e resultados na versão 2.6
+## Cargos e resultados na versão 2.8
 
 1. Em Time → Elenco, busque o nome da integrante e toque em Cargos. Marque ou desmarque e salve. Se uma hierarquia antiga também concede acesso, desmarque a opção de mantê-la. Confira o resumo de permissões antes de confirmar.
 2. ADM, Dona, Manager, Capitã, Capitão, IGL e GL têm acesso de liderança. Outra liderança precisa remover o seu próprio acesso. Tryouts e cadastros pendentes ficam de fora.
@@ -17,4 +17,6 @@
 4. Se falhar, confira a pasta Enviados do Gmail e aguarde cinco minutos antes de tocar em Enviar e-mail. A aceitação pelo Gmail não garante entrega na caixa de entrada. Mantenha o perfil até confirmar o envio.
 
 ## Reinscrição
-Se o perfil saiu do elenco, use Criar conta com o mesmo e-mail e a senha anterior. Preencha a ficha e aguarde Pedido recebido. O novo pedido precisa de aprovação. O histórico anterior permanece separado. Para uma conta em análise, aguarde a liderança.
+Após a exclusão confirmada, use Criar conta com o mesmo e-mail e uma nova senha. Preencha a ficha e aguarde Pedido recebido. O novo pedido precisa de aprovação. O histórico anterior permanece separado. Para uma conta em análise, aguarde a liderança.
+
+No celular, a barra inferior reúne Início, Agenda, Ponto, Time e Mais. Em Mais ficam Alertar, Comps e Perfil. Tryouts têm acesso a Início, Agenda, Ponto e Perfil. Em Início, expanda Opções de alarme para testar o push ou abrir o relógio.

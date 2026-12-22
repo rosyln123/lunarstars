@@ -309,6 +309,69 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 #tab-home>div:first-child{display:flex;flex-direction:column;justify-content:center;align-items:center}
 #app-shell>main>section:not(#tab-roster):not(#tab-home){max-width:710px;margin-inline:auto}
 }
+</style><style>
+#mobileMore,#alarmOptions summary{display:none}
+#mobileSheet{width:min(94vw,460px);margin:auto auto max(12px,env(safe-area-inset-bottom));padding:18px;background:#141318;color:white;border:1px solid #ffffff20;border-radius:26px}
+#mobileSheet::backdrop{background:#0009;backdrop-filter:blur(6px)}
+#mobileSheet button{width:100%;display:flex;align-items:center;gap:14px;padding:15px;border-radius:16px;font-size:14px}
+#mobileSheet button:hover,#mobileSheet button:focus-visible{background:#221f2c}
+#mobileSheet svg{width:20px;color:#b492ff}
+@media(max-width:839px){
+#app-shell{width:100%;max-width:620px;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#app-shell>header{margin:8px 12px 0;top:6px;padding:12px 14px;border:1px solid #ffffff17;border-radius:22px;background:#0c0b10f7}
+#app-shell>main{padding:16px 12px}
+#app-shell>main>section:not(.hidden):before{display:block;font:600 25px 'Space Grotesk',sans-serif;letter-spacing:-.04em;margin:2px 6px 14px}
+#tab-home:before{content:'Início'}
+#tab-roster:before{content:'Time'}
+#tab-agenda:before{content:'Agenda'}
+#app-shell>nav{padding:0 12px}
+#app-shell .planet-horizon{max-width:596px;padding:7px;margin-bottom:max(10px,env(safe-area-inset-bottom));border-radius:26px;box-shadow:0 8px 32px #0008}
+#app-shell .planet-horizon>.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#app-shell .nav-btn{min-height:54px;border-radius:19px;gap:3px}
+#app-shell .nav-btn svg{width:19px;height:19px}
+#app-shell .nav-btn span{font-size:11px;margin:0}
+#mobileMore{display:flex}
+#alarmOptions summary{display:list-item}
+#nav-create,#nav-comps,body:not(.is-tryout) #nav-profile,.is-tryout #nav-roster,.is-tryout #mobileMore{display:none}
+.is-tryout #app-shell .planet-horizon>.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#mobileMore[aria-current=page]{background:#221f2c;color:#d1baff}
+#tab-home .orbital-ring{width:100%;height:auto;align-items:flex-start;padding:4px 0;background:none;border:0;box-shadow:none}
+#tab-home .orbital-ring:before,#tab-home .orbital-ring>span,#tab-home .orbital-dot{display:none}
+#live-clock{font-size:clamp(32px,10vw,44px);filter:none;line-height:1.15}
+#live-date{padding:0;font-size:12px}
+#tab-home>div:first-child{background:radial-gradient(ellipse at 100% 0%,#221a32,transparent 70%),#141318}
+#tab-home>div:first-child>div:last-child{justify-content:flex-start;text-align:left}
+#wakelock-btn{padding:8px 11px;font-size:10px}
+#roster-subtabs-bar button{min-height:40px;font-size:11px}
+#app-shell .team-tool{min-height:40px}
+#app-shell input:not([type=checkbox]):not([type=radio]),#app-shell select,#app-shell textarea,#login-register-box input,#login-register-box select{font-size:16px;min-width:0;max-width:100%}
+#login-register-box button.btn-lunar{min-height:46px}
+#login-register-box{background:none;border:0;padding:0}
+#login-register-box .grid{grid-template-columns:minmax(0,1fr)}
+#login-register-box input,#login-register-box select{min-height:46px}
+#login-register-box .moon-input{border-radius:15px}
+#login-register-box .relative{min-width:0}
+#ls-form input,#login-register-box input{scroll-margin:60px}
+#header-user-name{max-width:52px}
+}
+@media(max-width:760px){
+.ls-art:after,.ls-eyebrow{display:none}
+.ls-art{padding:0 10px 10px}
+.ls-orbit{display:block;width:94px;height:90px;margin:0}
+.ls-panel{padding:14px 16px 18px;border-radius:26px}
+.ls-body{padding:22px 2px}
+.ls-body h1{font-size:36px;margin:0 0 8px}
+.ls-modes button{min-height:44px}
+.ls-version{font-size:9px}
+}
+@media(max-width:380px){
+#header-user-name{display:none}
+#app-shell>header{padding:10px}
+#app-shell .nav-btn span{font-size:10px}
+.ls-modes button{font-size:10px}
+.ls-brand{font-size:19px}
+.ls-orbit{width:74px}
+}
 </style></head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
@@ -410,7 +473,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
     </div>
-    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.7</div>
+    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.8</div>
   </section>
  </main>
 </div>
@@ -555,6 +618,9 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                         </button>
                     </div>
 
+                    <button type="button" onclick="enablePush()" class="btn-lunar w-full py-2.5 rounded-full text-xs font-bold">Ativar alertas neste aparelho</button>
+                    <details id="alarmOptions" class="space-y-3" open>
+                        <summary class="text-xs font-semibold text-moon-petal cursor-pointer py-2">Opções de alarme</summary>
                     <!-- Botão para Criar Alarme Direto no Despertador do Celular -->
                     <button onclick="openHeroNativeAlarm()" class="w-full moon-pill py-2.5 rounded-2xl text-xs font-semibold text-moon-petal hover:bg-moon-orchid/50 transition flex items-center justify-center gap-2">
                         <i data-lucide="alarm-clock-plus" class="w-4 h-4"></i>
@@ -562,11 +628,11 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </button>
 
                     <p class="text-xs text-moon-petal/80">Para ouvir o toque, teste o som e deixe esta aba aberta. Com a tela bloqueada, o som depende das configurações do celular.</p>
-                    <button type="button" onclick="enablePush()" class="btn-lunar w-full py-2.5 rounded-full text-xs font-bold">Ativar alertas neste aparelho</button>
                     <button type="button" id="push-test" onclick="sendTestPush()" class="w-full moon-pill py-2.5 rounded-full font-semibold text-xs text-moon-petal hover:bg-moon-orchid/60 transition">
                         Enviar push de teste para mim
                     </button>
 
+                    </details>
                     <p id="push-feedback" role="status" class="text-xs text-moon-petal"></p>
                     <div id="hero-confirmed-list" class="text-[11px] text-moon-petal/75 flex items-center gap-1.5 flex-wrap"></div>
                 </div>
@@ -1122,9 +1188,18 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                         <i data-lucide="user-circle" class="w-4 h-4"></i>
                         <span class="text-[10px] font-medium mt-0.5">Perfil</span>
                     </button>
+                    <button id="mobileMore" aria-haspopup="dialog" onclick="campo('mobileSheet').showModal()" class="nav-btn flex-col items-center justify-center text-moon-petal"><i data-lucide="ellipsis"></i><span>Mais</span></button>
                 </div>
             </div>
         </nav>
+        <dialog id="mobileSheet" aria-label="Mais opções" onclick="if(event.target===this)this.close()">
+            <form method="dialog">
+                <button onclick="switchTab('create')"><i data-lucide="bell-plus"></i>Alertar</button>
+                <button onclick="switchTab('comps')"><i data-lucide="folder-kanban"></i>Comps</button>
+                <button onclick="switchTab('profile')"><i data-lucide="user-circle"></i>Perfil</button>
+                <button class="justify-center text-moon-petal">Fechar</button>
+            </form>
+        </dialog>
     </div>
 
     <!-- ==================== MODAL: ALARME DISPARANDO ==================== -->
@@ -1672,6 +1747,9 @@ function leadershipRole(user,roles=[]){
         if(location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);
         let contaAtual=null, enviandoConta=false;
         const campo=id=>document.getElementById(id);
+        const narrowView=matchMedia('(max-width:839px)')
+        campo('alarmOptions').open=!narrowView.matches
+        narrowView.addEventListener('change',e=>{campo('alarmOptions').open=!e.matches;campo('mobileSheet').close()})
         async function contaAPI(action,body,token) {
             const r=await fetch('/api/lunar',{method:'POST',headers:headers(token),body:JSON.stringify({...body,action})});
             const data=await r.json().catch(()=>({}));
@@ -1743,7 +1821,7 @@ function leadershipRole(user,roles=[]){
             campo('nick-wrap').hidden=campo('ls-legacy').hidden=mode!=='old';
             campo('ls-nick').required=mode==='old';
             campo('ls-title').textContent={old:'Ativar perfil',login:'Entrar',new:'Criar conta'}[mode];
-            campo('ls-help').textContent=mode==='new'?'Para se reinscrever, use o mesmo e-mail e a senha anterior.':'Acesse sua conta da Lunar Stars.';
+            campo('ls-help').textContent=mode==='new'?'Após excluir o perfil, você pode reutilizar o e-mail com uma nova senha.':'Acesse sua conta da Lunar Stars.';
             backRegisterStep();onRegHierarchyChange();legacyChoice();previewSelf();loginNotice('');
         }
         function renderLoginGate(){if(!activeUserId)accessMode('login')}
@@ -2175,7 +2253,7 @@ function leadershipRole(user,roles=[]){
             pendingDeletePlayerId = String(playerId);
             const txt = document.getElementById('confirm-delete-text');
             if (txt && p) {
-                txt.textContent = `Excluir permanentemente o perfil "${p.name}"? Ele não voltará mais na sincronização da nuvem.`;
+                txt.textContent = `Excluir permanentemente o perfil "${p.name}"? Isso encerrará as sessões e liberará o e-mail para um novo cadastro.`;
             }
             document.getElementById('confirm-delete-modal')?.classList.remove('hidden');
         }
@@ -2188,7 +2266,7 @@ function leadershipRole(user,roles=[]){
             closeModal('player-view-modal');
         }
 
-        function permanentlyDeleteProfile(playerId) {
+        async function permanentlyDeleteProfile(playerId) {
             const targetId = String(playerId);
             window.state.deletedProfileIds = Array.isArray(window.state.deletedProfileIds) ? window.state.deletedProfileIds : [];
             if (!window.state.deletedProfileIds.includes(targetId)) {
@@ -2197,10 +2275,11 @@ function leadershipRole(user,roles=[]){
             window.state.roster = (window.state.roster || []).filter(p => String(p.id) !== targetId);
             if (String(activeTryoutFolderId) === targetId) activeTryoutFolderId = null;
             if (String(viewingPlayerId) === targetId) viewingPlayerId = null;
-            persistState({ allowShrink: true });
+            if(!await persistState())return
+            if(currentRosterSubtab==='approve')carregarVinculos(campo('pendentes-email'))
             updatePendingApprovalIndicators();
             renderRosterViews();
-            showToast('Perfil excluído permanentemente.');
+            showToast('Perfil excluído. E-mail liberado.');
         }
 
         /* ==================== NAVEGAÇÃO & TRAVAS DE TRYOUT ==================== */
@@ -2314,6 +2393,7 @@ const ponto = (() => {
             }
 
             currentTab = tabName;
+            campo('mobileMore').setAttribute('aria-current',['create','comps','profile'].includes(tabName)?'page':'false')
             if(tabName==='roster'){loadMail();if(currentRosterSubtab==='approve')switchRosterSubtab('approve')}else clearAudit();
             const tabs = ['home', 'create', 'agenda', 'ponto', 'comps', 'roster', 'profile'];
             tabs.forEach(t => {

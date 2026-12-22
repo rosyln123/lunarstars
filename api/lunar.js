@@ -57,7 +57,7 @@ async function auth(req,b){
     const prior=(await pool.query('select id,hash from lunar.accounts where email=$1',[email])).rows[0]
     const hash=prior?prior.hash:await password(b.password)
     if(prior&&!await password(b.password,prior.hash))
-      fail(409,'E-mail já cadastrado. Use a senha anterior para se reinscrever ou escolha Entrar se o perfil estiver ativo.')
+      fail(409,'E-mail já cadastrado. Use Entrar ou confira o pedido com a liderança.')
     return tx(req,async db=>{
       const {data}=(await db.query("select data from moonval_state where id='main' for update")).rows[0]
       if(prior){
@@ -102,6 +102,21 @@ async function auth(req,b){
   const token=randomBytes(32).toString('hex')
   await pool.query('insert into lunar.sessions(digest,uid) values($1,$2)',[digest(token),a.id])
   return {access_token:token}
+}
+async function releaseProfile(db,id,actor){
+  // Keep attendance keyed to the old uid. A new signup gets a separate identity.
+  const {rows}=await db.query(`select uid from ponto.membros where perfil=$1
+    union select p.uid from ponto.pedidos p where p.perfil=$1
+      and not exists(select 1 from ponto.membros m where m.uid=p.uid and m.perfil<>$1)`,[id])
+  await db.query('delete from ponto.pedidos where perfil=$1',[id])
+  await db.query('delete from lunar.devices where player=$1',[id])
+  await db.query('delete from lunar.legacy_access where perfil=$1',[id])
+  await db.query('update ponto.membros set ativo=false,admin=false where perfil=$1',[id])
+  for(const {uid} of rows){
+    await db.query("update lunar.accounts set email='archived:'||id::text,hash='disabled',email_confirmed_at=null where id=$1",[uid])
+    await db.query('delete from lunar.sessions where uid=$1',[uid])
+  }
+  await db.query("insert into ponto.log(pessoa,resultado) values($1,$2)",[actor,'Exclusão de perfil '+id])
 }
 function merge(data,next,m){
   if(!next||!Array.isArray(next.roster)||!Array.isArray(next.events))fail(400,'Dados inválidos.')
@@ -151,7 +166,14 @@ module.exports=handler(async req=>{
       }
       if(b.acao!=='status'&&!m)fail(401,'Entre novamente.')
       if(b.acao==='entrar'&&!m.perfil&&(await db.query('select 1 from lunar.legacy_access where perfil=$1',[b.alvo])).rows.length)fail(403,'Use a senha antiga deste perfil.')
-      return (await db.query('select lunar_conta($1,$2) as v',[b.acao,b.alvo])).rows[0].v
+      const result=(await db.query('select lunar_conta($1,$2) as v',[b.acao,b.alvo])).rows[0].v
+      if(b.acao==='recusar' && m.admin){
+        const released=await db.query(`update lunar.accounts a set email='archived:'||a.id::text,hash='disabled',email_confirmed_at=null
+          where a.id=$1 and not exists(select 1 from ponto.membros where uid=a.id)
+          and not exists(select 1 from ponto.pedidos where uid=a.id) returning id`,[b.alvo])
+        if(released.rows.length)await db.query('delete from lunar.sessions where uid=$1',[b.alvo])
+      }
+      return result
     }
     if(b.action==='logout'){
       await db.query('delete from lunar.sessions where digest=$1',[digest(req.headers.authorization.slice(7))])
@@ -173,6 +195,13 @@ module.exports=handler(async req=>{
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
     const data=merge(old.data,b.data,m)
     if(m.admin){
+      const removed=old.data.roster.filter(p=>!data.roster.some(n=>String(n.id)===String(p.id)))
+      for(const p of removed){
+        const id=String(p.id)
+        if(id===m.perfil||!data.deletedProfileIds?.includes(id)||old.data.deletedProfileIds?.includes(id))
+          fail(409,'Exclusão sem confirmação. Atualize a equipe.')
+        await releaseProfile(db,id,m.uid)
+      }
       const roles=p=>JSON.stringify([p.hierarchy,p.roleIds||[]])
       for(const p of data.roster){
         const before=old.data.roster.find(x=>x.id===p.id)
