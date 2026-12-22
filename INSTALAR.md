@@ -8,3 +8,10 @@
 6. A liderança abre a chamada em Ponto nos primeiros 15 minutos do Scrim e anuncia o código na call. Todos os vínculos ativos da lista têm 15 minutos após a abertura para bater ponto. Cinco erros bloqueiam novas tentativas naquele treino. O código pode ser repassado. Não há verificação de voz no Discord.
 7. A falta aparece após o prazo. Use Atualizar para enviar uma justificativa única. A liderança vê as últimas 100 ações. Sem chamada aberta não há falta. Confirmar na Agenda é diferente de bater ponto.
 8. A decisão de tryout feita pela liderança tenta enviar automaticamente o texto de aprovação ou reprovação ao endereço vinculado, após salvar. Confira o aviso de envio na tela. Falhas não são reenviadas automaticamente. Não use perfis reais para testes de decisão.
+
+## Cargos e resultados na versão 2.5
+
+1. Em Time → Elenco, busque o nome da integrante e toque em Cargos. Marque ou desmarque e salve. Se uma hierarquia antiga também concede acesso, desmarque a opção de mantê-la. Confira o resumo de permissões antes de confirmar.
+2. ADM, Dona, Manager, Capitã, Capitão, IGL e GL têm acesso de liderança. Outra liderança precisa remover o seu próprio acesso. Tryouts e cadastros pendentes ficam de fora.
+3. Em Time → Tryouts, aprove ou desaprove. Confira o resultado do envio no cartão. Aprovadas passam para Elenco. A conta destinatária precisa estar vinculada e ativa.
+4. Se falhar, confira a pasta Enviados do Gmail e aguarde cinco minutos antes de tocar em Enviar e-mail. A aceitação pelo Gmail não garante entrega na caixa de entrada. Mantenha o perfil até confirmar o envio.

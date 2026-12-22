@@ -1,4 +1,4 @@
-const {handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
+const {leadershipRole,handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
 const {schedule}=require('../lib/jobs')
 const userFields=['name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar']
 function editProfile(p,input){
@@ -88,6 +88,7 @@ function merge(data,next,m){
       if(!/^[a-zA-Z0-9_-]+$/.test(p.id))fail(400,'Perfil inválido.')
       for(const key of ['pin','password','senha','email'])delete p[key]
     }
+    if(!leadershipRole(next.roster.find(p=>String(p.id)===m.perfil),next.customRoles))fail(403,'Outra liderança deve remover seu acesso.')
     return next
   }
   const own=data.roster.find(p=>p.id===m.perfil)
@@ -111,7 +112,7 @@ module.exports=handler(async req=>{
         return {data:{roster:[]},public:true}
       }
       const r=await db.query("select data,updated_at::text as version from moonval_state where id='main' and updated_at::text<>$1",[req.query.version||''])
-      return r.rows[0]||{same:true}
+      return {...(r.rows[0]||{same:true}),admin:!!m.admin}
     },false)
   }
   if(req.method!=='POST')fail(405,'Método inválido')
@@ -134,11 +135,19 @@ module.exports=handler(async req=>{
       return {ok:true}
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
+    if(b.action==='entregas' && m.admin)return (await db.query('select perfil,decisao,enviado from ponto.entregas')).rows
     if(b.action==='ponto')return (await db.query('select ponto_v1($1,$2,$3,$4) as v',[m.perfil,b.acao,b.evento,b.valor])).rows[0].v
     if(b.action!=='save')fail(400,'Operação inválida')
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
     const data=merge(old.data,b.data,m)
+    if(m.admin){
+      const roles=p=>JSON.stringify([p.hierarchy,p.roleIds||[]])
+      for(const p of data.roster){
+        const before=old.data.roster.find(x=>x.id===p.id)
+        if(before && roles(before)!==roles(p))await db.query('insert into ponto.log(pessoa,resultado) values($1,$2)',[m.uid,'Cargos '+p.id+' '+roles(before)+' → '+roles(p)])
+      }
+    }
     const added=data.events.filter(e=>!old.data.events.some(o=>o.id===e.id&&o.date===e.date&&o.time===e.time&&o.advanceMinutes===e.advanceMinutes))
     if(added.length>5||JSON.stringify(data).length>1500000)fail(400,'Limite de tamanho excedido.')
     data.updatedAt=Date.now()

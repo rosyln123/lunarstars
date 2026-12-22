@@ -279,7 +279,37 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 .ls-modes button{font-size:11px}
 }
 </style>
-</head>
+<style>
+#app-shell .moon-card{box-shadow:none;border-radius:22px}
+#app-shell .nav-btn{min-height:44px}
+#app-shell>nav{padding-inline:8px}
+#app-shell>main>section{margin-top:0}
+#roster-list>div,#tryout-roster-list>div{margin:0;min-width:0;padding:16px}
+#roster-list,#tryout-roster-list{display:grid;gap:12px}
+.team-tool{padding:9px 13px;font-size:11px;font-weight:600;border-radius:18px;color:#d1baff;background:#221f2c;white-space:nowrap}
+#rolePanel{margin:auto;width:min(410px,92vw);max-height:86dvh;color:white;background:#141318;padding:24px;border-radius:26px;border:1px solid #ffffff20}
+#rolePanel::backdrop{background:#000a;backdrop-filter:blur(5px)}
+#rolePanel label{display:flex;align-items:center;gap:12px;font-size:13px;padding:12px;border-radius:14px;accent-color:#b492ff}
+#rolePanel label:has(:checked){background:#221f2c}
+#rolePanel footer{display:flex;justify-content:space-between;position:sticky;bottom:0;background:#141318;padding:12px 0}
+#teamSearch{width:100%;padding:13px 18px;border-radius:24px;font-size:13px}
+#app-shell #roster-subtabs-bar{border-radius:20px}
+@media(min-width:840px){
+#app-shell{max-width:1180px;padding:24px 28px 52px 218px}
+#app-shell>header{border-radius:24px;padding:18px 24px}
+#app-shell>main{padding:22px 0}
+#app-shell>nav{inset:24px auto auto max(16px,calc(50vw - 570px));width:172px;padding:0}
+#app-shell .planet-horizon{border-radius:30px;padding:14px;max-height:calc(100dvh - 48px);overflow:auto;box-shadow:none}
+#app-shell .planet-horizon>.grid{grid-template-columns:1fr;gap:6px}
+#app-shell .nav-btn{flex-direction:row;justify-content:flex-start;gap:13px;padding:14px;border-radius:18px}
+#app-shell .nav-btn span{font-size:13px;margin:0}
+#app-shell .nav-btn svg{width:19px;height:19px}
+#tab-home:not(.hidden),#roster-list,#tryout-roster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+#tab-home>div{margin:0;padding:28px;min-width:0}
+#tab-home>div:first-child{display:flex;flex-direction:column;justify-content:center;align-items:center}
+#app-shell>main>section:not(#tab-roster):not(#tab-home){max-width:710px;margin-inline:auto}
+}
+</style></head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
     <!-- Fundo Estrelado -->
@@ -380,7 +410,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
     </div>
-    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.4</div>
+    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.5</div>
   </section>
  </main>
 </div>
@@ -798,6 +828,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 
                 <!-- Sub-aba 1: Elenco Oficial -->
                 <div id="roster-subview-members" class="space-y-3">
+                    <input class="moon-input" type="search" id="teamSearch" aria-label="Buscar integrante" placeholder="Buscar por nome ou cargo" oninput="filterTeam()">
                     <div id="roster-list" class="space-y-2.5"></div>
                 </div>
 
@@ -1273,7 +1304,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 function leadershipRole(user,roles=[]){
     const key=value=>String(value||'').normalize('NFKD').toLowerCase().replace(/[\p{M}\p{P}\p{S}\p{Z}\p{Cf}\s]/gu,'')
     if(!user || (user.accountStatus && user.accountStatus!=='approved') || key(user.hierarchy)==='tryout')return false
-    const valid=value=>['igl','gl','capita','capitao','capital','dona','manager'].includes(key(value))
+    const valid=value=>['igl','gl','capita','capitao','capital','dona','manager','adm'].includes(key(value))
     return valid(user.hierarchy) || (roles||[]).some(role=>role.id!=null && (user.roleIds||[]).some(id=>String(id)===String(role.id)) && valid(role.name))
 }
         function isAccountPending(player) {
@@ -1574,6 +1605,7 @@ function leadershipRole(user,roles=[]){
                 const row=await res.json();
                 if(current!==contaAtual||isPushing||priorVersion!==knownCloudVersion)return false;
                 if(current&&row.public){logoutAndOpenLoginGate();showToast('Sessão encerrada. Entre novamente.');return false;}
+                if(current && typeof row.admin==="boolean")current.admin=row.admin;
                 if(!row.same){
                     const data=extractStatePayload({data:row.data});
                     if(!data)throw Error();
@@ -1751,12 +1783,68 @@ function leadershipRole(user,roles=[]){
                 }
             }catch{el.textContent='Entre novamente para consultar os vínculos.';}
         }
+        function filterTeam(){
+            const q=document.getElementById('teamSearch').value.trim().toLowerCase()
+            for(const card of document.getElementById('roster-list').children)card.style.display=card.textContent.toLowerCase().includes(q)?'':'none'
+        }
+        function manageMember(id){
+            const p=window.state.roster.find(x=>String(x.id)===id)
+            if(!canManageTrials()||!p||p.hierarchy==='Tryout'||isAccountPending(p))return
+            const version=knownCloudVersion
+            const panel=document.createElement('dialog')
+            panel.id='rolePanel'
+            panel.setAttribute('aria-label','Editar cargos')
+            const roles=window.state.customRoles.filter(r=>r.id!=='r_tryout')
+            const selected=(p.roleIds||[]).map(String)
+            const hierarchy=p.hierarchy||'Player'
+            panel.innerHTML=`<h2 class="text-xl font-bold">${escHtml(p.name)}</h2>
+            <p class="text-xs text-moon-petal my-3">Cargos da equipe</p>
+            ${hierarchy!=='Player'?`<label><input id="keepRank" type="checkbox" checked>Manter hierarquia • ${escHtml(hierarchy)}</label>`:''}
+            ${roles.map((r,i)=>`<label><input type="checkbox" data-role="${i}" ${selected.includes(String(r.id))?'checked':''}>${escHtml(r.name)} ${leadershipRole({hierarchy:r.name})?' · liderança':''}</label>`).join('')}
+            <p class="text-xs my-3" role="status"></p><footer><button class="team-tool">Cancelar</button><button class="btn-lunar rounded-full px-5 text-xs font-bold">Salvar cargos</button></footer>`
+            document.body.append(panel)
+            panel.onclose=()=>panel.remove()
+            const draft=()=>({...p,hierarchy:panel.querySelector('#keepRank')?.checked?hierarchy:'Player',roleIds:[...panel.querySelectorAll('[data-role]:checked')].map(el=>String(roles[el.dataset.role].id))})
+            const status=panel.querySelector('[role=status]')
+            panel.onchange=()=>status.textContent=leadershipRole(draft(),roles)?'Com acesso à liderança e aos resultados.':'Sem acesso à liderança.'
+            panel.onchange()
+            panel.querySelector('button').onclick=()=>panel.close()
+            panel.querySelector('button:last-child').onclick=async e=>{
+              if(version!==knownCloudVersion||!canManageTrials()||!window.state.roster.includes(p))return status.textContent='A equipe mudou. Feche e abra novamente.'
+              const next=draft()
+              if(String(activeUserId)===id&&!leadershipRole(next,roles))return status.textContent='Outra liderança deve retirar seu acesso.'
+              if(leadershipRole(next,roles)!==leadershipRole(p,roles)&&!confirm(p.name+' • '+status.textContent+' Confirmar?'))return
+              e.target.disabled=true
+              Object.assign(p,next)
+              const ok=await persistState()
+              panel.close()
+              renderRosterViews()
+              showToast(ok?'Cargos salvos.':'Alteração não confirmada. Atualize a equipe.')
+            }
+            panel.showModal()
+        }
+        const mailState=new Map()
+        async function loadMail(){
+            if(!canManageTrials())return
+            try{
+              const list=await contaAPI('entregas',{},contaAtual.access_token)
+              if(!canManageTrials())return
+              for(const item of list)if(item.enviado)mailState.set(item.perfil+item.decisao,'Aceito pelo Gmail')
+              renderRosterViews()
+            }catch{}
+        }
         async function avisarResultado(p){
+            if(!p||!canManageTrials())return
+            const k=p.id+p.trialDecision
+            if(mailState.get(k)==='Enviando…')return
+            mailState.set(k,'Enviando…')
+            renderRosterViews()
             try{
                 const r=await fetch('/api/resultado',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+contaAtual.access_token},body:JSON.stringify({alvo:String(p.id),decisao:p.trialDecision})});
                 const info=await r.json();
-                showToast(info.ok?'Resultado enviado por e-mail.':info.error||'Confira o envio.',6500);
-            }catch{showToast('Envio não confirmado. Confira a configuração de e-mail.');}
+                mailState.set(k,info.ok?'Aceito pelo Gmail':info.error||'Confira o envio.')
+            }catch{mailState.set(k,'Envio não confirmado. Confira os enviados do Gmail.')}
+            renderRosterViews();showToast(mailState.get(k),6500)
         }
         function onRegHierarchyChange() {
             const h = document.getElementById('reg-hierarchy')?.value || 'Player';
@@ -2180,6 +2268,7 @@ const ponto = (() => {
             }
 
             currentTab = tabName;
+            if(tabName==='roster')loadMail();
             const tabs = ['home', 'create', 'agenda', 'ponto', 'comps', 'roster', 'profile'];
             tabs.forEach(t => {
                 const sec = document.getElementById('tab-' + t);
@@ -3167,8 +3256,11 @@ const ponto = (() => {
                             </div>
                             <p class="text-[10px] text-moon-petal/70 truncate">${escHtml(player.tryoutRole || player.agent || 'Flex')}${player.tryoutAvailability ? ' • ' + escHtml(player.tryoutAvailability) : ''}</p>
                             <div class="flex flex-wrap gap-1 mt-1">${renderRoleBadgesHTML(player.roleIds)}</div>
+                            ${canApprove&&['approved','disapproved'].includes(player.trialDecision)?`<p class="text-[11px] my-2" role="status">${escHtml(mailState.get(player.id+player.trialDecision)||'E-mail sem confirmação')}</p>
+                            ${['Aceito pelo Gmail','Enviando…'].includes(mailState.get(player.id+player.trialDecision))?'':`<button class="team-tool" onclick="event.stopPropagation();if(confirm('Enviar o resultado salvo para o e-mail vinculado?'))avisarResultado(window.state.roster.find(x=>String(x.id)==='${escHtml(player.id)}'))">Enviar e-mail</button>`}`:''}
                         </div>
                     </div>
+                    ${canApprove&&!isTryoutCard?`<button class="team-tool" onclick="event.stopPropagation();manageMember('${escHtml(player.id)}')">Cargos</button>`:''}
                     ${isTryoutCard && canApprove ? `
                         <div class="flex flex-col gap-1 shrink-0">
                             <button type="button" onclick="event.stopPropagation(); promoteTryoutToPlayer('${escHtml(player.id)}')" class="btn-lunar px-2.5 py-1 rounded-full text-[10px] font-bold">
@@ -3287,6 +3379,7 @@ const ponto = (() => {
                     : `<div class="moon-card rounded-3xl p-5 text-center text-xs text-moon-petal/70">Nenhuma integrante no elenco oficial ainda.</div>`;
             }
 
+            filterTeam();
             if (tryoutsList) {
                 tryoutsList.innerHTML = tryouts.length
                     ? tryouts.map(p => buildPlayerCardHTML(p, true)).join('')
@@ -3603,6 +3696,7 @@ const ponto = (() => {
         }
 
         function saveRole() {
+            if(!canManageTrials())return showToast("Somente a liderança pode editar cargos.");
             const name = (document.getElementById('role-name-input')?.value || '').trim();
             const color = document.getElementById('role-color-input')?.value || '#e2d9ff';
             const category = document.getElementById('role-category-input')?.value || 'Extra';
@@ -3632,6 +3726,7 @@ const ponto = (() => {
         }
 
         function editRole(roleId) {
+            if(!canManageTrials())return showToast("Somente a liderança pode editar cargos.");
             const role = window.state.customRoles.find(r => String(r.id) === String(roleId));
             if (!role) return;
             editingRoleId = String(role.id);
@@ -3653,6 +3748,7 @@ const ponto = (() => {
         }
 
         function deleteCustomRole(roleId) {
+            if(!canManageTrials())return showToast("Somente a liderança pode editar cargos.");
             const targetId = String(roleId);
             window.state.customRoles = (window.state.customRoles || []).filter(r => String(r.id) !== targetId);
             (window.state.roster || []).forEach(p => {

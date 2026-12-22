@@ -172,3 +172,5 @@ revoke all on function public.lunar_resultado(text,text,boolean) from public;
 
 revoke all on all tables in schema lunar,ponto from public;
 commit;
+
+create table if not exists lunar.mail_settings(id int primary key, sender text not null, diagnostic text, checked_at timestamptz);

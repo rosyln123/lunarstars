@@ -1,11 +1,11 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const mail=require('nodemailer')
-require('../lib/db').tx=async(req,fn)=>fn({query:async(sql,args)=>({rows:[{nome:'Lua <teste>',destino:args[2]?'ok':'valid@example.org'}]})})
+require('../lib/db').tx=async(req,fn)=>fn({query:async(sql,args)=>({rows:[{nome:'Lua <teste>',destino:args[2]?'ok':'valid@example.org'}]})},{admin:true})
 const handler=require('../api/resultado')
 test('destinatário confirmado pelo banco e mensagens distintas',async()=>{
   process.env.LUNAR_TOKEN='mock'
-  process.env.VAPID_EMAIL='team@example.org'
+  process.env.GMAIL_USER='team@example.org'
   process.env.GMAIL_APP_PASSWORD='mock'
   const res={setHeader(){},status(n){this.code=n;return this},end(){},json(v){this.data=v}}
   const msgs=[]
