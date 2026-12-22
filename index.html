@@ -410,7 +410,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
     </div>
-    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.6</div>
+    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.7</div>
   </section>
  </main>
 </div>
@@ -1743,7 +1743,7 @@ function leadershipRole(user,roles=[]){
             campo('nick-wrap').hidden=campo('ls-legacy').hidden=mode!=='old';
             campo('ls-nick').required=mode==='old';
             campo('ls-title').textContent={old:'Ativar perfil',login:'Entrar',new:'Criar conta'}[mode];
-            campo('ls-help').textContent=mode==='new'?'Para quem ainda não tem perfil na equipe.':'Acesse sua conta da Lunar Stars.';
+            campo('ls-help').textContent=mode==='new'?'Para se reinscrever, use o mesmo e-mail e a senha anterior.':'Acesse sua conta da Lunar Stars.';
             backRegisterStep();onRegHierarchyChange();legacyChoice();previewSelf();loginNotice('');
         }
         function renderLoginGate(){if(!activeUserId)accessMode('login')}
@@ -1971,15 +1971,21 @@ function leadershipRole(user,roles=[]){
 
             if(enviandoConta)return;
             enviandoConta=true;
+            const buttons=campo('login-register-box').querySelectorAll('button')
+            buttons.forEach(btn=>btn.disabled=true)
+            loginNotice('Enviando cadastro…')
             try{
-                if(window.state.roster.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Esse nick já existe. Use Ativar perfil.');
-                const created=await cadastrarEmail(email,pin,newPlayer);
-                ['reg-name','reg-email','reg-tracker','reg-social','reg-tryout-avail'].forEach(id=>campo(id).value='');
+                await cadastrarEmail(email,pin,newPlayer);
+                ['reg-name','reg-email','reg-tracker','reg-social','reg-tryout-avail','reg-pin'].forEach(id=>campo(id).value='');
                 backRegisterStep();
                 pendingRequest();
-            campo('reg-pin').value='';
-            }catch(e){showToast(e.message,7000);}
-            finally{enviandoConta=false;}
+            }catch(e){
+                if(/e-mail|senha|nick|cadastro atualizado/i.test(e.message))backRegisterStep()
+                loginNotice(e.message,true)
+            }finally{
+                enviandoConta=false
+                buttons.forEach(btn=>btn.disabled=false)
+            }
         }
 
         function renderPendingApprovalScreen(user) {

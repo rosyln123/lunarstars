@@ -15,3 +15,6 @@
 2. ADM, Dona, Manager, Capitã, Capitão, IGL e GL têm acesso de liderança. Outra liderança precisa remover o seu próprio acesso. Tryouts e cadastros pendentes ficam de fora.
 3. Em Time → Tryouts, aprove ou desaprove. Confira o resultado do envio no cartão. Aprovadas passam para Elenco. A conta destinatária precisa estar vinculada e ativa.
 4. Se falhar, confira a pasta Enviados do Gmail e aguarde cinco minutos antes de tocar em Enviar e-mail. A aceitação pelo Gmail não garante entrega na caixa de entrada. Mantenha o perfil até confirmar o envio.
+
+## Reinscrição
+Se o perfil saiu do elenco, use Criar conta com o mesmo e-mail e a senha anterior. Preencha a ficha e aguarde Pedido recebido. O novo pedido precisa de aprovação. O histórico anterior permanece separado. Para uma conta em análise, aguarde a liderança.

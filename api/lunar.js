@@ -54,15 +54,37 @@ async function auth(req,b){
   await limit('login:'+email,12)
   if(b.action==='activate')return activate(req,b,email)
   if(b.action==='signup'){
-    const hash=await password(b.password)
+    const prior=(await pool.query('select id,hash from lunar.accounts where email=$1',[email])).rows[0]
+    const hash=prior?prior.hash:await password(b.password)
+    if(prior&&!await password(b.password,prior.hash))
+      fail(409,'E-mail já cadastrado. Use a senha anterior para se reinscrever ou escolha Entrar se o perfil estiver ativo.')
     return tx(req,async db=>{
-      const uid=(await db.query('insert into lunar.accounts(email,hash) values($1,$2) returning id',[email,hash])).rows[0].id
       const {data}=(await db.query("select data from moonval_state where id='main' for update")).rows[0]
+      if(prior){
+        const old=(await db.query(`select m.perfil,m.ativo,p.perfil as pedido from lunar.accounts a
+          left join ponto.membros m on m.uid=a.id left join ponto.pedidos p on p.uid=a.id
+          where a.id=$1 and a.email=$2 and a.hash=$3 for update of a`,[prior.id,email,hash])).rows[0]
+        if(!old)fail(409,'Cadastro atualizado. Tente entrar novamente.')
+        const exists=id=>data.roster.some(p=>String(p.id)===id)
+        if(old.ativo===false)fail(403,'Conta inativa. Procure a liderança.')
+        if(old.perfil&&exists(old.perfil))fail(409,'Já existe um perfil com este e-mail. Selecione Entrar.')
+        if(old.pedido&&exists(old.pedido))return {perfil:old.pedido,pendente:true}
+        if(!b.newPlayer)fail(409,'Use Criar conta para enviar uma nova ficha.')
+        // Preserve the old identity and its attendance records. Never transfer permissions.
+        await db.query('update ponto.membros set ativo=false,admin=false where uid=$1',[prior.id])
+        await db.query('delete from lunar.sessions where uid=$1',[prior.id])
+        await db.query('delete from ponto.pedidos where uid=$1',[prior.id])
+        await db.query("update lunar.accounts set email='archived:'||id::text,email_confirmed_at=null where id=$1",[prior.id])
+        await db.query("insert into ponto.log(pessoa,resultado) values($1,'Cadastro anterior arquivado para reinscrição')",[prior.id])
+      }
+      const created=await db.query('insert into lunar.accounts(email,hash) values($1,$2) on conflict(email) do nothing returning id',[email,hash])
+      if(!created.rows.length)fail(409,'Este e-mail já foi cadastrado. Selecione Entrar.')
+      const uid=created.rows[0].id
       let perfil=b.perfil
       if(!b.newPlayer&&(await db.query('select 1 from lunar.legacy_access where perfil=$1',[perfil])).rows.length)fail(403,'Atualize a página e use a senha antiga.')
       if(b.newPlayer){
         const p=editProfile({},b.newPlayer)
-        if(!p.name?.trim()||data.roster.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))fail(409,'Esse nick já existe. Use Ativar perfil.')
+        if(!p.name?.trim()||data.roster.some(r=>String(r.name||'').trim().toLowerCase()===p.name.trim().toLowerCase()))fail(409,'Esse nick já existe. Use Ativar perfil.')
         const trial=b.newPlayer.hierarchy==='Tryout'
         perfil='p_'+randomBytes(16).toString('hex')
         data.roster.push({...p,id:perfil,hierarchy:trial?'Tryout':'Player',roleIds:trial?['r_tryout']:[],accountStatus:'pending',createdAt:Date.now()})
