@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MoonVal • Central Tática & Alertas Valorant</title>
+    <title>Lunar Stars • Treinos e Ponto</title>
 
     <!-- PWA & Mobile App Icons -->
     <meta name="theme-color" content="#210635">
@@ -232,7 +232,7 @@
                 <div class="w-16 h-16 rounded-full bg-moon-petal/15 border border-moon-petal/40 flex items-center justify-center mx-auto mb-3 shadow-[0_0_30px_rgba(245,213,224,0.25)]">
                     <i data-lucide="moon" class="w-8 h-8 text-moon-petal"></i>
                 </div>
-                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito</span>
+                <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito • v2.1</span>
                 <h1 class="font-display font-bold text-2xl text-white mt-1">Quem está logando agora?</h1>
                 <p class="text-xs text-moon-petal/70 mt-1">Selecione seu perfil para entrar ou cadastrar seu e-mail. Quem já tem perfil não precisa criar outro.</p>
             </div>
@@ -344,7 +344,7 @@
                 </span>
                 <h2 id="pending-screen-title" class="font-display font-bold text-xl text-white mt-3">Aguardando Aprovação</h2>
                 <p class="text-xs text-moon-petal/85 leading-relaxed mt-2">
-                    Seu perfil foi criado e enviado para a liderança (<strong>Dona, Manager, Capitã ou IGL</strong>). Assim que aprovarem seu acesso na aba <strong>Time → Aprovar</strong>, o painel será liberado automaticamente aqui!
+                    Seu perfil foi criado e enviado para a liderança (<strong>Dona, Manager, Capitã, Capitão, GL ou IGL</strong>). Assim que aprovarem seu acesso na aba <strong>Time → Aprovar</strong>, o painel será liberado automaticamente aqui!
                 </p>
             </div>
             <div class="flex gap-2 pt-2">
@@ -762,7 +762,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <span class="text-xs font-bold text-white">Pastas de Tryout</span>
-                                    <p id="tryout-perm-subtitle" class="text-[10px] text-moon-petal/70">Aprovação exclusiva: Dona, Manager, Capitã e IGL</p>
+                                    <p id="tryout-perm-subtitle" class="text-[10px] text-moon-petal/70">Aprovação exclusiva: Dona, Manager, Capitã, Capitão, GL e IGL</p>
                                 </div>
                                 <button onclick="switchTab('agenda'); filterAgenda('TRYOUT');" class="moon-pill px-2.5 py-1 rounded-full text-[10px] text-pink-200 font-semibold hover:bg-moon-orchid">
                                     Ver Agenda Tryout
@@ -884,7 +884,7 @@
                             <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i>
                             Fila de Aprovação de Novos Perfis
                         </h3>
-                        <p class="text-[10px] text-moon-petal/75">Novos cadastros ficam na sala de espera até que Dona, Manager, Capitã ou IGL aprovem.</p>
+                        <p class="text-[10px] text-moon-petal/75">Novos cadastros ficam na sala de espera até que Dona, Manager, Capitã, Capitão, GL ou IGL aprovem.</p>
                     </div>
                     <div id="pending-accounts-list" class="space-y-2.5"></div>
                 </div>
@@ -899,7 +899,7 @@
                     </div>
                     <h2 class="font-display font-bold text-lg text-white">Você está em período de Tryout 🌙</h2>
                     <p class="text-xs text-moon-petal/80 leading-relaxed">
-                        Por enquanto você tem acesso a Início, Agenda, Ponto e Perfil. Assim que a <strong>Dona, Manager, Capitã ou IGL</strong> aprovar seu teste na aba de Tryouts, o app completo será liberado automaticamente!
+                        Por enquanto você tem acesso a Início, Agenda, Ponto e Perfil. Assim que a <strong>Dona, Manager, Capitã, Capitão, GL ou IGL</strong> aprovar seu teste na aba de Tryouts, o app completo será liberado automaticamente!
                     </p>
                 </div>
 
@@ -1217,16 +1217,12 @@
             return `https://${val}`;
         }
 
-        function normalizeRoleKeyword(text) {
-            return String(text || '')
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toLowerCase()
-                .replace(/[^a-z0-9\s]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
-
+function leadershipRole(user,roles=[]){
+    const key=value=>String(value||'').normalize('NFKD').toLowerCase().replace(/[\p{M}\p{P}\p{S}\p{Z}\p{Cf}\s]/gu,'')
+    if(!user || (user.accountStatus && user.accountStatus!=='approved') || key(user.hierarchy)==='tryout')return false
+    const valid=value=>['igl','gl','capita','capitao','capital','dona','manager'].includes(key(value))
+    return valid(user.hierarchy) || (roles||[]).some(role=>role.id!=null && (user.roleIds||[]).some(id=>String(id)===String(role.id)) && valid(role.name))
+}
         function isAccountPending(player) {
             return !!(player && player.accountStatus === 'pending');
         }
@@ -1242,21 +1238,7 @@
         }
 
         function canManageTrials() {
-            const user = getCurrentUser();
-            if (!contaAtual?.admin || !user || user.hierarchy === 'Tryout' || isAccountPending(user)) return false;
-            if (['Dona', 'Manager'].includes(user.hierarchy)) return true;
-
-            const leadershipTokens = ['dona', 'manager', 'capitao', 'capita', 'captain', 'igl', 'gl'];
-            const roleNames = (user.roleIds || []).map(rid => {
-                const r = (window.state.customRoles || []).find(c => String(c.id) === String(rid));
-                return r ? normalizeRoleKeyword(r.name) : '';
-            });
-
-            return roleNames.some(norm => {
-                if (!norm) return false;
-                const words = norm.split(' ');
-                return leadershipTokens.some(tok => words.includes(tok) || norm === tok);
-            });
+            return !!contaAtual?.admin && leadershipRole(getCurrentUser(),window.state.customRoles);
         }
 
         function showToast(msg, duration = 3000) {
@@ -1996,7 +1978,7 @@
 
         function approvePendingAccount(playerId) {
             if (!canManageTrials()) {
-                showToast('Apenas Dona, Manager, Capitã ou IGL podem aprovar perfis.');
+                showToast('Apenas Dona, Manager, Capitã, Capitão, GL ou IGL podem aprovar perfis.');
                 return;
             }
             const player = (window.state.roster || []).find(p => String(p.id) === String(playerId));
@@ -2010,7 +1992,7 @@
 
         function requestPermanentDelete(playerId) {
             if (!canManageTrials()) {
-                showToast('Apenas Dona, Manager, Capitã ou IGL podem excluir perfis.');
+                showToast('Apenas Dona, Manager, Capitã, Capitão, GL ou IGL podem excluir perfis.');
                 return;
             }
             if (String(playerId) === String(activeUserId)) {
@@ -3686,6 +3668,7 @@ const ponto = (() => {
         }
 
         function toggleMyRole(roleId) {
+            if(!canManageTrials())return showToast('Apenas a liderança pode alterar cargos.');
             const user = getCurrentUser();
             if (!user) return;
             user.roleIds = Array.isArray(user.roleIds) ? user.roleIds : [];
@@ -3741,7 +3724,7 @@ const ponto = (() => {
                 if (canManageTrials()) {
                     user.hierarchy = newHierarchy;
                 } else {
-                    showToast('Apenas Dona, Manager, Capitã ou IGL podem alterar a hierarquia.');
+                    showToast('Apenas Dona, Manager, Capitã, Capitão, GL ou IGL podem alterar a hierarquia.');
                 }
             }
 
