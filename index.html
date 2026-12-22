@@ -234,7 +234,7 @@
                 </div>
                 <span class="text-[10px] uppercase tracking-[0.25em] text-moon-petal/70 font-semibold">Lunar Stars • Acesso Restrito</span>
                 <h1 class="font-display font-bold text-2xl text-white mt-1">Quem está logando agora?</h1>
-                <p class="text-xs text-moon-petal/70 mt-1">Selecione seu perfil e digite sua senha pessoal para liberar o painel</p>
+                <p class="text-xs text-moon-petal/70 mt-1">Selecione seu perfil para entrar ou cadastrar seu e-mail. Quem já tem perfil não precisa criar outro.</p>
             </div>
 
             <!-- Lista de Perfis para Login -->
@@ -266,9 +266,11 @@
                     <span class="text-xs font-bold text-white">Entrando como <span id="login-selected-name" class="text-moon-petal"></span></span>
                     <button type="button" onclick="cancelLoginSelection()" class="text-[10px] text-moon-petal/70 hover:text-white underline">Trocar</button>
                 </div>
+                <p class="text-xs text-moon-petal" role="status" id="login-msg"></p>
+                <input id="login-email" type="email" autocomplete="email" placeholder="Seu e-mail" class="moon-input w-full rounded-xl p-3 text-sm">
                 <div class="flex gap-2">
                     <div class="relative flex-1">
-                        <input id="login-pin-input" type="password" placeholder="Digite sua senha / PIN" class="moon-input w-full rounded-2xl pl-3.5 pr-9 py-2.5 text-sm text-center tracking-widest font-mono" onkeydown="if(event.key==='Enter') confirmLoginWithPin()">
+                        <input id="login-pin-input" type="password" autocomplete="current-password" placeholder="Senha • mínimo 8 caracteres" class="moon-input w-full rounded-2xl pl-3.5 pr-9 py-2.5 text-sm text-center tracking-widest font-mono" onkeydown="if(event.key==='Enter') confirmLoginWithPin()">
                         <button type="button" onclick="togglePasswordVisibility('login-pin-input', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-moon-petal/70 hover:text-white p-1" title="Mostrar/ocultar senha">
                             <i data-lucide="eye" class="w-4 h-4"></i>
                         </button>
@@ -277,6 +279,7 @@
                         Entrar
                     </button>
                 </div>
+                <button hidden id="login-register-email" onclick="confirmLoginWithPin(true)" class="btn-lunar w-full rounded-full p-3 text-xs font-bold">Cadastrar meu e-mail e senha</button>
             </div>
 
             <!-- Botão para Criar Novo Perfil (2 etapas para Tryout) -->
@@ -293,17 +296,15 @@
                             <span class="text-[10px] uppercase tracking-wider text-moon-petal/75 font-semibold">Cadastro de Perfil</span>
                             <span id="reg-step-indicator" class="text-[10px] text-moon-petal/70 font-semibold">Etapa 1</span>
                         </div>
+                        <input id="reg-email" type="email" autocomplete="email" required placeholder="Seu e-mail *" class="moon-input w-full rounded-xl px-3 py-2 text-xs">
                         <input id="reg-name" type="text" placeholder="Seu Nick no Valorant" class="moon-input w-full rounded-xl px-3 py-2 text-xs">
                         <div class="grid grid-cols-2 gap-2">
                             <select id="reg-hierarchy" onchange="onRegHierarchyChange()" class="moon-input rounded-xl px-2.5 py-2 text-xs">
                                 <option value="Player">Player</option>
                                 <option value="Tryout">Tryout</option>
-                                <option value="Dona">Dona</option>
-                                <option value="Manager">Manager</option>
-                                <option value="Coach">Coach</option>
                             </select>
                             <div class="relative">
-                                <input id="reg-pin" type="password" maxlength="20" placeholder="Crie uma senha" class="moon-input w-full rounded-xl pl-3 pr-8 py-2 text-xs font-mono">
+                                <input id="reg-pin" type="password" autocomplete="new-password" placeholder="Nova senha • mínimo 8 caracteres" class="moon-input w-full rounded-xl pl-3 pr-8 py-2 text-xs font-mono">
                                 <button type="button" onclick="togglePasswordVisibility('reg-pin', this)" class="absolute right-2 top-1/2 -translate-y-1/2 text-moon-petal/70 hover:text-white" title="Mostrar/ocultar senha">
                                     <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -911,18 +912,6 @@
                     <p class="text-xs text-moon-petal/80 leading-relaxed">
                         Por enquanto você tem acesso a Início, Agenda, Ponto e Perfil. Assim que a <strong>Dona, Manager, Capitã ou IGL</strong> aprovar seu teste na aba de Tryouts, o app completo será liberado automaticamente!
                     </p>
-                    <div id="tryout-pin-box" class="hidden space-y-2 pt-3 border-t border-moon-petal/15">
-                        <p class="text-[11px] text-moon-petal/80">Defina sua senha pessoal para as próximas entradas:</p>
-                        <div class="flex gap-2">
-                            <div class="relative flex-1">
-                                <input type="password" id="tryout-pin-input" placeholder="Sua senha..." class="moon-input w-full rounded-xl pl-3 pr-9 py-2 text-xs">
-                                <button type="button" onclick="togglePasswordVisibility('tryout-pin-input', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-moon-petal/70 hover:text-white">
-                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </div>
-                            <button type="button" onclick="setTryoutPin()" class="btn-lunar px-4 py-2 rounded-xl text-xs font-bold">Salvar</button>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Formulário do Próprio Perfil -->
@@ -967,13 +956,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] text-moon-petal/80 block mb-1">Minha Senha / PIN</label>
-                            <div class="relative">
-                                <input id="my-prof-pin" type="password" placeholder="Senha ou PIN de acesso" class="moon-input w-full rounded-2xl pl-3 pr-9 py-2 text-xs font-mono">
-                                <button type="button" onclick="togglePasswordVisibility('my-prof-pin', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-moon-petal/70 hover:text-white" title="Mostrar/ocultar senha">
-                                    <i data-lucide="eye" class="w-4 h-4"></i>
-                                </button>
-                            </div>
+                            <p class="text-xs">E-mail de acesso</p><p id="meu-email" class="text-sm break-all"></p>
                         </div>
                     </div>
 
@@ -1310,7 +1293,7 @@
 
         function canManageTrials() {
             const user = getCurrentUser();
-            if (!user || user.hierarchy === 'Tryout' || isAccountPending(user)) return false;
+            if (!contaAtual?.admin || !user || user.hierarchy === 'Tryout' || isAccountPending(user)) return false;
             if (['Dona', 'Manager'].includes(user.hierarchy)) return true;
 
             const leadershipTokens = ['dona', 'manager', 'capitao', 'capita', 'captain', 'igl', 'gl'];
@@ -1584,7 +1567,7 @@
                 name: String(name),
                 hierarchy: item.hierarchy || item.role_level || 'Player',
                 agent: item.agent || item.main_agent || item.tryoutRole || 'Flex',
-                pin: item.pin != null ? String(item.pin) : (item.password != null ? String(item.password) : (item.senha != null ? String(item.senha) : '')),
+                pin: '',
                 roleIds: Array.isArray(item.roleIds) ? item.roleIds : (Array.isArray(item.role_ids) ? item.role_ids : []),
                 socialLink: item.socialLink || '',
                 tryoutRole: item.tryoutRole || '',
@@ -1749,7 +1732,7 @@
             if (roster.length === 0) {
                 list.innerHTML = `
                     <div class="text-center py-4 space-y-2">
-                        <p class="text-xs text-moon-petal/75">Nenhum perfil encontrado ainda.</p>
+                        <p class="text-xs text-moon-petal/75">${cloudLoadedOk?'Nenhum perfil encontrado ainda.':'Os perfis não estão disponíveis agora. Confira o aviso de sincronização.'}</p>
                         <button type="button" onclick="manualReloadProfiles()" class="moon-pill px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-moon-petal hover:bg-moon-orchid/50">
                             Recarregar Perfis
                         </button>
@@ -1787,51 +1770,111 @@
             renderLoginGate();
         }
 
-        function selectLoginAccount(userId) {
-            selectedLoginUserId = String(userId);
-            const player = window.state.roster.find(p => String(p.id) === selectedLoginUserId);
-            if (!player) return;
-
-            if (!player.pin) {
+        // O link de confirmação não deve manter tokens no endereço.
+        if(location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);
+        let contaAtual=null, enviandoConta=false;
+        const campo=id=>document.getElementById(id);
+        async function contaAPI(path,body,token) {
+            const r=await fetch(SUPABASE_URL+path,{method:'POST',headers:supaHeaders(token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body)});
+            const data=await r.json().catch(()=>({}));
+            if(r.status===402) throw Error('O Supabase está temporariamente suspenso por limite de tráfego. Tente novamente quando a sincronização voltar.');
+            if(r.status===429) throw Error('Limite de tentativas. Aguarde antes de tentar novamente.');
+            if(!r.ok) {
+                if(data.error_code==='email_not_confirmed') throw Error('Confirme o e-mail na sua caixa de entrada e volte para entrar.');
+                if(data.error_code==='user_already_exists') throw Error('E-mail já cadastrado. Selecione seu perfil e entre.');
+                throw Error(path.includes('rpc') && /^(Perfil já|Este e-mail|Há outro|Conta inativa|Confirme seu)/.test(data.message)?data.message:
+                    path.includes('signup')?'Cadastro indisponível. Confira seu e-mail e a senha.':'Não foi possível entrar. Confira o e-mail, a senha e a conexão.');
+            }
+            return data;
+        }
+        function validarDados(email,password){
+            if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Digite um e-mail válido.');
+            if(password.length<8) throw Error('Crie uma senha nova com pelo menos 8 caracteres.');
+        }
+        const vinculo=(acao,alvo,token=contaAtual?.access_token)=>contaAPI('/rest/v1/rpc/lunar_conta',{acao,alvo:String(alvo)},token);
+        async function cadastrarEmail(email,password){
+            validarDados(email,password);
+            return contaAPI('/auth/v1/signup?redirect_to='+encodeURIComponent('https://lunarstars.vercel.app/'),{email,password});
+        }
+        async function selectLoginAccount(userId) {
+            const player=window.state.roster.find(p=>String(p.id)===String(userId));
+            if(!player)return;
+            selectedLoginUserId=String(userId);
+            campo('login-selected-name').textContent=player.name;
+            campo('login-pin-box').classList.remove('hidden');
+            campo('login-email').value=campo('login-pin-input').value='';
+            campo('login-msg').textContent='Consultando cadastro…';
+            campo('login-register-email').hidden=true;
+            renderLoginGate();
+            campo('login-pin-box').scrollIntoView({block:'nearest'});
+            try {
+                const status=await vinculo('status',userId);
+                if(selectedLoginUserId!==String(userId))return;
+                campo('login-register-email').hidden=status.vinculado;
+                campo('login-msg').textContent=status.vinculado?'Digite o e-mail e a senha da sua conta.':
+                  'Primeiro acesso? Cadastre seu e-mail e uma senha nova. Confirme o e-mail e volte aqui para entrar e solicitar o vínculo. Se já cadastrou, use Entrar.';
+            } catch(e){campo('login-msg').textContent=e.message;}
+        }
+        function cancelLoginSelection(){
+            selectedLoginUserId=null;
+            campo('login-pin-input').value='';
+            campo('login-pin-box').classList.add('hidden');
+            renderLoginGate();
+        }
+        async function confirmLoginWithPin(criar=false){
+            if(enviandoConta)return;
+            const id=selectedLoginUserId,email=campo('login-email').value.trim(),password=campo('login-pin-input').value;
+            enviandoConta=true;
+            try {
+                validarDados(email,password);
+                if(criar){
+                    await cadastrarEmail(email,password);
+                    campo('login-msg').textContent='Confira sua caixa de entrada e o spam. Após confirmar o e-mail, volte e toque em Entrar. Se já tem conta, entre com sua senha.';
+                    campo('login-register-email').hidden=true;
+                    return;
+                }
+                const auth=await contaAPI('/auth/v1/token?grant_type=password',{email,password});
+                const access=await vinculo('entrar',id,auth.access_token);
+                if(selectedLoginUserId!==id)return;
+                if(!access.ok){campo('login-msg').textContent='E-mail confirmado. A liderança precisa aprovar o vínculo. Depois, entre novamente.';return;}
+                contaAtual={access_token:auth.access_token,admin:access.admin,email};
                 autoEnableAlertsOnAction();
-                completeLogin(player.id);
-                return;
-            }
-
-            const nameEl = document.getElementById('login-selected-name');
-            const pinBox = document.getElementById('login-pin-box');
-            const pinInput = document.getElementById('login-pin-input');
-            if (nameEl) nameEl.textContent = player.name;
-            if (pinBox) pinBox.classList.remove('hidden');
-            if (pinInput) {
-                pinInput.type = 'password';
-                pinInput.value = '';
-                setTimeout(() => pinInput.focus(), 60);
-            }
-            renderLoginGate();
+                completeLogin(id);
+            }catch(e){campo('login-msg').textContent=e.message;}
+            finally{campo('login-pin-input').value='';enviandoConta=false;}
         }
-
-        function cancelLoginSelection() {
-            selectedLoginUserId = null;
-            const pinBox = document.getElementById('login-pin-box');
-            if (pinBox) pinBox.classList.add('hidden');
-            renderLoginGate();
+        async function carregarVinculos(el){
+            try{
+                const lista=await vinculo('pendentes','');
+                el.textContent=lista.length?'Confirme a identidade antes de liberar o perfil.':'Nenhum vínculo aguardando aprovação.';
+                for(const p of lista){
+                    const row=document.createElement('div');
+                    row.className='pt-3 space-y-2';
+                    row.textContent=p.nome+' • '+p.email;
+                    for(const acao of ['aprovar','recusar']){
+                        const btn=document.createElement('button');
+                        btn.className='ml-2';
+                        btn.textContent=acao==='aprovar'?'Aprovar vínculo':'Recusar';
+                        btn.onclick=async()=>{
+                            if(!confirm('Deseja '+acao+' o vínculo de '+p.nome+' com '+p.email+'?'))return;
+                            try{await vinculo(acao,p.uid);await carregarVinculos(el);}
+                            catch{showToast('Não foi possível atualizar. Entre novamente.');}
+                        };
+                        row.append(btn);
+                    }
+                    el.append(row);
+                }
+            }catch{el.textContent='Entre novamente para consultar os vínculos.';}
         }
-
-        function confirmLoginWithPin() {
-            const player = window.state.roster.find(p => String(p.id) === String(selectedLoginUserId));
-            const input = (document.getElementById('login-pin-input')?.value || '').trim();
-            if (!player) return;
-            if (player.pin && String(player.pin).trim() !== input) {
-                showToast('Senha incorreta! Tente novamente.');
-                return;
-            }
-            autoEnableAlertsOnAction();
-            completeLogin(player.id);
+        async function avisarResultado(p){
+            try{
+                const r=await fetch('/api/resultado',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+contaAtual.access_token},body:JSON.stringify({alvo:String(p.id),decisao:p.trialDecision})});
+                const info=await r.json();
+                showToast(info.ok?'Resultado enviado por e-mail.':info.error||'Confira o envio.',6500);
+            }catch{showToast('Envio não confirmado. Confira a configuração de e-mail.');}
         }
-
         function toggleLoginRegisterForm() {
-            if (!cloudLoadedOk) { showToast('Sem conexão com a nuvem. Toque em Recarregar.'); return; }
+            if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
             const box = document.getElementById('login-register-box');
             if (box) {
                 box.classList.toggle('hidden');
@@ -1854,10 +1897,11 @@
         }
 
         function handleRegisterStep1() {
-            if (!cloudLoadedOk) { showToast('Sem conexão com a nuvem. Toque em Recarregar.'); return; }
+            if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
             const name = (document.getElementById('reg-name')?.value || '').trim();
-            const hierarchy = document.getElementById('reg-hierarchy')?.value || 'Player';
-            const pin = (document.getElementById('reg-pin')?.value || '').trim();
+            const hierarchy = campo('reg-hierarchy').value==='Tryout'?'Tryout':'Player';
+            const pin=campo('reg-pin').value, email=campo('reg-email').value.trim();
+            try{validarDados(email,pin);}catch(e){showToast(e.message);return;}
 
             if (!name) { showToast('Digite seu nick no Valorant!'); return; }
             if (!pin) { showToast('Crie uma senha para proteger seu perfil!'); return; }
@@ -1875,11 +1919,12 @@
             document.getElementById('reg-step-1')?.classList.remove('hidden');
         }
 
-        function registerAndLogin() {
-            if (!cloudLoadedOk) { showToast('Sem conexão com a nuvem. Toque em Recarregar.'); return; }
+        async function registerAndLogin() {
+            if (!cloudLoadedOk) { showToast(cloudStatusMsg,6000); return; }
             const name = (document.getElementById('reg-name')?.value || '').trim();
-            const hierarchy = document.getElementById('reg-hierarchy')?.value || 'Player';
-            const pin = (document.getElementById('reg-pin')?.value || '').trim();
+            const hierarchy = campo('reg-hierarchy').value==='Tryout'?'Tryout':'Player';
+            const pin=campo('reg-pin').value, email=campo('reg-email').value.trim();
+            try{validarDados(email,pin);}catch(e){showToast(e.message);return;}
             const tracker = (document.getElementById('reg-tracker')?.value || '').trim();
             const socialLink = (document.getElementById('reg-social')?.value || '').trim();
             const tryoutRole = document.getElementById('reg-tryout-role')?.value || 'Flex';
@@ -1900,11 +1945,10 @@
 
             const isFirstAccount = (window.state.roster || []).length === 0;
             const newPlayer = {
-                id: 'p_' + Date.now(),
+                id: 'p_' + crypto.randomUUID(),
                 name,
                 hierarchy,
                 agent: hierarchy === 'Tryout' ? tryoutRole : 'Flex',
-                pin,
                 bio: '',
                 avatar: '',
                 praki: '',
@@ -1920,22 +1964,21 @@
                 createdAt: Date.now()
             };
 
-            window.state.roster.push(newPlayer);
-            persistState();
-            autoEnableAlertsOnAction();
-
-            ['reg-name', 'reg-pin', 'reg-tracker', 'reg-social', 'reg-tryout-avail'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-            backRegisterStep();
-            completeLogin(newPlayer.id);
-
-            if (newPlayer.accountStatus === 'pending') {
-                showToast(`Cadastro enviado! Aguardando aprovação da liderança 🌙`);
-            } else {
-                showToast(`Bem-vinda ao MoonVal, ${name}! 🌙`);
-            }
+            if(enviandoConta)return;
+            enviandoConta=true;
+            try{
+                if(window.state.roster.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Esse nick já existe. Selecione seu perfil acima.');
+                await cadastrarEmail(email,pin);
+                window.state.roster.push(newPlayer);
+                if(!await persistState())throw Error('Não foi possível confirmar o perfil na nuvem. Recarregue e confira a lista.');
+                ['reg-name','reg-email','reg-tracker','reg-social','reg-tryout-avail'].forEach(id=>campo(id).value='');
+                backRegisterStep();
+                await selectLoginAccount(newPlayer.id);
+                campo('login-email').value=email;
+                campo('login-msg').textContent='Confirme seu e-mail e entre para solicitar a aprovação do perfil.';
+                campo('login-register-email').hidden=true;
+            }catch(e){showToast(e.message,7000);}
+            finally{campo('reg-pin').value='';enviandoConta=false;}
         }
 
         function renderPendingApprovalScreen(user) {
@@ -1998,6 +2041,7 @@
         }
 
         function logoutAndOpenLoginGate() {
+            contaAtual=null;
             ponto.sair();
             disablePush();
             alarmWaveTimers.forEach(clearTimeout);
@@ -2163,23 +2207,10 @@
             const isTryout = !!(user && user.hierarchy === 'Tryout');
             const lockBox = document.getElementById('tryout-profile-lock-box');
             const editorBox = document.getElementById('my-profile-editor-box');
-            const pinBox = document.getElementById('tryout-pin-box');
+
             if (lockBox) lockBox.classList.toggle('hidden', !isTryout);
             if (editorBox) editorBox.classList.toggle('hidden', isTryout);
-            if (pinBox && user) pinBox.classList.toggle('hidden', !!user.pin);
-        }
 
-        function setTryoutPin() {
-            const user = getCurrentUser();
-            const val = (document.getElementById('tryout-pin-input')?.value || '').trim();
-            if (!user || !val) {
-                showToast('Digite uma senha pessoal!');
-                return;
-            }
-            user.pin = val;
-            persistState();
-            applyTryoutProfileLock();
-            showToast('Senha salva com sucesso!');
         }
 
 const ponto = (() => {
@@ -2201,30 +2232,8 @@ const ponto = (() => {
         const root = box();
         root.inert = true;
         try {
-            if (login) {
-                const r = await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{
-                    method:'POST', headers:supaHeaders(), body:JSON.stringify(login)
-                });
-                const auth = await r.json();
-                if (revision!==rev) return;
-                if (r.status===402) throw Error('Ponto indisponível por limite de tráfego do Supabase.');
-                if (!r.ok || !auth.access_token) throw Error('Confira o e-mail e a senha do Supabase.');
-                token = auth.access_token;
-            }
-            if (!token) {
-                root.innerHTML = card(`<form class="space-y-3">
-                  <p>Use a conta vinculada pela liderança. A senha é diferente do PIN do perfil.</p>
-                  <input type="email" name="email" class="moon-input w-full" placeholder="E-mail" required>
-                  <input type="password" name="password" class="moon-input w-full" placeholder="Senha do ponto" required>
-                  <button>Entrar no ponto</button></form>`);
-                root.querySelector('form').onsubmit = e => {
-                    e.preventDefault();
-                    const credentials = Object.fromEntries(new FormData(e.target));
-                    e.target.reset();
-                    executar('listar','','',credentials);
-                };
-                return;
-            }
+            token=contaAtual?.access_token;
+            if(!token)throw Error('Entre com seu e-mail para acessar o ponto.');
             const res = await fetch(SUPABASE_URL+'/rest/v1/rpc/ponto_v1',{
                 method:'POST',headers:supaHeaders({Authorization:'Bearer '+token}),
                 body:JSON.stringify({perfil_id:String(activeUserId),acao,evento,valor})
@@ -2237,8 +2246,7 @@ const ponto = (() => {
             render(result);
         } catch(error) {
             if (revision!==rev) return;
-            sair();
-            executar();
+            root.innerHTML='<button type="button" onclick="ponto.executar()">Tentar novamente</button> <button type="button" onclick="logoutAndOpenLoginGate()">Sair da conta</button>';
             root.insertAdjacentHTML('afterbegin','<p role="alert">'+escHtml(error instanceof TypeError?'Falha de conexão. Entre novamente e confira o histórico.':error.message)+'</p>');
         } finally {
             if (revision===rev) root.inert = false;
@@ -2248,8 +2256,9 @@ const ponto = (() => {
         const root = box();
         const h = escHtml;
         treinos ||= [];
-        let html = '<div class="flex justify-between"><button id="pt-refresh">Atualizar</button><button id="pt-exit">Sair do ponto</button></div>';
+        let html = '<div class="flex justify-between"><button id="pt-refresh">Atualizar</button><button id="pt-exit">Sair da conta</button></div>';
         if (admin) {
+            html+=card('<strong>Vínculos de e-mail</strong><div id="pendentes-email">Carregando…</div>');
             const options = window.state.events.filter(e=>/scrim|treino/i.test(e.type) && !treinos.some(t=>t.id===String(e.id)))
                 .sort((a,b)=>parseEventTimestamp(b)-parseEventTimestamp(a))
                 .map(e=>`<option value="${h(e.id)}">${h(e.date)} • ${h(e.time)} • ${h(e.opponent||e.type)}</option>`).join('');
@@ -2272,8 +2281,9 @@ const ponto = (() => {
         }
         if (admin) html += card('<details><summary>Auditoria • últimos 100 registros</summary>'+(log||[]).map(l=>`<p class="py-2">${data(l.hora)} · ${h(l.nome)} · ${h(l.resultado)} · ${h(treinos.find(t=>t.id===l.treino)?.titulo||l.treino)}</p>`).join('')+'</details>');
         root.innerHTML = html;
+        if(admin)carregarVinculos(campo('pendentes-email'));
         root.querySelector('#pt-refresh').onclick = ()=>executar();
-        root.querySelector('#pt-exit').onclick = ()=>{ sair(); executar(); };
+        root.querySelector('#pt-exit').onclick = logoutAndOpenLoginGate;
         root.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{
             e.preventDefault();
             const fields = new FormData(f);
@@ -3474,7 +3484,7 @@ const ponto = (() => {
                 return;
             }
             const newP = {
-                id: 'p_' + Date.now(),
+                id: 'p_' + crypto.randomUUID(),
                 name,
                 hierarchy: 'Tryout',
                 agent,
@@ -3576,9 +3586,9 @@ const ponto = (() => {
             showToast('Sessão de tryout removida.');
         }
 
-        function promoteTryoutToPlayer(playerId) {
-            if (!canManageTrials()) {
-                showToast('Apenas Dona, Manager, Capitã ou IGL podem aprovar tryouts.');
+        async function promoteTryoutToPlayer(playerId) {
+            if (!contaAtual?.admin) {
+                showToast('Apenas lideranças verificadas podem aprovar tryouts.');
                 return;
             }
             const player = window.state.roster.find(p => String(p.id) === String(playerId));
@@ -3589,23 +3599,25 @@ const ponto = (() => {
             player.approvalCelebrated = false;
             player.roleIds = (player.roleIds || []).filter(r => r !== 'r_tryout');
             if (String(activeTryoutFolderId) === String(playerId)) activeTryoutFolderId = null;
-            persistState();
+            const salvo=await persistState();
             renderRosterViews();
-            showToast(`✨ ${player.name} aprovada! Ela receberá a mensagem de parabéns.`);
+            if(salvo)await avisarResultado(player);
+            else showToast('Resultado sem confirmação da nuvem. E-mail não enviado.');
         }
 
-        function disapproveTryoutPlayer(playerId) {
-            if (!canManageTrials()) {
-                showToast('Apenas Dona, Manager, Capitã ou IGL podem desaprovar tryouts.');
+        async function disapproveTryoutPlayer(playerId) {
+            if (!contaAtual?.admin) {
+                showToast('Apenas lideranças verificadas podem desaprovar tryouts.');
                 return;
             }
             const player = window.state.roster.find(p => String(p.id) === String(playerId));
             if (!player) return;
             player.trialDecision = 'disapproved';
             player.disapprovalSeen = false;
-            persistState();
+            const salvo=await persistState();
             renderRosterViews();
-            showToast(`Tryout de ${player.name} marcado como desaprovado.`);
+            if(salvo)await avisarResultado(player);
+            else showToast('Resultado sem confirmação da nuvem. E-mail não enviado.');
         }
 
         function checkTryoutStatusNotifications() {
@@ -3789,7 +3801,7 @@ const ponto = (() => {
             document.getElementById('my-prof-name').value = user.name || '';
             document.getElementById('my-prof-agent').value = user.agent || user.tryoutRole || '';
             document.getElementById('my-prof-hierarchy').value = user.hierarchy || 'Player';
-            document.getElementById('my-prof-pin').value = user.pin || '';
+            campo('meu-email').textContent=contaAtual?.email||'';
             document.getElementById('my-prof-bio').value = user.bio || '';
             document.getElementById('my-prof-social').value = user.socialLink || '';
             document.getElementById('my-prof-avail').value = user.tryoutAvailability || '';
@@ -3848,7 +3860,7 @@ const ponto = (() => {
 
             user.name = (document.getElementById('my-prof-name').value || '').trim() || user.name;
             user.agent = (document.getElementById('my-prof-agent').value || '').trim() || 'Flex';
-            user.pin = (document.getElementById('my-prof-pin').value || '').trim();
+
             user.bio = (document.getElementById('my-prof-bio').value || '').trim();
             user.socialLink = (document.getElementById('my-prof-social').value || '').trim();
             user.tryoutAvailability = (document.getElementById('my-prof-avail').value || '').trim();
@@ -4017,10 +4029,8 @@ const ponto = (() => {
             await fetchFromSupabase(true);
             renderLoginGate();
 
-            const savedSessionId = localStorage.getItem(SESSION_STORAGE_KEY);
-            if (savedSessionId && window.state.roster.some(p => String(p.id) === String(savedSessionId))) {
-                completeLogin(savedSessionId);
-            }
+            const savedSessionId=localStorage.getItem(SESSION_STORAGE_KEY);
+            if(savedSessionId && cloudLoadedOk)selectLoginAccount(savedSessionId);
 
             updateLiveClock();
             setInterval(() => {

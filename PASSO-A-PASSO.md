@@ -45,7 +45,7 @@ Em Settings → Build and Deployment, use Framework Preset “Other”, Root Dir
 
 2. No SQL Editor → New query, cole todo o conteúdo de alertas.sql e clique em Run. Isso cria o armazenamento das inscrições e o agendamento lunar-alertas. Se já houver outra automação antiga de envio para este site, confira se precisa desativá-la para evitar duplicatas.
 3. Em Cron → Jobs, confira lunar-alertas ativo a cada minuto. Com aparelhos inscritos ele chama a Vercel a cada minuto enquanto houver eventos na Agenda ou testes recentes pendentes. Isso consome requisições e pode chegar a cerca de 44.640 chamadas em um mês de 31 dias. Acompanhe Usage nas duas plataformas. Para pausar, desative o job.
-4. A aba Ponto é independente. Se ainda não configurou, siga INSTALAR.md e use ponto.sql uma única vez. Se ela já funciona, mantenha os vínculos e pule esse arquivo.
+4. A aba Ponto é independente. Se ainda não configurou, siga INSTALAR.md e use ponto.sql e depois contas.sql uma única vez. Se ela já funciona, mantenha os vínculos e pule esse arquivo.
 
 ## 5. Teste em cada aparelho
 
@@ -69,4 +69,4 @@ Zero aparelhos indica que falta ativar as notificações. Sem respostas recentes
 
 ## Privacidade
 
-O login antigo por PIN e a Agenda compartilhada continuam como no site original. A inscrição no push usa o perfil informado pelo navegador, sem autenticação forte. Quem tiver acesso ao site pode tentar se inscrever. Evite dados confidenciais nos títulos e adversários, que podem aparecer na tela bloqueada. A função de envio usa um segredo separado e não precisa da chave service_role. Os registros de ponto usam Supabase Auth.
+O login usa Supabase Auth. A Agenda continua compartilhada como no site original. A inscrição no push usa o perfil informado pelo navegador, sem autenticação forte. Quem tiver acesso ao site pode tentar se inscrever. Evite dados confidenciais nos títulos e adversários, que podem aparecer na tela bloqueada. A função de envio usa um segredo separado e não precisa da chave service_role. Os registros de ponto usam Supabase Auth.
