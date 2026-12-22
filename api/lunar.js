@@ -1,0 +1,106 @@
+const {handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
+const {schedule}=require('../lib/jobs')
+const userFields=['name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar']
+function editProfile(p,input){
+  for(const key of userFields){
+    if(typeof input[key]!=='string')continue
+    if(key==='avatar'&&input[key]&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,30000}$/.test(input[key]))fail(400,'Imagem inválida')
+    p[key]=input[key].slice(0,key==='avatar'?30100:key==='name'?60:1500)
+  }
+  return p
+}
+async function auth(req,b){
+  const email=String(b.email||'').toLowerCase().trim()
+  if(!/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(email)||email.length>254||typeof b.password!=='string'||b.password.length<8||b.password.length>256)fail(400,'Confira o e-mail e use uma senha de 8 a 256 caracteres.')
+  await limit('ip:'+String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||'').split(',')[0],60)
+  await limit('login:'+email,12)
+  if(b.action==='signup'){
+    const hash=await password(b.password)
+    return tx(req,async db=>{
+      const uid=(await db.query('insert into lunar.accounts(email,hash) values($1,$2) returning id',[email,hash])).rows[0].id
+      const {data}=(await db.query("select data from moonval_state where id='main' for update")).rows[0]
+      let perfil=b.perfil
+      if(b.newPlayer){
+        const p=editProfile({},b.newPlayer)
+        if(!p.name?.trim()||data.roster.some(r=>r.name.toLowerCase()===p.name.toLowerCase()))fail(409,'Escolha outro nick ou selecione o perfil existente.')
+        const trial=b.newPlayer.hierarchy==='Tryout'
+        perfil='p_'+randomBytes(16).toString('hex')
+        data.roster.push({...p,id:perfil,hierarchy:trial?'Tryout':'Player',roleIds:trial?['r_tryout']:[],accountStatus:'pending',createdAt:Date.now()})
+        data.updatedAt=Date.now()
+        await db.query("update moonval_state set data=$1,updated_at=clock_timestamp() where id='main'",[data])
+      }
+      if(!data.roster.some(p=>String(p.id)===perfil)|| (await db.query('select 1 from ponto.membros where perfil=$1',[perfil])).rowCount)fail(409,'Perfil indisponível ou já vinculado.')
+      await db.query('insert into ponto.pedidos(uid,perfil) values($1,$2)',[uid,perfil])
+      return {perfil}
+    },false)
+  }
+  const a=(await pool.query('select id,hash from lunar.accounts where email=$1',[email])).rows[0]
+  const valid=await password(b.password,a?.hash)
+  if(!a||!valid)fail(401,'E-mail ou senha incorretos.')
+  const token=randomBytes(32).toString('hex')
+  await pool.query('insert into lunar.sessions(digest,uid) values($1,$2)',[digest(token),a.id])
+  return {access_token:token}
+}
+function merge(data,next,m){
+  if(!next||!Array.isArray(next.roster)||!Array.isArray(next.events))fail(400,'Dados inválidos.')
+  if(m.admin){
+    for(const p of next.roster){
+      if(!/^[a-zA-Z0-9_-]+$/.test(p.id))fail(400,'Perfil inválido.')
+      for(const key of ['pin','password','senha','email'])delete p[key]
+    }
+    return next
+  }
+  const own=data.roster.find(p=>p.id===m.perfil)
+  if(!own||own.accountStatus==='pending')fail(403,'Aguardando aprovação.')
+  editProfile(own,next.roster.find(p=>p.id===m.perfil)||{})
+  if(next.roster.find(p=>p.id===m.perfil)?.approvalCelebrated)own.approvalCelebrated=true
+  if(next.roster.find(p=>p.id===m.perfil)?.disapprovalSeen)own.disapprovalSeen=true
+  for(const e of data.events){
+    const item=next.events.find(v=>v.id===e.id)
+    if(!item)continue
+    e.confirmedIds=(e.confirmedIds||[]).filter(uid=>uid!==m.perfil)
+    if(item.confirmedIds?.includes(m.perfil))e.confirmedIds.push(m.perfil)
+  }
+  return data
+}
+module.exports=handler(async req=>{
+  const b=req.body||{}
+  if(req.method==='GET'){
+    return tx(req,async(db,m)=>{
+      if(!m?.perfil){
+        const r=await db.query(`select jsonb_agg(jsonb_build_object('id',p->>'id','name',p->>'name','hierarchy',p->>'hierarchy','accountStatus',p->>'accountStatus')) as roster from moonval_state, lateral jsonb_array_elements(data->'roster') p where id='main'`)
+        return {data:{roster:r.rows[0].roster||[]},public:true}
+      }
+      const r=await db.query("select data,updated_at::text as version from moonval_state where id='main' and updated_at::text<>$1",[req.query.version||''])
+      return r.rows[0]||{same:true}
+    },false)
+  }
+  if(req.method!=='POST')fail(405,'Método inválido')
+  if(['signup','login'].includes(b.action))return auth(req,b)
+  const result=await tx(req,async(db,m)=>{
+    if(b.action==='conta'){
+      if(b.acao!=='status'&&!m)fail(401,'Entre novamente.')
+      return (await db.query('select lunar_conta($1,$2) as v',[b.acao,b.alvo])).rows[0].v
+    }
+    if(b.action==='logout'){
+      await db.query('delete from lunar.sessions where digest=$1',[digest(req.headers.authorization.slice(7))])
+      return {ok:true}
+    }
+    if(!m?.perfil)fail(403,'Perfil sem vínculo')
+    if(b.action==='ponto')return (await db.query('select ponto_v1($1,$2,$3,$4) as v',[m.perfil,b.acao,b.evento,b.valor])).rows[0].v
+    if(b.action!=='save')fail(400,'Operação inválida')
+    const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
+    if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
+    const data=merge(old.data,b.data,m)
+    const added=data.events.filter(e=>!old.data.events.some(o=>o.id===e.id&&o.date===e.date&&o.time===e.time&&o.advanceMinutes===e.advanceMinutes))
+    if(added.length>5||JSON.stringify(data).length>1500000)fail(400,'Limite de tamanho excedido.')
+    data.updatedAt=Date.now()
+    const r=await db.query("update moonval_state set data=$1,updated_at=clock_timestamp() where id='main' returning updated_at::text as version",[data])
+    return {version:r.rows[0].version,added}
+  },false)
+  if(b.action==='save'){
+    try{await Promise.all(result.added.map(schedule))}catch{result.warning='Treino salvo. Agendamento push não confirmado. Use também o relógio.'}
+    delete result.added
+  }
+  return result
+})

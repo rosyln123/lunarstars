@@ -1,5 +1,3 @@
 # Lunar Stars
 
-Leia [PASSO-A-PASSO.md](PASSO-A-PASSO.md) para instalar os alertas na Vercel e [INSTALAR.md](INSTALAR.md) para configurar a aba Ponto.
-
-Para rodar os testes de agendamento e API com Node.js LTS, execute npm ci e npm test. Os testes simulam o envio e não usam chaves de produção.
+O site roda na Vercel com Neon Postgres e Vercel Queues. Veja [o guia de uso](INSTALAR.md) e [a configuração](PASSO-A-PASSO.md). Para testar o agendamento e o e-mail simulado, use npm ci e npm test com Node.js 22 ou posterior. Nenhuma credencial deve entrar no repositório. Os arquivos ponto.sql, contas.sql e alertas.sql são históricos da versão Supabase. Não execute esses scripts no Neon.

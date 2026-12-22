@@ -247,19 +247,8 @@
                 <span id="login-cloud-status" class="truncate">Conectando...</span>
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" onclick="manualReloadProfiles()" class="text-moon-petal/80 hover:text-white underline">Recarregar</button>
-                    <button type="button" onclick="toggleCloudKeyBox()" class="text-moon-petal/60 hover:text-moon-petal underline">Chave</button>
                 </div>
             </div>
-
-            <!-- Caixa Opcional de Chave da Nuvem -->
-            <div id="cloud-key-box" class="hidden moon-pill rounded-2xl p-3 mb-4 space-y-2 border border-moon-petal/30">
-                <p class="text-[10px] text-moon-petal/80">Chave anon personalizada do Supabase (opcional):</p>
-                <div class="flex gap-2">
-                    <input id="custom-cloud-key-input" type="password" placeholder="Cole a anon key ou deixe vazio" class="moon-input flex-1 rounded-xl px-2.5 py-1.5 text-[11px] font-mono">
-                    <button type="button" onclick="saveCustomCloudKey()" class="btn-lunar px-3 py-1.5 rounded-xl text-[11px] font-bold">Salvar</button>
-                </div>
-            </div>
-
             <!-- Caixa de Senha ao Selecionar Perfil -->
             <div id="login-pin-box" class="hidden moon-pill rounded-2xl p-4 mb-4 space-y-3 border border-moon-petal/40 bg-moon-void/60">
                 <div class="flex items-center justify-between">
@@ -1134,18 +1123,9 @@
     <div id="moon-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] hidden moon-card px-4 py-2.5 rounded-full text-xs font-semibold text-white border border-moon-petal/40 shadow-2xl max-w-[90vw] text-center"></div>
 
     <script>
-        /* ==================== CONFIGURAÇÃO SUPABASE & ESTADO GLOBAL ==================== */
-        const SUPABASE_URL = 'https://obsrdactvnuzgdbnatdm.supabase.co';
-        const SUPABASE_KEYS = [
-            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ic3JkYWN0dm51emdkYm5hdGRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDMxODcsImV4cCI6MjExMTkxOTE4N30.Ycqg3imt5-3_enRQ0uzLs5u9rUfHI3LATcAFfi5pE2o',
-            'sb_publishable_z1qQyubTNISYm2TrCD6YwA_EfpKUptD'
-        ];
-        const LOCAL_STORAGE_KEY = 'moonval_lunar_stars_state_v4';
-        const SESSION_STORAGE_KEY = 'moonval_active_user_id_v4';
-        const CUSTOM_KEY_STORAGE = 'moonval_custom_supa_key';
-
-        const CLOUD_TABLE = 'moonval_state';
-        const CLOUD_ID = 'main';
+        /* ==================== CONFIGURAÇÃO NEON & ESTADO GLOBAL ==================== */
+        const LOCAL_STORAGE_KEY='lunar_public_v5';
+        const SESSION_STORAGE_KEY='moonval_active_user_id_v4';
         let cloudLoadedOk = false;
         let cloudStatusMsg = 'Conectando...';
         let isPushing = false;
@@ -1209,36 +1189,6 @@
         const dismissedEventIds = new Set();
 
         /* ==================== CHAVE DA NUVEM & UTILITÁRIOS ==================== */
-        function getActiveSupabaseKey() {
-            try {
-                const custom = (localStorage.getItem(CUSTOM_KEY_STORAGE) || '').trim();
-                if (custom) return custom;
-            } catch (e) {}
-            return SUPABASE_KEYS[0];
-        }
-
-        function toggleCloudKeyBox() {
-            const box = document.getElementById('cloud-key-box');
-            const input = document.getElementById('custom-cloud-key-input');
-            if (!box) return;
-            box.classList.toggle('hidden');
-            if (!box.classList.contains('hidden') && input) {
-                try { input.value = localStorage.getItem(CUSTOM_KEY_STORAGE) || ''; } catch (e) {}
-            }
-        }
-
-        async function saveCustomCloudKey() {
-            const val = (document.getElementById('custom-cloud-key-input')?.value || '').trim();
-            try {
-                if (val) localStorage.setItem(CUSTOM_KEY_STORAGE, val);
-                else localStorage.removeItem(CUSTOM_KEY_STORAGE);
-            } catch (e) {}
-            const box = document.getElementById('cloud-key-box');
-            if (box) box.classList.add('hidden');
-            showToast(val ? 'Chave personalizada salva. Reconectando...' : 'Chave padrão restaurada. Reconectando...');
-            await manualReloadProfiles();
-        }
-
         function escHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -1517,46 +1467,13 @@
             }
         }
 
-        /* ==================== SINCRONIZAÇÃO SEGURA SUPABASE + LOCALSTORAGE ==================== */
+        /* ==================== SINCRONIZAÇÃO SEGURA NEON + LOCALSTORAGE ==================== */
         function loadLocalState() {
-            try {
-                const candidateKeys = [LOCAL_STORAGE_KEY];
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (k && k !== LOCAL_STORAGE_KEY && /moonval|lunar/i.test(k)) {
-                        candidateKeys.push(k);
-                    }
-                }
-                for (const key of candidateKeys) {
-                    const raw = localStorage.getItem(key);
-                    if (!raw || !raw.trim().startsWith('{')) continue;
-                    const parsed = JSON.parse(raw);
-                    const roster = Array.isArray(parsed?.roster) ? parsed.roster : (Array.isArray(parsed?.players) ? parsed.players : null);
-                    if (parsed && typeof parsed === 'object' && roster && (key === LOCAL_STORAGE_KEY || roster.length > 0)) {
-                        window.state = {
-                            ...parsed,
-                            teamName: parsed.teamName || 'Lunar Stars',
-                            roster: extractRosterFromRows(roster),
-                            events: Array.isArray(parsed.events) ? parsed.events : [],
-                            customRoles: Array.isArray(parsed.customRoles) ? parsed.customRoles : JSON.parse(JSON.stringify(DEFAULT_ROLES)),
-                            mapFolders: Array.isArray(parsed.mapFolders) ? parsed.mapFolders : [],
-                            tryoutSessions: Array.isArray(parsed.tryoutSessions) ? parsed.tryoutSessions : [],
-                            deletedProfileIds: Array.isArray(parsed.deletedProfileIds) ? parsed.deletedProfileIds.map(String) : [],
-                            updatedAt: Number(parsed.updatedAt || 0)
-                        };
-                        if (roster.length > 0) break;
-                    }
-                }
-            } catch (e) {}
             ensureStateArrays();
         }
-
         function saveLocalState() {
-            try {
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(window.state));
-            } catch (e) {}
+            // Não gravar o cadastro privado no armazenamento compartilhado do aparelho.
         }
-
         function normalizeRosterItem(item, idx = 0) {
             if (!item || typeof item !== 'object') return null;
             const name = item.name || item.nick || item.username || item.player_name || '';
@@ -1609,118 +1526,61 @@
             };
         }
 
-        function supaHeaders(extra) {
-            const key = getActiveSupabaseKey();
-            const h = { 'apikey': key, 'Content-Type': 'application/json' };
-            if (key.startsWith('eyJ')) h['Authorization'] = 'Bearer ' + key;
-            return Object.assign(h, extra || {});
-        }
-
-        let knownCloudVersion = '';
-        let retryCloudAfter = 0;
-        let cloudReading = false;
-        async function fetchFromSupabase(force = false) {
-            if (cloudReading || (!force && (document.hidden || Date.now() < retryCloudAfter))) return false;
-            if (!force && (isPushing || Date.now() - lastLocalWrite < 4000)) return true;
-            const dot = document.getElementById('cloud-status-dot');
-            try {
-                cloudReading = true;
-                const versionFilter = knownCloudVersion && !force
-                    ? '&updated_at=neq.' + encodeURIComponent(knownCloudVersion) : '';
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ID}&select=data,updated_at${versionFilter}`, { headers: supaHeaders(),cache:'no-store' });
-                if (!res.ok) {
-                    cloudLoadedOk = false;
-                    retryCloudAfter = Date.now() + (res.status===402 ? 900000 : 60000);
-                    cloudStatusMsg = res.status===402 ? 'O Supabase suspendeu a sincronização por limite de tráfego. Dados locais podem estar desatualizados.' : `Não consegui ler a nuvem • HTTP ${res.status}`;
-                    if (res.status===402) showToast(cloudStatusMsg,8000);
-                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
-                    return false;
+        let knownCloudVersion='', cloudReading=false, writes=Promise.resolve(), writeGeneration=0;
+        const headers=token=>({'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})});
+        async function fetchFromNeon(force=false) {
+            if(!force&&(cloudReading||isPushing||document.hidden||!contaAtual||Date.now()-lastLocalWrite<4000))return false;
+            const current=contaAtual,priorVersion=knownCloudVersion;
+            const dot=document.getElementById('cloud-status-dot');
+            try{
+                cloudReading=true;
+                const res=await fetch('/api/lunar?version='+encodeURIComponent(force?'':knownCloudVersion),{headers:headers(current?.access_token),cache:'no-store'});
+                if(!res.ok)throw Error();
+                const row=await res.json();
+                if(current!==contaAtual||isPushing||priorVersion!==knownCloudVersion)return false;
+                if(current&&row.public){logoutAndOpenLoginGate();showToast('Sessão encerrada. Entre novamente.');return false;}
+                if(!row.same){
+                    const data=extractStatePayload({data:row.data});
+                    if(!data)throw Error();
+                    knownCloudVersion=row.version||'';
+                    window.state=data;
+                    ensureStateArrays();
                 }
-                const rows = await res.json();
-                if (Array.isArray(rows) && rows.length > 0) {
-                    knownCloudVersion = rows[0].updated_at || '';
-                    let d = rows[0].data;
-                    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
-                    const ex = d ? extractStatePayload({ data: d }) : null;
-                    if (ex && ex.roster.length > 0 &&
-                        (ex.updatedAt >= (window.state.updatedAt || 0) || window.state.roster.length === 0)) {
-                        delete ex._matchedCol;
-                        window.state = ex;
-                        ensureStateArrays();
-                        saveLocalState();
-                    }
-                }
-                retryCloudAfter = 0;
-                cloudLoadedOk = true;
-                cloudStatusMsg = `Conectado à nuvem (${(window.state.roster || []).length} perfis)`;
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0';
+                cloudLoadedOk=true;
+                cloudStatusMsg='Conectado • '+window.state.roster.length+' perfis';
+                if(dot)dot.className='w-2 h-2 rounded-full bg-emerald-400';
                 return true;
-            } catch (e) {
-                cloudLoadedOk = false;
-                cloudStatusMsg = 'Não consegui ler a nuvem • erro de rede';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+            }catch{
+                cloudLoadedOk=false;cloudStatusMsg='Não foi possível sincronizar. Toque em Recarregar.';
+                if(dot)dot.className='w-2 h-2 rounded-full bg-rose-400';
                 return false;
-            } finally {
-                cloudReading = false;
-            }
+            }finally{cloudReading=false;}
+        }
+        function persistState(){
+            if(!contaAtual||!knownCloudVersion)return Promise.resolve(false);
+            window.state.updatedAt=Date.now();
+            const data=structuredClone(window.state),owner=contaAtual,generation=writeGeneration;
+            writes=writes.then(async()=>{
+                if(owner!==contaAtual||generation!==writeGeneration)return false;
+                isPushing=true;
+                try{
+                    const result=await contaAPI('save',{data,version:knownCloudVersion},owner.access_token);
+                    if(owner!==contaAtual||generation!==writeGeneration)return false;
+                    knownCloudVersion=result.version;
+                    if(result.warning)setTimeout(()=>showToast(result.warning,8000),900);
+                    return true;
+                }catch(e){
+                    isPushing=false;
+                    writeGeneration++;
+                    showToast(e.message,6000);
+                    await fetchFromNeon(true);
+                    refreshAllViews(true);
+                    return false;
+                }finally{lastLocalWrite=Date.now();isPushing=false;}
+            });
+            return writes;
         }
 
-        async function pushToSupabase(allowShrink = false) {
-            if (!cloudLoadedOk) return;
-            if (!window.state.roster || window.state.roster.length === 0) return;
-            isPushing = true;
-            lastLocalWrite = Date.now();
-            try {
-                const r = await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ID}&select=data`, { headers: supaHeaders() });
-                if (r.ok) {
-                    const rows = await r.json();
-                    let cd = rows[0] && rows[0].data;
-                    if (typeof cd === 'string') { try { cd = JSON.parse(cd); } catch (e) { cd = null; } }
-                    const cloud = cd ? extractStatePayload({ data: cd }) : null;
-                    if (cloud) {
-                        const mergedDeleted = new Set([
-                            ...(window.state.deletedProfileIds || []).map(String),
-                            ...(cloud.deletedProfileIds || []).map(String)
-                        ]);
-                        window.state.deletedProfileIds = Array.from(mergedDeleted);
-                        window.state.roster = window.state.roster.filter(p => !mergedDeleted.has(String(p.id)));
-
-                        if (!allowShrink) {
-                            const have = new Set(window.state.roster.map(p => String(p.id)));
-                            cloud.roster.forEach(p => {
-                                if (!have.has(String(p.id)) && !mergedDeleted.has(String(p.id))) {
-                                    window.state.roster.push(p);
-                                }
-                            });
-                            if (!window.state.mapFolders.length && cloud.mapFolders.length) window.state.mapFolders = cloud.mapFolders;
-                            if (!window.state.tryoutSessions.length && cloud.tryoutSessions.length) window.state.tryoutSessions = cloud.tryoutSessions;
-                            if (!window.state.customRoles.length && cloud.customRoles.length) window.state.customRoles = cloud.customRoles;
-                        }
-                    }
-                }
-                saveLocalState();
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
-                    method: 'POST',
-                    headers: supaHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-                    body: JSON.stringify({ id: CLOUD_ID, data: window.state, updated_at: new Date().toISOString() })
-                });
-                if (!res.ok) showToast('Erro ao salvar na nuvem (HTTP ' + res.status + ')');
-                return res.ok;
-            } catch (e) {
-                showToast('Falha de rede ao salvar na nuvem.');
-            } finally {
-                isPushing = false;
-                lastLocalWrite = Date.now();
-            }
-        }
-
-        function persistState(opts) {
-            window.state.updatedAt = Date.now();
-            saveLocalState();
-            return pushToSupabase(!!(opts && opts.allowShrink));
-        }
-
-        /* ==================== LOGIN, CADASTRO 2 ETAPAS & SALA DE ESPERA ==================== */
         function renderLoginGate() {
             const list = document.getElementById('login-accounts-list');
             const statusEl = document.getElementById('login-cloud-status');
@@ -1766,7 +1626,7 @@
         async function manualReloadProfiles() {
             const list = document.getElementById('login-accounts-list');
             if (list) list.innerHTML = '<p class="text-xs text-moon-petal/70 text-center py-4">Carregando perfis do time...</p>';
-            await fetchFromSupabase(true);
+            await fetchFromNeon(true);
             renderLoginGate();
         }
 
@@ -1774,27 +1634,20 @@
         if(location.hash.includes('access_token='))history.replaceState(null,'',location.pathname);
         let contaAtual=null, enviandoConta=false;
         const campo=id=>document.getElementById(id);
-        async function contaAPI(path,body,token) {
-            const r=await fetch(SUPABASE_URL+path,{method:'POST',headers:supaHeaders(token?{Authorization:'Bearer '+token}:{}),body:JSON.stringify(body)});
+        async function contaAPI(action,body,token) {
+            const r=await fetch('/api/lunar',{method:'POST',headers:headers(token),body:JSON.stringify({...body,action})});
             const data=await r.json().catch(()=>({}));
-            if(r.status===402) throw Error('O Supabase está temporariamente suspenso por limite de tráfego. Tente novamente quando a sincronização voltar.');
-            if(r.status===429) throw Error('Limite de tentativas. Aguarde antes de tentar novamente.');
-            if(!r.ok) {
-                if(data.error_code==='email_not_confirmed') throw Error('Confirme o e-mail na sua caixa de entrada e volte para entrar.');
-                if(data.error_code==='user_already_exists') throw Error('E-mail já cadastrado. Selecione seu perfil e entre.');
-                throw Error(path.includes('rpc') && /^(Perfil já|Este e-mail|Há outro|Conta inativa|Confirme seu)/.test(data.message)?data.message:
-                    path.includes('signup')?'Cadastro indisponível. Confira seu e-mail e a senha.':'Não foi possível entrar. Confira o e-mail, a senha e a conexão.');
-            }
+            if(!r.ok)throw Error(data.error||'Falha na conexão. Tente novamente.');
             return data;
         }
         function validarDados(email,password){
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Digite um e-mail válido.');
             if(password.length<8) throw Error('Crie uma senha nova com pelo menos 8 caracteres.');
         }
-        const vinculo=(acao,alvo,token=contaAtual?.access_token)=>contaAPI('/rest/v1/rpc/lunar_conta',{acao,alvo:String(alvo)},token);
-        async function cadastrarEmail(email,password){
+        const vinculo=(acao,alvo,token=contaAtual?.access_token)=>contaAPI('conta',{acao,alvo:String(alvo)},token);
+        async function cadastrarEmail(email,password,newPlayer){
             validarDados(email,password);
-            return contaAPI('/auth/v1/signup?redirect_to='+encodeURIComponent('https://lunarstars.vercel.app/'),{email,password});
+            return contaAPI('signup',{email,password,newPlayer,perfil:selectedLoginUserId});
         }
         async function selectLoginAccount(userId) {
             const player=window.state.roster.find(p=>String(p.id)===String(userId));
@@ -1812,7 +1665,7 @@
                 if(selectedLoginUserId!==String(userId))return;
                 campo('login-register-email').hidden=status.vinculado;
                 campo('login-msg').textContent=status.vinculado?'Digite o e-mail e a senha da sua conta.':
-                  'Primeiro acesso? Cadastre seu e-mail e uma senha nova. Confirme o e-mail e volte aqui para entrar e solicitar o vínculo. Se já cadastrou, use Entrar.';
+                  'Primeiro acesso? Cadastre seu e-mail e uma senha nova. A liderança confere seu e-mail antes de liberar o acesso. Se já cadastrou, use Entrar.';
             } catch(e){campo('login-msg').textContent=e.message;}
         }
         function cancelLoginSelection(){
@@ -1829,15 +1682,16 @@
                 validarDados(email,password);
                 if(criar){
                     await cadastrarEmail(email,password);
-                    campo('login-msg').textContent='Confira sua caixa de entrada e o spam. Após confirmar o e-mail, volte e toque em Entrar. Se já tem conta, entre com sua senha.';
+                    campo('login-msg').textContent='Cadastro enviado! Confirme seu e-mail com a liderança do time. Após a aprovação, toque em Entrar.';
                     campo('login-register-email').hidden=true;
                     return;
                 }
-                const auth=await contaAPI('/auth/v1/token?grant_type=password',{email,password});
+                const auth=await contaAPI('login',{email,password});
                 const access=await vinculo('entrar',id,auth.access_token);
                 if(selectedLoginUserId!==id)return;
-                if(!access.ok){campo('login-msg').textContent='E-mail confirmado. A liderança precisa aprovar o vínculo. Depois, entre novamente.';return;}
+                if(!access.ok){await contaAPI('logout',{},auth.access_token);campo('login-msg').textContent='Cadastro recebido. A liderança precisa aprovar o vínculo. Depois, entre novamente.';return;}
                 contaAtual={access_token:auth.access_token,admin:access.admin,email};
+                if(!await fetchFromNeon(true)){contaAtual=null;throw Error('Atualize a página e tente novamente.');}
                 autoEnableAlertsOnAction();
                 completeLogin(id);
             }catch(e){campo('login-msg').textContent=e.message;}
@@ -1846,7 +1700,7 @@
         async function carregarVinculos(el){
             try{
                 const lista=await vinculo('pendentes','');
-                el.textContent=lista.length?'Confirme a identidade antes de liberar o perfil.':'Nenhum vínculo aguardando aprovação.';
+                el.textContent=lista.length?'Confirme a identidade e o e-mail com a pessoa antes de liberar o perfil.':'Nenhum vínculo aguardando aprovação.';
                 for(const p of lista){
                     const row=document.createElement('div');
                     row.className='pt-3 space-y-2';
@@ -1968,14 +1822,14 @@
             enviandoConta=true;
             try{
                 if(window.state.roster.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Esse nick já existe. Selecione seu perfil acima.');
-                await cadastrarEmail(email,pin);
-                window.state.roster.push(newPlayer);
-                if(!await persistState())throw Error('Não foi possível confirmar o perfil na nuvem. Recarregue e confira a lista.');
+                const created=await cadastrarEmail(email,pin,newPlayer);
+                newPlayer.id=created.perfil;
+                await fetchFromNeon(true);
                 ['reg-name','reg-email','reg-tracker','reg-social','reg-tryout-avail'].forEach(id=>campo(id).value='');
                 backRegisterStep();
                 await selectLoginAccount(newPlayer.id);
                 campo('login-email').value=email;
-                campo('login-msg').textContent='Confirme seu e-mail e entre para solicitar a aprovação do perfil.';
+                campo('login-msg').textContent='Cadastro recebido! Confirme seu e-mail com a liderança. Entre após a aprovação.';
                 campo('login-register-email').hidden=true;
             }catch(e){showToast(e.message,7000);}
             finally{campo('reg-pin').value='';enviandoConta=false;}
@@ -1994,7 +1848,7 @@
         }
 
         async function checkPendingAccountRelease(manual = false) {
-            if (manual) await fetchFromSupabase(true);
+            if (manual) await fetchFromNeon(true);
             const user = getCurrentUser();
             if (!user) {
                 logoutAndOpenLoginGate();
@@ -2041,9 +1895,13 @@
         }
 
         function logoutAndOpenLoginGate() {
+            const previous=contaAtual;
+            if(previous)disablePush().finally(()=>contaAPI('logout',{},previous.access_token).catch(()=>{}));
             contaAtual=null;
+            knownCloudVersion='';
+            window.state.roster=window.state.roster.map(({id,name,hierarchy,accountStatus})=>({id,name,hierarchy,accountStatus}));
+            fetchFromNeon(true).then(renderLoginGate);
             ponto.sair();
-            disablePush();
             alarmWaveTimers.forEach(clearTimeout);
             closeModal('alarm-ring-modal');
             dismissedEventIds.clear();
@@ -2234,14 +2092,9 @@ const ponto = (() => {
         try {
             token=contaAtual?.access_token;
             if(!token)throw Error('Entre com seu e-mail para acessar o ponto.');
-            const res = await fetch(SUPABASE_URL+'/rest/v1/rpc/ponto_v1',{
-                method:'POST',headers:supaHeaders({Authorization:'Bearer '+token}),
-                body:JSON.stringify({perfil_id:String(activeUserId),acao,evento,valor})
-            });
-            const result = await res.json();
-            if (revision!==rev) return;
-            if (res.status===402) throw Error('Ponto indisponível por limite de tráfego do Supabase.');
-            if (!res.ok || result.erro) throw Error(result.erro || (res.status===401?'Sessão expirada. Entre novamente.':'Confira a instalação do ponto.sql no Supabase.'));
+            const result=await contaAPI('ponto',{acao,evento,valor},token);
+            if(revision!==rev)return;
+            if(result.erro)throw Error(result.erro);
             if (result.msg) showToast(result.msg);
             render(result);
         } catch(error) {
@@ -2769,6 +2622,7 @@ const ponto = (() => {
         }
 
         function saveEvent() {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const type = (document.getElementById('ev-type')?.value || 'Scrim').trim();
             const format = (document.getElementById('ev-format')?.value || '').trim();
             const date = (document.getElementById('ev-date')?.value || '').trim();
@@ -2816,7 +2670,7 @@ const ponto = (() => {
             fireSingleNotification('🌙 Novo Compromisso Agendado', `${type} ${opponent ? 'vs ' + opponent : ''} • ${formatEventDateBR(date)} às ${time}`, sound);
             checkScheduledAlarms();
             synced.then(ok=>showToast(ok ? 'Treino salvo na nuvem. Confira os alertas no Início.' :
-                'Salvo só neste aparelho. Verifique a sincronização antes de contar com o push.'));
+                'Não foi possível confirmar o treino. Recarregue a agenda antes de tentar novamente.'));
             switchTab('agenda');
         }
 
@@ -2942,6 +2796,7 @@ const ponto = (() => {
         }
 
         function deleteEvent(id) {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             if (isCurrentUserTryout()) return;
             window.state.events = (window.state.events || []).filter(e => String(e.id) !== String(id));
             persistState({ allowShrink: true });
@@ -2952,6 +2807,7 @@ const ponto = (() => {
 
         /* ==================== ABA 4: COMPOSIÇÕES POR MAPA ==================== */
         function createMapFolder() {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const input = document.getElementById('new-map-folder-name');
             const name = (input?.value || '').trim();
             if (!name) {
@@ -3090,6 +2946,7 @@ const ponto = (() => {
         }
 
         function saveMapPlaybook() {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const folder = (window.state.mapFolders || []).find(f => String(f.id) === String(activeMapFolderId));
             if (!folder) return;
             folder.playbook = {
@@ -3167,6 +3024,7 @@ const ponto = (() => {
         }
 
         function saveMapComposition() {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const folder = (window.state.mapFolders || []).find(f => String(f.id) === String(activeMapFolderId));
             if (!folder) return;
 
@@ -3212,6 +3070,7 @@ const ponto = (() => {
         }
 
         function deleteMapComp(compId) {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const folder = (window.state.mapFolders || []).find(f => String(f.id) === String(activeMapFolderId));
             if (!folder) return;
             folder.comps = (folder.comps || []).filter(c => String(c.id) !== String(compId));
@@ -3471,6 +3330,7 @@ const ponto = (() => {
         }
 
         function addTryoutPlayer() {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const nameInput = document.getElementById('new-tryout-name');
             const agentInput = document.getElementById('new-tryout-agent');
             const trackerInput = document.getElementById('new-tryout-tracker');
@@ -3510,6 +3370,7 @@ const ponto = (() => {
         }
 
         function saveTryoutSession() {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const playerName = (document.getElementById('ts-player')?.value || '').trim();
             const partnerName = (document.getElementById('ts-partner')?.value || '').trim();
             const date = (document.getElementById('ts-date')?.value || '').trim();
@@ -3579,6 +3440,7 @@ const ponto = (() => {
         }
 
         function deleteTryoutSession(id) {
+            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             if (isCurrentUserTryout()) return;
             window.state.tryoutSessions = (window.state.tryoutSessions || []).filter(s => String(s.id) !== String(id));
             persistState({ allowShrink: true });
@@ -3842,9 +3704,16 @@ const ponto = (() => {
             const file = event.target.files?.[0];
             const user = getCurrentUser();
             if (!file || !user) return;
+            if(!/^image\/(png|webp|jpeg)$/.test(file.type))return showToast('Use JPG, PNG ou WebP.');
             const reader = new FileReader();
-            reader.onload = () => {
-                user.avatar = reader.result;
+            reader.onload = async () => {
+                const image=await createImageBitmap(file);
+                const canvas=document.createElement('canvas');
+                canvas.width=canvas.height=112;
+                const side=Math.min(image.width,image.height);
+                canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,112,112);
+                image.close();
+                user.avatar=canvas.toDataURL('image/webp',0.74);
                 persistState();
                 refreshAllViews(false);
                 showToast('Foto de perfil atualizada!');
@@ -3942,9 +3811,9 @@ const ponto = (() => {
             try { return await navigator.serviceWorker.register('/sw.js'); }
             catch { return null; }
         }
-        async function pushAPI(action,sub,player=activeUserId) {
+        async function pushAPI(action,sub,player=activeUserId,auth=contaAtual?.access_token) {
             const res = await fetch('/api/alertas',action ? {
-                method:'POST',headers:{'Content-Type':'application/json'},
+                method:'POST',headers:headers(auth),
                 body:JSON.stringify({action,sub:sub.toJSON(),player:String(player)})
             } : {});
             const out = await res.json().catch(()=>({error:'Publique a pasta api na Vercel.'}));
@@ -3990,7 +3859,7 @@ const ponto = (() => {
             } catch(e) { pushReady=false; if(create) throw e; }
             finally { updateNotifStatusUI(); }
         }
-        async function disablePush() {
+        async function disablePush(auth=contaAtual?.access_token) {
             const player=activeUserId;
             pushReady=false;
             updateNotifStatusUI();
@@ -3999,7 +3868,7 @@ const ponto = (() => {
                 const sub=await reg?.pushManager?.getSubscription();
                 if (sub) {
                     await sub.unsubscribe();
-                    await pushAPI('sair',sub,player);
+                    await pushAPI('sair',sub,player,auth);
                 }
             } catch {}
         }
@@ -4009,7 +3878,7 @@ const ponto = (() => {
                 const sub=await getPushSubscription(false);
                 if (!sub) throw Error('Ative os alertas novamente.');
                 const result=await pushAPI('teste',sub);
-                showToast(result.ok?'Teste na fila. Feche a aba e aguarde até 2 minutos.':'Aguarde um minuto ou reative os alertas.');
+                showToast(result.ok?'Push enviado ao serviço de notificações.':'Aguarde um minuto ou reative os alertas.');
             } catch(e) {showToast(e.message);}
         }
 
@@ -4026,7 +3895,7 @@ const ponto = (() => {
                 if (e.data==='agenda' && activeUserId) switchTab('agenda');
             });
 
-            await fetchFromSupabase(true);
+            await fetchFromNeon(true);
             renderLoginGate();
 
             const savedSessionId=localStorage.getItem(SESSION_STORAGE_KEY);
@@ -4044,7 +3913,7 @@ const ponto = (() => {
                 }
             });
             setInterval(async () => {
-                const ok = await fetchFromSupabase();
+                const ok = await fetchFromNeon();
                 if (ok) {
                     if (activeUserId) {
                         if (window.state.updatedAt !== lastRenderedUpdatedAt) {
@@ -4064,7 +3933,7 @@ const ponto = (() => {
                         renderLoginGate();
                     }
                 }
-            }, 15000);
+            }, 30000);
 
             if (window.lucide) lucide.createIcons();
         }

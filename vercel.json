@@ -1,0 +1,1 @@
+{"functions":{"api/fila.js":{"experimentalTriggers":[{"type":"queue/v2beta","topic":"lunar-avisos"}]}}}
