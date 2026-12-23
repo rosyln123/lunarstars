@@ -8,12 +8,68 @@
     <!-- PWA & Mobile App Icons -->
     <meta name="theme-color" content="#09090c">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Lunar Stars">
-    <link rel="manifest" href="manifest.json?v=24">
+    <link rel="manifest" href="/manifest.json?v=35">
     <link rel="apple-touch-icon" href="/icon-192.png?v=24">
     <link rel="icon" type="image/png" href="/icon-192.png?v=24">
 
+    <meta name="mobile-web-app-capable" content="yes">
+<style>
+#lsInstallGuide{margin:auto;width:min(92vw,375px);padding:24px;border-radius:24px;background:#17141f;color:white;font-size:14px;line-height:1.65}
+#lsInstallGuide::backdrop{background:#090610bc}
+#lsInstallGuide h2{font-size:21px;font-weight:700;margin:12px 0}
+#lsInstallGuide ol{padding-left:20px;list-style:decimal}
+#lsInstallGuide li{margin-bottom:10px}
+#lsInstallGuide button{margin-top:10px;padding:10px 20px;border-radius:16px}
+#ls-form .installLS{float:right;margin-top:16px;color:#cfbaff;font-size:12px}
+.installLS[hidden]{display:none!important}
+</style>
+<script>
+(()=>{
+  let promptEvent,installed=false
+  const standalone=matchMedia('(display-mode: standalone)')
+  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+  const android=/Android/i.test(navigator.userAgent)
+  const refresh=()=>document.querySelectorAll('.installLS').forEach(el=>{
+    el.hidden=installed||standalone.matches||!!navigator.standalone
+  })
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();promptEvent=e;refresh()
+  })
+  window.addEventListener('appinstalled',()=>{installed=true;promptEvent=null;refresh()})
+  standalone.addEventListener?.('change',refresh)
+  window.addEventListener('pageshow',refresh)
+  document.addEventListener('DOMContentLoaded',()=>{
+    refresh()
+    const guide=document.getElementById('lsInstallGuide')
+    const steps=apple?[
+      'Abra a Lunar Stars no Safari.',
+      'Toque em Compartilhar (quadrado com seta para cima). Se necessário, toque em … primeiro.',
+      'Escolha Adicionar à Tela de Início. Se faltar, procure em Editar Ações.',
+      'Se aparecer Abrir como App da Web, deixe ativado. Toque em Adicionar.'
+    ]:android?[
+      'Abra a Lunar Stars no Chrome, fora do WhatsApp ou Instagram.',
+      'Toque nos três pontinhos ⋮ e escolha Adicionar à tela inicial ou Instalar aplicativo.',
+      'Escolha Instalar e confirme. Se só aparecer Criar atalho, ele pode abrir no navegador.'
+    ]:[
+      'Abra a Lunar Stars no Chrome ou Edge.',
+      'Clique no ícone de instalação na barra de endereço ou procure Instalar Lunar Stars no menu do navegador.',
+      'Confirme em Instalar. Se o app já estiver instalado, abra pelo ícone da Lunar.'
+    ]
+    for(const text of steps){
+      const li=document.createElement('li');li.textContent=text;guide.querySelector('ol').append(li)
+    }
+    document.querySelectorAll('.installLS').forEach(el=>el.onclick=async()=>{
+      if(promptEvent){
+        const pending=promptEvent;promptEvent=null
+        try{await pending.prompt();await pending.userChoice;return}catch{}
+      }
+      guide.showModal()
+    })
+  })
+})()
+</script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -490,6 +546,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
 
     <!-- ==================== TELA DE LOGIN OBRIGATÓRIA ==================== -->
 <div id="introLS" role="status" aria-label="Carregando Lunar Stars"><div><img src="/icon-192.png" alt="Lunar Stars"></div></div>
+<dialog id="lsInstallGuide" aria-labelledby="installTitle"><img src="/icon-192.png?v=24" width="48" height="48" alt="" class="rounded-full"><h2 id="installTitle">Instalar Lunar Stars</h2><ol></ol><form method="dialog"><button class="btn-lunar w-full">Entendi</button></form></dialog>
 <dialog class="ls-extra" id="recoverBox">
 <form id="recoverForm" class="space-y-4">
 <h2 id="recoverTitle">Recuperar senha</h2>
@@ -544,7 +601,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
      </div>
      <label class="ls-choice flex text-xs mt-3"><input id="rememberTab" type="checkbox">Manter nesta aba por até 12 horas</label>
      <button type="submit" id="login-submit"><span>Entrar</span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5 M5 5H19V19"/></svg></button>
-    <button type="button" id="forgotBtn">Esqueci minha senha</button></form>
+    <button type="button" class="installLS" hidden>Instalar app</button><button type="button" id="forgotBtn">Esqueci minha senha</button></form>
     <div id="login-msg" role="status" tabindex="-1"></div>
 <div id="login-register-box" class="hidden mt-3 space-y-2.5 bg-moon-void/50 p-3.5 rounded-2xl border border-moon-petal/20">
                     <!-- Etapa 1: Dados básicos -->
@@ -1187,7 +1244,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
 
             <!-- ==================== ABA 6: MEU PERFIL ==================== -->
             <section id="tab-profile" class="hidden space-y-4">
-                <div class="flex items-center gap-3 px-2"><img width="44" height="44" class="rounded-full" alt="" src="/icon-192.png?v=24"><div><strong>Lunar Stars</strong><p class="text-xs text-moon-petal/70">Meu perfil</p></div></div>
+                <div class="flex items-center gap-3 px-2"><img width="44" height="44" class="rounded-full" alt="" src="/icon-192.png?v=24"><div><strong>Lunar Stars</strong><p class="text-xs text-moon-petal/70">Meu perfil</p></div><button type="button" class="installLS team-tool ml-auto" hidden>Instalar app</button></div>
                 <details class="ls-extra moon-card p-4"><summary>Segurança · Alterar senha</summary>
                 <form id="pwdForm" class="space-y-3 mt-3"><label>Senha atual<input type="password" name="current" required autocomplete="current-password"></label>
                 <label>Nova senha<input type="password" name="next" autocomplete="new-password" required minlength="8" maxlength="256"></label>
