@@ -383,6 +383,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 #plusDialog{margin:auto;max-height:90dvh;width:min(94vw,560px);background:#141318;color:white;border-radius:24px;border:1px solid #ffffff20;padding:20px}
 #plusDialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
 #player-view-modal>div{max-height:90dvh;overflow:auto}
+body.dayLS #player-view-modal #view-player-avatar{background:#eee7fe!important;color:#452668!important}
 #plusError{color:#efcbbb}
 @media(max-width:760px){.ls-extra :is(input,textarea,select){font-size:16px}}
 </style>
@@ -436,6 +437,24 @@ body.dayLS #app-shell nav{background:none!important}
 
 #app-shell #tab-home:before{display:none}
 @media(max-width:680px){#artLayout{grid-template-columns:1fr}#artStudio{padding:16px}#artCanvas{max-width:320px;margin:auto}#artStudio select,#artStudio input{font-size:16px}}
+#player-view-modal>div{max-height:90dvh;overflow:auto}
+body.dayLS #player-view-modal #view-player-avatar{background:#eee7fe!important;color:#452668!important}
+body #app-shell #my-profile-editor-box.tintedLS,body #player-view-modal>div.tintedLS{
+ --veil:#101018df;--wash:#101018b8;
+ background:linear-gradient(165deg,var(--wash),var(--veil) 430px) padding-box,linear-gradient(145deg,var(--tintA),var(--tintB) 460px) border-box!important;
+ border:2px solid transparent!important
+}
+body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-modal>div.tintedLS{--veil:#ffffffed;--wash:#ffffffbd}
+.tintedLS :is(#myCover,#otherCover){background:linear-gradient(125deg,var(--tintA),var(--tintB));border-bottom:4px solid transparent;background-origin:border-box}
+.tintedLS #myCover+div>label,.tintedLS #view-player-avatar{box-shadow:0 0 0 4px var(--tintA),0 0 0 6px var(--tintB)}
+#swatchLS{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;min-width:0}
+#swatchLS legend{font-weight:700;margin-bottom:6px}
+#swatchLS input[type=color]{height:44px;padding:3px;cursor:pointer;border-radius:13px}
+#swatchLS input::-webkit-color-swatch-wrapper{padding:0}
+#swatchLS input::-webkit-color-swatch{border:0;border-radius:9px}
+#shadeRead,#shadeActions{grid-column:1/-1}
+#shadeActions{display:flex;flex-wrap:wrap;gap:6px}
+#shadeRead{font-size:11px;letter-spacing:.05em}
 </style></head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
@@ -1179,6 +1198,12 @@ body.dayLS #app-shell nav{background:none!important}
 <details class="ls-extra"><summary>Banner e perfil competitivo</summary>
 <div class="space-y-3 my-3"><label>Banner · 3:1 · GIF até 1,8 MB ou imagem<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
 <button class="team-tool" onclick="studio.remove()">Remover banner</button>
+<fieldset id="swatchLS"><legend>Cores do perfil</legend>
+<label>Principal<input type="color" id="primaryLS"></label>
+<label>Destaque<input type="color" id="accentLS"></label>
+<output id="shadeRead"></output>
+<div id="shadeActions"><button type="button" class="team-tool" id="matchLS">Combinar com o banner</button><button type="button" class="team-tool" id="clearLS">Usar padrão</button></div>
+</fieldset>
 <div class="space-y-3" id="personalFields"></div><button class="btn-lunar" onclick="saveMyProfilePage()">Salvar perfil</button></div></details>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
@@ -4584,7 +4609,52 @@ const lunarPlus=(()=>{
   const roles=['','Duelista','Controlador','Iniciador','Sentinela','Flex','IGL']
   const ranks=['','Sem elo',...['Ferro','Bronze','Prata','Ouro','Platina','Diamante','Ascendente','Imortal'].flatMap(x=>[1,2,3].map(y=>x+' '+y)),'Radiante']
 
+  const validColor=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)
+  function tint(cover,a,b){
+    const card=cover.parentElement,ok=validColor(a)&&validColor(b)
+    card.classList.toggle('tintedLS',ok)
+    for(const [key,value] of [['--tintA',a],['--tintB',b]]){
+      if(ok)card.style.setProperty(key,value)
+      else card.style.removeProperty(key)
+    }
+  }
+  const primary=$('primaryLS'),accent=$('accentLS')
+  function palette(a,b){
+    const active=validColor(a)&&validColor(b)
+    primary.value=active?a:'#9164db'
+    accent.value=active?b:'#452874'
+    $('swatchLS').dataset.active=String(active)
+    $('shadeRead').textContent=active?primary.value+'   →   '+accent.value:'Padrão Lunar'
+    tint($('myCover'),a,b)
+  }
+  primary.oninput=accent.oninput=()=>palette(primary.value,accent.value)
+  $('clearLS').onclick=()=>palette('','')
+  $('matchLS').onclick=()=>{
+    const img=$('myCover').querySelector('img')
+    if(!img?.naturalWidth)return showToast('Escolha um banner e aguarde a prévia.')
+    const canvas=document.createElement('canvas')
+    canvas.width=48;canvas.height=16
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(img,0,0,48,16)
+    const pixels=ctx.getImageData(0,0,48,16).data,bins=new Map()
+    for(let i=0;i<pixels.length;i+=4){
+      if(pixels[i+3]<128)continue
+      const rgb=[pixels[i],pixels[i+1],pixels[i+2]]
+      const key=rgb.map(n=>n>>5).join(',')
+      const item=bins.get(key)||{rgb,count:0}
+      item.count++;bins.set(key,item)
+    }
+    if(!bins.size)return showToast('Escolha uma imagem com cores visíveis.')
+    const score=({count,rgb})=>Math.sqrt(count)*(40+Math.max(...rgb)-Math.min(...rgb))
+    const all=[...bins.values()].sort((x,y)=>score(y)-score(x))
+    const a=all[0].rgb
+    const diff=x=>Math.hypot(...x.rgb.map((n,j)=>n-a[j]))
+    const b=all.filter(x=>diff(x)>75).sort((x,y)=>score(y)*diff(y)-score(x)*diff(x))[0]?.rgb||a.map(n=>n>128?n-65:n+65)
+    const hex=v=>'#'+v.map(n=>n.toString(16).padStart(2,'0')).join('')
+    palette(hex(a),hex(b))
+  }
   function profile(p){
+    palette(p.tintMain,p.tintAccent)
     $('personalFields').innerHTML=Object.entries(fields).map(([k,label])=>{
       const choices=k.startsWith('rank')?ranks:k.endsWith('Role')?roles:null
       return `<label>${label}${choices?`<select id="ls-${k}">${opts(choices,p[k])}</select>`:`<input id="ls-${k}" maxlength="100" placeholder="${k==='riotId'?'Nick#TAG':'Jett, Sage, Omen'}" value="${h(p[k]||'')}">`}</label>`
@@ -4593,6 +4663,7 @@ const lunarPlus=(()=>{
     $('coverFile').value=''
   }
   function view(p){
+    tint($('otherCover'),p.tintMain,p.tintAccent)
     studio.mount($('otherCover'),p)
     $('otherStats').innerHTML=Object.entries(fields).filter(([k])=>p[k]).map(([k,label])=>`<p>${label} · <b>${h(p[k])}</b></p>`).join('')
   }
@@ -4612,6 +4683,9 @@ const lunarPlus=(()=>{
   studio.bind(shrink)
   function collect(p){
     for(const k in fields)p[k]=$('ls-'+k).value.trim()
+    const custom=$('swatchLS').dataset.active==='true'
+    p.tintMain=custom?primary.value:''
+    p.tintAccent=custom?accent.value:''
     return studio.collect(p)
   }
   $('pwdForm').onsubmit=async e=>{

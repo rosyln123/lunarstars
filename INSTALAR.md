@@ -71,3 +71,7 @@ Se esqueceu, toque em *Esqueci minha senha* na tela de entrada, informe o e-mail
 
 Quero ver os cards de vocês no grupo! 💜
 Lunar Stars ☾ ⋆｡°✩
+
+## Cores do perfil
+
+Abra sua foto no topo da tela e expanda **Banner e perfil competitivo**. Em **Cores do perfil**, escolha **Principal** e **Destaque** ou toque em **Combinar com o banner** para sugerir duas cores da imagem atual. A prévia muda na hora. Desça até **Salvar perfil** para compartilhar o visual com a equipe. Para desfazer, toque em **Usar padrão** e salve. Isso mantém o banner, a foto e os dados do perfil. A paleta acompanha a conta nos dois modos de aparência. Se trocar de banner, toque de novo em **Combinar com o banner** para obter outra sugestão.

@@ -2,8 +2,14 @@ const banners=require('../lib/banner')
 const plus=require('../lib/plus')
 const {leadershipRole,handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
 const {schedule}=require('../lib/jobs')
-const userFields=['name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar','banner','riotId','rankNow','rankPeak','primaryRole','secondaryRole','favorites']
+function checkColors(p){
+  for(const k of ['tintMain','tintAccent']){
+    if(p[k]!==undefined && p[k]!=='' && (typeof p[k]!=='string'||!/^#[0-9a-f]{6}$/i.test(p[k])))fail(400,'Escolha uma cor válida.')
+  }
+}
+const userFields=['tintMain','tintAccent','name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar','banner','riotId','rankNow','rankPeak','primaryRole','secondaryRole','favorites']
 function editProfile(p,input){
+  checkColors(input)
   for(const key of userFields){
     if(typeof input[key]!=='string')continue
     if(['avatar','banner'].includes(key)&&input[key]&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,30000}$/.test(input[key]))fail(400,'Imagem inválida')
@@ -126,6 +132,7 @@ function merge(data,next,m){
   if(!next||!Array.isArray(next.roster)||!Array.isArray(next.events))fail(400,'Dados inválidos.')
   if(m.admin){
     for(const p of next.roster){
+      checkColors(p)
       if(!/^[a-zA-Z0-9_-]+$/.test(p.id))fail(400,'Perfil inválido.')
       for(const key of ['pin','password','senha','email'])delete p[key]
     }
