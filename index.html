@@ -549,7 +549,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
 #sendArt,#saveTip{margin-top:10px}
 #saveTip{font-size:12px;line-height:1.5}
 @media(max-width:680px){#savedArt{max-width:320px;margin:auto}}
-</style><link rel="stylesheet" href="/space.css">
+</style><link rel="stylesheet" href="/space.css?v=43">
 <link rel="stylesheet" href="/central.css">
 </head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
@@ -1294,7 +1294,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
                         </div>
                     </div>
 
-<div class="flex flex-wrap gap-2"><button type="button" class="team-tool" onclick="openPlayerViewModal(activeUserId,true)">✦ Lunar Studio</button><button type="button" class="team-tool" onclick="openPlayerViewModal(activeUserId)">Meu mural e cartas</button></div>
+<div class="flex flex-wrap gap-2"><button type="button" class="team-tool" onclick="openPlayerViewModal(activeUserId,true)">✦ Lunar Studio</button><button type="button" class="team-tool" onclick="openPlayerViewModal(activeUserId)">Meu mural e cartas</button><button type="button" id="myMoviesLS" class="team-tool" onclick="openPlayerViewModal(activeUserId,'movies')">Filmes favoritos</button></div>
 <div class="songBox" id="mySong"></div>
 <details class="ls-extra"><summary>Banner e perfil competitivo</summary>
 <div class="space-y-3 my-3"><label>Banner · 3:1 · Imagem até 25 MB ou GIF até 10 MB<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
@@ -4046,7 +4046,7 @@ const ponto = (() => {
             if (!p) return;
             viewingPlayerId = String(p.id);
             lunarPlus.view(p)
-            window.spaceLS?.open(p,editSpace===true)
+            window.spaceLS?.open(p,editSpace==="movies"?"movies":editSpace===true)
 
             const av = document.getElementById('view-player-avatar');
             if (av) {
@@ -5279,7 +5279,7 @@ const lunarPlus=(()=>{
 
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
-<script src="/space.js"></script>
+<script src="/space.js?v=43"></script>
 <dialog id="teamHub" aria-label="Central da equipe"><div class="hub"><header><h2>Central da equipe</h2><button id="hubReload">Atualizar</button><button id="hubClose">Fechar</button></header><nav id="hubTabs"></nav><p id="hubStatus" role="status"></p><section id="hubBody"></section></div></dialog>
 <script src="/central.js"></script></body>
 </html>

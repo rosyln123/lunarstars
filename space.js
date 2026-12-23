@@ -33,6 +33,7 @@ window.spaceLS=(()=>{
  const widgets=['Sobre','Humor','Frase','Personagem','Música','Duo','Favoritos','Memórias','Assinatura']
  const num=(x,f,m=100)=>x==null?f:Math.max(0,Math.min(m,Number(x)||0))
  function close(){
+   $('filmJumpLS')?.remove()
    active?.stopSearch?.();active?.observer.disconnect();active?.resize?.disconnect();cancelAnimationFrame(active?.frame);active=null
    panel.replaceChildren();card.classList.remove('editingSpace')
    card.querySelectorAll('.spaceFX,.stickLS,.studioBgLS').forEach(e=>e.remove())
@@ -42,7 +43,7 @@ window.spaceLS=(()=>{
  }
  async function open(p,editing){
    close()
-   const s=active={p,own:String(p.id)===String(activeUserId),id:String(p.id),tab:editing?'Studio':'Espaço',observer:new MutationObserver(()=>queuePaint(s,'cover'))}
+   const s=active={p,own:String(p.id)===String(activeUserId),id:String(p.id),tab:editing==='movies'?'Favoritos':editing?'Studio':'Espaço',observer:new MutationObserver(()=>queuePaint(s,'cover'))}
    s.call=(op,data={})=>{if(active!==s)throw Error('Reabra o perfil.');return contaAPI('space',{op,id:s.id,...data},contaAtual.access_token)}
    card.scrollTop=$('identityLS').scrollTop=0
    node(panel,'small','☾  Abrindo espaço…')
@@ -64,6 +65,7 @@ window.spaceLS=(()=>{
        s.resize.observe(cover)
      }
      render(s)
+     if(editing==='movies')panel.scrollIntoView({block:'start'})
    }catch(e){if(s===active){panel.textContent='Espaço indisponível. ';btn(panel,'Tentar de novo',()=>open(p,editing));console.warn(e.message)}}
  }
  // Batch slider events. Text fields have no live counterpart in the identity column.
@@ -223,6 +225,7 @@ window.spaceLS=(()=>{
      }).ariaPressed=String(tab===key)
    }
    paint(s)
+   $('filmJumpLS')?.remove()
    if(tab==='Studio'){
      if(!s.preview)return editor(s)
      btn(panel,'← Continuar editando',()=>{s.preview=false;render(s)})
@@ -250,7 +253,20 @@ window.spaceLS=(()=>{
      for(const t of lines(d.favorites))node(box(g),'div','✦  '+t)
      if(!g.children.length)node(panel,'small','Sem favoritos por enquanto.')
    }
-   if(tab==='Favoritos')return favorites()
+   if(tab==='Favoritos'){
+     if(own)btn(panel,d.movies?.length?'Editar filmes':'Adicionar filmes',()=>{
+       s.tab='Studio';s.preview=false;render(s)
+       const input=panel.querySelector('input[type="search"]')
+       input.closest('details').open=true
+       input.closest('label').scrollIntoView({block:'start'})
+     })
+     return favorites()
+   }
+   if(tab==='Espaço'&&d.movies?.length){
+     const jump=btn($('identityLS'),'Filmes favoritos · '+d.movies.length,()=>{s.tab='Favoritos';render(s);panel.scrollIntoView({block:'start'})},'team-tool')
+     jump.id='filmJumpLS'
+     $('otherSong').before(jump)
+   }
    const layout=d.layout?lines(d.layout):widgets
    for(const k of new Set(layout)){
      const before=panel.children.length
@@ -387,8 +403,8 @@ window.spaceLS=(()=>{
  function movieCard(parent,m,action,label){
    const el=action?btn(parent,'',action,'movieLS'):node(parent,'div','','movieLS')
    const im=node(el,'img')
-   im.loading='lazy';im.decoding='async';im.alt='';im.referrerPolicy='no-referrer'
-   const sizes=label==='Adicionar'?['medium','small']:['large','medium','small']
+   im.loading=parent.childElementCount<=2?'eager':'lazy';im.decoding='async';im.alt='';im.referrerPolicy='no-referrer'
+   const sizes=label==='Adicionar'||innerWidth<=540?['medium','small','large']:['large','medium','small']
    const load=()=>{if(sizes.length)im.src='https://images.metahub.space/poster/'+sizes.shift()+'/'+m.id+'/img'
      else im.replaceWith(node(document.createDocumentFragment(),'small','Sem capa'))}
    im.onerror=load;load()

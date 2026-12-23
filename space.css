@@ -104,3 +104,10 @@ body #player-view-modal #spacePane#spacePane .passportLS button{color:white!impo
 #spacePane .movieLS img{width:100%;aspect-ratio:2/3;object-fit:cover;max-height:none;border-radius:10px;background:var(--panel,#ffffff12)}
 #spacePane .movieLS strong{font-size:13px}
 @media(max-width:540px){#spacePane .moviesLS{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#filmJumpLS{display:none}
+@media(max-width:800px){
+ #identityLS #filmJumpLS{display:block;width:100%;min-height:44px}
+ #spacePane .movieLS img{display:block;height:auto;flex:none}
+ #spacePane .movieLS strong{overflow-wrap:anywhere}
+ #spacePane,#spacePane label{scroll-margin-top:12px}
+}
