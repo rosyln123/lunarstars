@@ -4332,43 +4332,70 @@ const ponto = (() => {
             if (!res.ok || out.error) throw Error(out.error||'Servidor de alertas indisponível.');
             return out;
         }
+        let pushActivation=null
         async function getPushSubscription(create) {
-            const reg = await registerServiceWorker();
-            if (!reg?.pushManager) throw Error('Confira o sw.js na raiz do site e use HTTPS.');
-            await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>
-                setTimeout(()=>reject(Error('O serviço de notificações não iniciou.')),10000))]);
-            let sub = await reg.pushManager.getSubscription();
-            if (create) {
-                const key = urlB64ToUint8Array((await pushAPI()).key);
-                if (sub && String(new Uint8Array(sub.options.applicationServerKey))!==String(key)) {
-                    await sub.unsubscribe();
-                    sub = null;
+            const owner=contaAtual
+            if(create&&navigator.onLine===false)throw Error('Sem conexão. Reconecte e toque em Ativar alertas.')
+            const installed=await registerServiceWorker()
+            if(!installed?.pushManager)throw Error('Não foi possível iniciar os alertas. Abra o site em uma janela normal de um navegador atualizado.')
+            const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>
+                setTimeout(()=>reject(Error('O serviço de notificações não iniciou. Reabra o aplicativo.')),10000))])
+            const manager=reg.pushManager
+            if(!create)return manager.getSubscription()
+            const key=urlB64ToUint8Array((await pushAPI()).key)
+            if(key.length!==65||key[0]!==4)throw Error('Chave de notificações indisponível. Avise a liderança.')
+            const checkOwner=()=>{if(owner!==contaAtual)throw Error('Entre novamente.')}
+            for(let attempt=0;attempt<3;attempt++){
+                checkOwner()
+                try{
+                    const sub=await manager.getSubscription()
+                    checkOwner()
+                    if(sub){
+                        const previous=sub.options?.applicationServerKey
+                        if(!previous||String(new Uint8Array(previous))===String(key))return sub
+                        await sub.unsubscribe()
+                        checkOwner()
+                    }
+                    return await manager.subscribe({userVisibleOnly:true,applicationServerKey:key})
+                }catch(e){
+                    checkOwner()
+                    if(e.name==='NotAllowedError'||Notification.permission!=='granted')throw Error('Permita notificações para a Lunar no navegador e no sistema do aparelho.')
+                    if(!['AbortError','NetworkError','InvalidStateError'].includes(e.name)&&!/push service error/i.test(e.message))throw e
+                    if(attempt===2||navigator.onLine===false)throw Error('O navegador não conseguiu registrar os alertas. Tente outra rede e reabra o app. Se persistir, confira as permissões ou use outro navegador atualizado.')
+                    pushStatus('Reconectando ao serviço de notificações… '+(attempt+2)+'/3')
+                    await new Promise(resolve=>setTimeout(resolve,attempt?2400:800))
                 }
-                if (!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
             }
-            return sub;
         }
         async function enablePush() {
-            unlockAudioContext();
-            if (!activeUserId) return showToast('Entre no perfil primeiro.');
-            try {
-                if (isIOSDevice() && !isStandaloneApp()) throw Error('No Safari, toque em Compartilhar → Adicionar à Tela de Início e abra pelo ícone.');
-                if (!window.Notification || !window.PushManager) throw Error('Este navegador não suporta push. Use HTTPS e um navegador atualizado.');
-                if (await Notification.requestPermission()!=='granted') throw Error('Libere as notificações nas configurações do site.');
-                await syncPushSubscription(true);
-            } catch(e) { pushReady=false; updateNotifStatusUI(); pushStatus(e.message);showToast(e.message); }
+            unlockAudioContext()
+            if(!activeUserId)return showToast('Entre no perfil primeiro.')
+            const owner=contaAtual
+            if(pushActivation===owner)return
+            pushActivation=owner
+            try{
+                if(isIOSDevice()&&!isStandaloneApp())throw Error('No Safari, toque em Compartilhar → Adicionar à Tela de Início e abra pelo ícone.')
+                if(!window.Notification||!window.PushManager)throw Error('Este navegador não suporta push. Use HTTPS e um navegador atualizado.')
+                if(await Notification.requestPermission()!=='granted')throw Error('Libere as notificações nas configurações do site.')
+                if(owner!==contaAtual)return
+                pushStatus('Registrando este aparelho…')
+                await syncPushSubscription(true)
+            }catch(e){
+                if(owner!==contaAtual)return
+                pushReady=false;updateNotifStatusUI();pushStatus(e.message);showToast(e.message)
+            }finally{if(pushActivation===owner)pushActivation=null}
         }
         async function syncPushSubscription(create=false) {
-            const player=activeUserId;
+            const player=activeUserId,owner=contaAtual;
             if (!player || window.Notification?.permission!=='granted') return;
             try {
                 const sub=await getPushSubscription(create);
-                if (!sub || player!==activeUserId) return;
+                if (!sub || player!==activeUserId || owner!==contaAtual) return;
                 const result=await pushAPI('ativar',sub,player);
-                if (player!==activeUserId) return;
+                if (player!==activeUserId || owner!==contaAtual) return;
                 pushReady=result.ok===true;
                 if(create) await sendTestPush();
-            } catch(e) { pushReady=false; if(create) throw e; }
+            } catch(e) { if(owner===contaAtual)pushReady=false; if(create) throw e; }
             finally { updateNotifStatusUI(); }
         }
         async function disablePush(auth=contaAtual?.access_token) {
@@ -4609,8 +4636,18 @@ const studio=(()=>{
     $('dailyLine').textContent=quotes[Math.floor(Date.parse(date)/86400000)%quotes.length]
   }
   setInterval(()=>{if(activeUserId)greet(getCurrentUser())},60000)
-  function reset(){apply(0);last='';draft=undefined;serial++;loading=false;modal.close();$('otherCover').replaceChildren()}
-  async function banner(p){
+  function reset(){recentCover=null;apply(0);last='';draft=undefined;serial++;loading=false;modal.close();$('otherCover').replaceChildren()}
+  // Reuse only this session's latest version, including concurrent editor opens.
+  let recentCover
+  function banner(p){
+    if(!p.gifVersion)return Promise.resolve(p.banner||'')
+    const owner=contaAtual,key=JSON.stringify([p.id,p.gifVersion])
+    if(recentCover?.owner===owner&&recentCover?.key===key)return recentCover.promise
+    const entry=recentCover={owner,key}
+    entry.promise=loadCover(p).catch(e=>{if(recentCover===entry)recentCover=null;throw e})
+    return entry.promise
+  }
+  async function loadCover(p){
     if(!p.gifVersion)return p.banner||''
     const owner=contaAtual,parts=[]
     let version

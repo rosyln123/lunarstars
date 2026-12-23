@@ -46,7 +46,7 @@ body #player-view-modal>div:has(#spacePane:not(:empty)){
 #identityLS .stickLS{position:absolute;object-fit:contain;height:auto;transform:translate(-50%,-50%);pointer-events:none}
 #identityLS .dragLS{pointer-events:auto;cursor:grab;touch-action:none}
 @keyframes unfoldLS{from{opacity:.3;transform:translateY(8px)}}
-@keyframes driftLS{from{top:-10%}to{top:100%;transform:translateX(22px) rotate(160deg)}}
+@keyframes driftLS{from{transform:translateY(-8vh)}to{transform:translate(22px,95vh) rotate(160deg)}}
 @keyframes orbitLS{to{transform:rotate(360deg)}}
 @keyframes shineLS{to{background-position:200% center}}
 @media(min-width:801px){#identityLS{position:sticky;top:0;max-height:82dvh;overflow:auto;scrollbar-width:thin;padding:2px 8px 8px 2px}}
@@ -75,3 +75,8 @@ body #player-view-modal #spacePane#spacePane .passportLS button{color:white!impo
 #spacePane input[type=file]{font-size:12px}
 #spacePane>div:first-child{overflow:visible}
 #spacePane select{min-width:0}
+
+#player-view-modal img.spaceBackdrop{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;margin:0;border-radius:inherit;z-index:-2}
+@media(prefers-reduced-motion:no-preference){.spaceFX i{top:0!important}}
+/* Only the editing controls skip the expensive animated backdrop. */
+#player-view-modal .editingSpace #spacePane details{backdrop-filter:none}

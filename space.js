@@ -33,16 +33,16 @@ window.spaceLS=(()=>{
  const widgets=['Sobre','Humor','Frase','Personagem','Música','Duo','Favoritos','Memórias','Assinatura']
  const num=(x,f,m=100)=>x==null?f:Math.max(0,Math.min(m,Number(x)||0))
  function close(){
-   active?.observer.disconnect();active=null
-   panel.replaceChildren()
-   card.querySelectorAll('.spaceFX,.stickLS').forEach(e=>e.remove())
+   active?.observer.disconnect();active?.resize?.disconnect();cancelAnimationFrame(active?.frame);active=null
+   panel.replaceChildren();card.classList.remove('editingSpace')
+   card.querySelectorAll('.spaceFX,.stickLS,.spaceBackdrop').forEach(e=>e.remove())
    for(const k of ['background','cursor','--pane','--frost'])card.style.removeProperty(k)
    name.removeAttribute('style');cover.onpointermove=null;cover.style.removeProperty('--move')
    $('otherSong').hidden=false
  }
  async function open(p,editing){
    close()
-   const s=active={p,own:String(p.id)===String(activeUserId),id:String(p.id),tab:editing?'Studio':'Espaço',observer:new MutationObserver(()=>paint(s))}
+   const s=active={p,own:String(p.id)===String(activeUserId),id:String(p.id),tab:editing?'Studio':'Espaço',observer:new MutationObserver(()=>queuePaint(s,'cover'))}
    s.call=(op,data={})=>{if(active!==s)throw Error('Reabra o perfil.');return contaAPI('space',{op,id:s.id,...data},contaAtual.access_token)}
    card.scrollTop=$('identityLS').scrollTop=0
    node(panel,'small','☾  Abrindo espaço…')
@@ -51,32 +51,63 @@ window.spaceLS=(()=>{
      if(active!==s)return
      if(result.inactive){panel.replaceChildren();return}
      Object.assign(s,result)
-     s.random=Math.random();s.d=structuredClone(s.data)
+     s.random=Math.random();s.d={...s.data,closet:s.data.closet?.slice()}
      s.observer.observe(cover,{childList:true})
+     if(window.ResizeObserver){
+       s.resize=new ResizeObserver(entries=>{
+         if(entries.some(e=>e.target===cover))queuePaint(s,'stickers')
+         if(s.backdrop)fitBackdrop(s)
+       })
+       s.resize.observe(panel)
+       s.resize.observe($('identityLS'))
+       s.resize.observe(cover)
+     }
      render(s)
    }catch(e){if(s===active){panel.textContent='Espaço indisponível. ';btn(panel,'Tentar de novo',()=>open(p,editing));console.warn(e.message)}}
+ }
+ // Batch slider events. Text fields have no live counterpart in the identity column.
+ function queuePaint(s,key){
+   if(active!==s)return
+   if(!styles.includes(key)&&!['cover','usingBanner','back','stickers'].includes(key)&&! /^(seal|size|rotate|x|y)[23]?$/.test(key))return
+   if(!s.frame)s.frame=requestAnimationFrame(()=>{s.frame=0;paint(s)})
+ }
+ function fitBackdrop(s){
+   const bottom=panel.offsetTop+panel.offsetHeight+16
+   s.backdrop.style.height=Math.max(card.clientHeight,bottom)+'px'
  }
  function paint(s){
    if(active!==s)return
    const d=s.d,edit=s.tab==='Studio'
-   card.querySelectorAll('.spaceFX,.stickLS').forEach(e=>e.remove())
+   if(s.frame){cancelAnimationFrame(s.frame);s.frame=0}
    const color=d.a||s.p.tintMain||'#573589',end=d.b||s.p.tintAccent||'#201832'
-   let bg=d.usingBanner==='Sim'?cover.querySelector('img')?.src:d.back
+   // Keep large encoded images out of inline styles and the CSS parser.
+   const bg=d.usingBanner==='Sim'?cover.querySelector('img'):d.back
+   if(bg!==s.bg){
+     s.bg=bg
+     s.backdrop?.remove();s.backdrop=null
+     const src=typeof bg==='string'?bg:bg?.getAttribute('src')
+     if(src&&/^data:image\/(gif|jpeg|webp|png);base64,/i.test(src)){
+       s.backdrop=image(card,src)
+       s.backdrop.className='spaceBackdrop'
+       fitBackdrop(s)
+     }
+   }
    const bright=card.classList.contains('brightLS'),ink=bright?'white':'black'
    const tint=num(d.intensity,65),base='color-mix(in srgb,'+ink+' '+(85-tint*.36)+'%,transparent)'
    const colors=[color,end,...(d.multi==='4'?[d.c||'#9653b1',d.d||'#413272']:[])]
    if(d.custom==='Sim'||bg){
      const g='linear-gradient('+num(d.angle,150,360)+'deg,'+colors.join(',')+')'
-     const layers=['linear-gradient('+base+','+base+')']
-     if(bg&&/^data:image\/[a-z]+;base64,[\w+/=]+$/i.test(bg)){
-       const mask='color-mix(in srgb,'+ink+' '+(100-num(d.light,75))+'%,transparent)'
-       layers.push('linear-gradient('+mask+','+mask+')','url("'+bg+'") center/cover')
-     }
-     card.style.setProperty('background',layers.concat(g).join(','),'important')
+     if(s.backdrop){
+       s.backdrop.style.opacity=(.15+tint*.0036)*num(d.light,75)/100
+       card.style.setProperty('background','linear-gradient('+base+','+base+'),'+g,'important')
+     }else card.style.setProperty('background','linear-gradient('+base+','+base+'),'+g,'important')
    }else card.style.removeProperty('background')
    card.style.cursor=({'Mira':'crosshair','Estrela':'url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Ctext y=%2220%22 fill=%22%23bc91ff%22 font-size=%2224%22%3E%E2%9C%A6%3C/text%3E%3C/svg%3E") 12 12, auto'})[d.cursor]||'auto'
    card.style.setProperty('--pane','color-mix(in srgb,'+ink+' '+num(d.glass,18)+'%,transparent)')
    card.style.setProperty('--frost',num(d.blur,8,24)+'px')
+   const nameKey=[d.font,d.glow,d.ink,color,d.nameStyle,bright].join('|')
+   if(nameKey!==s.nameKey){
+   s.nameKey=nameKey
    name.removeAttribute('style')
    if(Object.hasOwn(fonts,d.font))name.style.fontFamily=fonts[d.font]
    if(d.glow==='Sim')name.style.textShadow='0 0 14px '+(d.ink||color)
@@ -86,17 +117,29 @@ window.spaceLS=(()=>{
      name.style.backgroundClip='text';name.style.webkitTextFillColor='transparent'
      if(d.nameStyle==='Animado')name.style.animation='shineLS 5s linear infinite'
    }
+   }
+   if(s.fx!==d.fx){
+     s.fx=d.fx
+     card.querySelector('.spaceFX')?.remove()
    if(d.fx&&d.fx!=='Nenhum'){
      const layer=node(card,'div','','spaceFX');layer.ariaHidden='true'
      for(let i=0;i<14;i++){const el=node(layer,'i',d.fx);el.style.left=(i*37%96)+'%';el.style.top=(i*17%90)+'%';el.style.animationDelay=(-i*.78)+'s'}
    }
+   }
    cover.onpointermove=d.tilt==='Sim'&&!reduced.matches?e=>cover.style.setProperty('--move',((e.clientY-cover.getBoundingClientRect().top)/cover.offsetHeight-.5)*10+'px'):null
    cover.onpointerleave=()=>cover.style.removeProperty('--move')
-   for(const n of ['','2','3'])if(d['seal'+n]){
-     const im=image($('identityLS'),d['seal'+n],'Adesivo');im.className='stickLS'+(edit?' dragLS':'')
+   s.stickers??=new Map()
+   for(const n of ['','2','3']){
+     const src=d['seal'+n],old=s.stickers.get(n)
+     if(old?.src!==src){old?.im.remove();s.stickers.delete(n)}
+     if(!src)continue
+     let im=s.stickers.get(n)?.im
+     if(!im){im=image($('identityLS'),src,'Adesivo');s.stickers.set(n,{im,src})}
+     im.className='stickLS'+(edit?' dragLS':'')
      const pos=()=>{im.style.left=num(d['x'+n],n==='2'?50:n==='3'?20:83)+'%';im.style.top=(cover.offsetTop+cover.offsetHeight*num(d['y'+n],65)/100)+'px'}
      pos();im.style.width=num(d['size'+n],18,40)+'%';im.style.rotate=num(d['rotate'+n],0,360)+'deg'
-     if(edit){
+     if(!edit)im.onpointerdown=im.onpointermove=null
+     else{
        im.onpointerdown=e=>im.setPointerCapture(e.pointerId)
        im.onpointermove=e=>{if(!im.hasPointerCapture(e.pointerId))return
          const r=cover.getBoundingClientRect()
@@ -138,16 +181,20 @@ window.spaceLS=(()=>{
    list.forEach((id,i)=>btn(tracks,'♫ 0'+(i+1),()=>play(id)))
    play(list[0])
  }
+ function changed(a,b){
+   return [...new Set([...Object.keys(a),...Object.keys(b)])].some(k=>k==='closet'?JSON.stringify(a[k])!==JSON.stringify(b[k]):a[k]!==b[k])
+ }
  function render(s){
    if(active!==s)return
    const {p,d,own,tab}=s
    panel.replaceChildren()
+   card.classList.toggle('editingSpace',tab==='Studio'&&!s.preview)
    const nav=row(panel)
    for(const key of ['Espaço','Mural','Galeria','Favoritos','Passaporte',...(own?['Cartas','Studio']:[])]){
      btn(nav,key,()=>{
-       if(tab==='Studio'&&key!=='Studio'&&JSON.stringify(d)!==JSON.stringify(s.data)){
+       if(tab==='Studio'&&key!=='Studio'&&changed(d,s.data)){
          if(!confirm('Sair do Studio sem salvar as alterações? Use Prévia para ver o rascunho.'))return
-         s.d=structuredClone(s.data)
+         s.d={...s.data,closet:s.data.closet?.slice()}
        }
        s.tab=key;s.preview=false;render(s)
        if(innerWidth>800)card.scrollTop=0
@@ -321,7 +368,7 @@ window.spaceLS=(()=>{
      if(type==='range')el.max=max
      if(['area','text'].includes(type))el.maxLength=k.startsWith('caption')?140:1200
      el.value=d[k]??def
-     el.oninput=()=>{d[k]=el.value;paint(s)}
+     el.oninput=()=>{d[k]=el.value;queuePaint(s,k)}
      return el
    }
    function file(b,k,title){
@@ -330,14 +377,14 @@ window.spaceLS=(()=>{
      const show=()=>{
        preview.replaceChildren()
        if(d[k]){
-         image(preview,d[k]).style.maxHeight='100px'
-         btn(preview,'Remover imagem',()=>{delete d[k];f.value='';show();paint(s)})
+         const im=image(preview,d[k]);im.loading='lazy';im.decoding='async';im.style.maxHeight='100px'
+         btn(preview,'Remover imagem',()=>{delete d[k];f.value='';show();queuePaint(s,k)})
        }
      };show()
      f.onchange=async()=>{
        if(!f.files.length)return
        f.disabled=true
-       try{d[k]=await media(f.files[0]);show();paint(s)}
+       try{d[k]=await media(f.files[0]);show();queuePaint(s,k)}
        catch(err){showToast(err.message)}
        finally{f.disabled=false}
      }
@@ -424,10 +471,10 @@ window.spaceLS=(()=>{
      if(lines(d.songs).some(t=>!spotifyId(t))||lines(d.songs).length+(p.trackLS?1:0)>5)return out.textContent='Confira os links e o limite de 5 faixas.'
      try{
        out.textContent='Salvando…'
-       const data=structuredClone(d)
+       const data={...d,closet:d.closet?.slice()}
        const {rev}=await s.call('save',{data,rev:s.rev})
        s.rev=rev;s.data=data;out.textContent='Salvo ✓'
-       if(active===s&&JSON.stringify(data)===JSON.stringify(d)){s.tab='Espaço';render(s);card.scrollTop=0;showToast('Espaço salvo ♡')}
+       if(active===s&&!changed(data,d)){s.tab='Espaço';render(s);card.scrollTop=0;showToast('Espaço salvo ♡')}
      }catch(e){out.textContent=e.message}
    })
    btn(footer,'Prévia',()=>{s.preview=true;render(s);card.scrollTop=0})
