@@ -125,3 +125,64 @@ footer a{color:inherit;font-size:13px;text-decoration:none;border-bottom:1px sol
  .pair{gap:8px}.actions{bottom:6px;gap:5px}
  header,footer{padding:0 3px}
 }
+
+/* Entrada e sala ocupam a janela, com rolagem natural em telas baixas. */
+main{width:100%;max-width:none;padding:clamp(12px,2vw,42px);min-height:100vh;min-height:100dvh}
+main:has(#joinForm:not([hidden])){
+ display:grid;grid-template-columns:56% 44%;grid-template-rows:1fr auto auto 1fr;
+ padding:0;background:linear-gradient(145deg,#fff,#e9ebf0)
+}
+#joinForm:not([hidden]){display:contents}
+main:has(#joinForm:not([hidden])) header{
+ grid-area:1/1;align-self:start;z-index:1;margin:0;padding:clamp(28px,4vw,96px);
+ color:white;text-shadow:0 2px 12px #0006
+}
+main:has(#joinForm:not([hidden])) header small{color:#fff}
+main:has(#joinForm:not([hidden])) header span{background:#14151a59;border-color:#ffffff70;color:white}
+.hero{
+ grid-area:1/1/-1/2;filter:none;border-radius:0;padding:clamp(28px,4vw,96px);
+ isolation:isolate;position:relative;background:#32333d;justify-content:flex-end;
+ min-height:540px
+}
+.hero:before,.hero:after{content:"";position:absolute;inset:0;z-index:-1}
+.hero:before{background:url(/map-Sunset.webp) center/cover;filter:grayscale(1)}
+.hero:after{background:linear-gradient(180deg,#13151bbd,transparent 38%,#0b0f1894 72%,#090b10e8)}
+.hero small{margin:0;letter-spacing:.15em}
+.hero h1{font-size:clamp(88px,min(9.5vw,16vh),220px);margin:22px 0 32px;line-height:.92}
+.login,main:has(#joinForm:not([hidden])) :is(footer,#signal){
+ grid-column:2;width:min(78%,510px);justify-self:center;padding:0
+}
+.login{grid-row:2}
+.login h2{font-size:clamp(36px,3.5vw,60px)}
+.login p{font-size:clamp(15px,1.15vw,19px);line-height:1.55}
+.login label{font-size:15px;margin:36px 0 16px}
+.login input{padding:20px 24px;font-size:18px}
+.login .go{padding:18px;font-size:17px}
+.login p:last-child{font-size:14px}
+main:has(#joinForm:not([hidden])) #signal{grid-row:3}
+main:has(#joinForm:not([hidden])) #signal:not(:empty){padding:12px}
+main:has(#joinForm:not([hidden])) footer{grid-row:4;align-self:end;margin:24px 0 32px}
+@media(min-width:1050px){
+ .maps{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .maps:has(>:last-child:nth-child(-n+6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .maps:has(>:last-child:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .maps .tile{min-height:clamp(155px,min(15vw,22vh),350px)}
+ .series .tile{min-height:clamp(245px,20vw,460px)}
+ .series .tile:only-child{min-height:clamp(320px,42vh,680px)}
+}
+@media(max-width:850px){
+ main:has(#joinForm:not([hidden])){grid-template-columns:100%;grid-template-rows:auto 1fr auto auto}
+ main:has(#joinForm:not([hidden])) header{padding:18px 6%}
+ .hero{grid-area:1/1;min-height:clamp(216px,35svh,455px);padding:85px 6% 24px}
+ .hero h1{font-size:clamp(40px,9vw,78px);margin:7px 0 10px}
+ .hero h1 br{display:none}
+ .hero small,.hero div{font-size:11px}
+ .login,main:has(#joinForm:not([hidden])) :is(footer,#signal){grid-column:1;width:min(88%,510px)}
+ .login{align-self:center;padding:26px 0 12px}
+ .login h2{font-size:32px;margin:8px 0}
+ .login p{font-size:15px}
+ .login label{margin:20px 0 12px;font-size:14px}
+ .login input,.login .go{padding:15px 18px;font-size:16px}
+ .login p:last-child{font-size:13px}
+ main:has(#joinForm:not([hidden])) footer{margin:12px 0 max(16px,env(safe-area-inset-bottom))}
+}
