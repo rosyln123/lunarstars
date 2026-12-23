@@ -5149,7 +5149,7 @@ const lunarPlus=(()=>{
     if(!ev)return
     open(cancel?'Cancelar compromisso':'Editar compromisso',`<form id="eventUpdate" class="space-y-3"><p>${h(eventLabel(ev))} · ${h(ev.date)} · ${h(ev.time)}</p>
       ${cancel?'':`<label>Data<input required type="date" name="day" value="${h(ev.date)}"></label><label>Hora de Brasília<input required type="time" name="hour" value="${h(ev.time)}"></label><label>Prazo para confirmar · opcional<input type="datetime-local" name="until" value="${h(ev.deadline||'')}"></label><p>Ao mudar o horário, a equipe precisará confirmar novamente.</p>`}
-      <label><input type="checkbox" name="mail"> Avisar por e-mail todos os perfis ativos e aprovados, inclusive Tryouts</label>
+      <label><input type="checkbox" name="mail" ${cancel&&/scrim|treino/i.test(ev.type)?"checked":""}> Avisar por e-mail todos os perfis ativos e aprovados, inclusive Tryouts</label>
       <button class="btn-lunar">${cancel?'Confirmar cancelamento':'Salvar alterações'}</button></form>`)
     $('eventUpdate').onsubmit=async event=>{
       event.preventDefault()
@@ -5168,7 +5168,7 @@ const lunarPlus=(()=>{
       form.querySelector('button').disabled=true
       const notify=f.mail.checked
       dialog.close()
-      const ok=await persistState({notify:notify?id:null})
+      const ok=await persistState({notify:notify?ev.id:null})
       renderHome();renderAgenda()
       if(ok&&!notify)showToast('Agenda atualizada.')
     }
