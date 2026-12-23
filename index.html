@@ -1283,13 +1283,13 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
                         <div class="flex-1 min-w-0">
                             <span class="text-[10px] uppercase tracking-widest text-moon-petal/70 font-semibold">Minha Ficha Individual</span>
                             <h2 id="my-profile-display-name" class="font-display font-bold text-lg text-white truncate">Jogadora</h2>
-                            <p class="text-[11px] text-moon-petal/70">Somente você pode editar suas informações</p>
+                            <p class="text-[11px] text-moon-petal/70">Foto · JPG, PNG ou WebP · 25 MB recomendados</p>
                         </div>
                     </div>
 
 <div class="songBox" id="mySong"></div>
 <details class="ls-extra"><summary>Banner e perfil competitivo</summary>
-<div class="space-y-3 my-3"><label>Banner · 3:1 · GIF até 1,8 MB ou imagem<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
+<div class="space-y-3 my-3"><label>Banner · 3:1 · Imagem até 25 MB ou GIF até 10 MB<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
 <button class="team-tool" onclick="studio.remove()">Remover banner</button>
 <fieldset id="swatchLS"><legend>Cores do perfil</legend>
 <label>Principal<input type="color" id="primaryLS"></label>
@@ -1944,7 +1944,18 @@ function leadershipRole(user,roles=[]){
                 if(owner!==contaAtual||generation!==writeGeneration)return false;
                 isPushing=true;
                 try{
-                    const result=await contaAPI('save',{data,version:knownCloudVersion,notify:options.notify,gif:options.gif},owner.access_token);
+                    let gif=options.gif,upload
+                    if(gif?.length>2400000){
+                        upload=crypto.randomUUID()
+                        const total=Math.ceil(gif.length/2800000)
+                        for(let part=0;part<total;part++){
+                            if(owner!==contaAtual)return false
+                            showToast('Enviando GIF · '+(part+1)+' de '+total)
+                            await contaAPI('bannerPart',{upload,part,chunk:gif.slice(part*2800000,(part+1)*2800000)},owner.access_token)
+                        }
+                        gif=undefined
+                    }
+                    const result=await contaAPI('save',{data,version:knownCloudVersion,notify:options.notify,gif,upload},owner.access_token);
                     if(owner!==contaAtual||generation!==writeGeneration)return false;
                     knownCloudVersion=result.version;
                     if(result.gifVersion!==undefined&&getCurrentUser())getCurrentUser().gifVersion=result.gifVersion
@@ -4197,27 +4208,21 @@ const ponto = (() => {
             updatePendingApprovalIndicators();
         }
 
-        function handleMyAvatarUpload(event) {
-            const file = event.target.files?.[0];
-            const user = getCurrentUser();
-            if (!file || !user) return;
-            if(!/^image\/(png|webp|jpeg)$/.test(file.type))return showToast('Use JPG, PNG ou WebP.');
-            const reader = new FileReader();
-            reader.onload = async () => {
-                const image=await createImageBitmap(file);
-                const canvas=document.createElement('canvas');
-                canvas.width=canvas.height=112;
-                const side=Math.min(image.width,image.height);
-                canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,112,112);
-                image.close();
-                user.avatar=canvas.toDataURL('image/webp',0.74);rememberPhoto();
-                if(!await persistState())return;
-                const preview=campo('my-profile-avatar-preview')
-                preview.innerHTML=renderAvatarHTML(user,'w-full h-full')
+        async function handleMyAvatarUpload(event) {
+            const input=event.target,file=input.files?.[0],user=getCurrentUser(),owner=contaAtual
+            if(!file||!user)return
+            input.disabled=true
+            try{
+                const src=await lunarPlus.shrink(file,256,256,22000)
+                if(owner!==contaAtual||getCurrentUser()!==user)return
+                user.avatar=src
+                if(!await persistState())return
+                rememberPhoto()
+                campo('my-profile-avatar-preview').innerHTML=renderAvatarHTML(user,'w-full h-full')
                 refreshAllViews(true)
-                showToast('Foto de perfil atualizada!');
-            };
-            reader.readAsDataURL(file);
+                showToast('Foto de perfil atualizada!')
+            }catch(e){showToast(e.message||'Confira a foto e tente novamente.')}
+            finally{input.disabled=false;input.value=''}
         }
 
         async function saveMyProfilePage() {
@@ -4602,8 +4607,17 @@ const studio=(()=>{
   function reset(){apply(0);last='';draft=undefined;serial++;loading=false;modal.close();$('otherCover').replaceChildren()}
   async function banner(p){
     if(!p.gifVersion)return p.banner||''
-    const r=await contaAPI('banner',{perfil:String(p.id)},contaAtual.access_token)
-    return r.src||''
+    const owner=contaAtual,parts=[]
+    let version
+    for(let part=0;part<5;part++){
+      if(owner!==contaAtual)return ''
+      const r=await contaAPI('banner',{perfil:String(p.id),part},owner.access_token)
+      if(part&&version!==r.version)throw Error('Banner atualizado. Abra novamente.')
+      version=r.version
+      parts.push(r.src||'')
+      if(!r.more)return parts.join('')
+    }
+    throw Error('Banner incompleto.')
   }
   async function mount(el,p){
     const key=crypto.randomUUID()
@@ -4628,12 +4642,12 @@ const studio=(()=>{
       try{
         let src
         if(file.type==='image/gif'){
-          if(file.size>1800000)throw Error('O GIF deve ter até 1,8 MB.')
+          if(file.size>10*1024*1024)throw Error('O GIF deve ter até 10 MB.')
           src=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file)})
-        }else src=await shrink(file,600,200,29500)
+        }else src=await shrink(file,960,320,29500)
         const img=new Image();img.src=src;img.alt='Prévia do banner';await img.decode()
         if(key!==serial)return
-        if(file.type==='image/gif'&&(img.width>1600||img.height>1200))throw Error('Use GIF de até 1600 × 1200.')
+        if(file.type==='image/gif'&&(img.width>1920||img.height>1200))throw Error('Use GIF de até 1920 × 1200.')
         draft=src;$('myCover').dataset.key='';$('myCover').replaceChildren(img)
       }catch(err){showToast(err.message||'Confira a imagem.')}
       finally{if(key===serial)loading=false}
@@ -4940,17 +4954,24 @@ const lunarPlus=(()=>{
     $('otherStats').innerHTML=Object.entries(fields).filter(([k])=>p[k]).map(([k,label])=>`<p>${label} · <b>${h(p[k])}</b></p>`).join('')
   }
   async function shrink(file,w,ht,max,fit=false){
-    if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>10000000)throw Error('Use uma imagem JPG, PNG ou WebP de até 10 MB.')
-    const im=await createImageBitmap(file),c=document.createElement('canvas')
-    c.width=w;c.height=ht
-    const scale=(fit?Math.min:Math.max)(w/im.width,ht/im.height)
-    c.getContext('2d').drawImage(im,(w-im.width*scale)/2,(ht-im.height*scale)/2,im.width*scale,im.height*scale)
-    im.close()
-    for(const q of [.8,.62,.45,.28,.15]){
-      const output=c.toDataURL('image/webp',q)
-      if(output.length<max)return output
-    }
-    throw Error('Imagem muito detalhada. Escolha uma menor.')
+    if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('Use JPG, PNG ou WebP.')
+    if(fit&&file.size>10000000)throw Error('Use uma imagem de até 10 MB.')
+    if(!fit&&w!==ht&&file.size>25*1024*1024)throw Error('Use um banner de até 25 MB.')
+    const im=await createImageBitmap(file).catch(()=>{throw Error('Não foi possível abrir a imagem. Tente uma resolução menor.')})
+    const c=document.createElement('canvas'),ctx=c.getContext('2d')
+    try{
+      for(const factor of (fit?[1]:[1,.8,.6,.45,.3,.2])){
+        c.width=Math.round(w*factor);c.height=Math.round(ht*factor)
+        const scale=(fit?Math.min:Math.max)(c.width/im.width,c.height/im.height)
+        ctx.drawImage(im,(c.width-im.width*scale)/2,(c.height-im.height*scale)/2,im.width*scale,im.height*scale)
+        for(const q of (fit?[.8,.62,.45,.28,.15]:[.88,.74,.6,.46])){
+          let output=c.toDataURL('image/webp',q)
+          if(!fit&&!output.startsWith('data:image/webp'))output=c.toDataURL('image/jpeg',q)
+          if(output.startsWith('data:image/')&&output.length<max)return output
+        }
+      }
+      throw Error('Não foi possível comprimir a imagem. Tente uma resolução menor.')
+    }finally{im.close()}
   }
   studio.bind(shrink)
   function collect(p){
@@ -5177,7 +5198,7 @@ const lunarPlus=(()=>{
       for(const btn of dialog.querySelectorAll('[data-folder]'))btn.onclick=()=>{dialog.close();openMapFolder(folders[btn.dataset.folder].id)}
     }catch(err){showToast(err.message)}
   }
-  return {profile,view,collect,retain,forget,resume,prepare,edit,calendar,eventTools,expired,history,board,notes,favorites}
+  return {shrink,profile,view,collect,retain,forget,resume,prepare,edit,calendar,eventTools,expired,history,board,notes,favorites}
 })()
 
         window.addEventListener('DOMContentLoaded', initApp);

@@ -121,6 +121,7 @@ async function releaseProfile(db,id,actor){
   await db.query('delete from ponto.pedidos where perfil=$1',[id])
   await banners.table(db)
   await db.query('delete from lunar.banners where perfil=$1',[id])
+  await db.query('delete from lunar.banner_parts where perfil=$1',[id])
   await db.query('delete from lunar.devices where player=$1',[id])
   await db.query('delete from lunar.legacy_access where perfil=$1',[id])
   await db.query('update ponto.membros set ativo=false,admin=false where perfil=$1',[id])
@@ -196,7 +197,11 @@ module.exports=handler(async req=>{
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
     if(b.action==='checkedIn')return {present:!!(await db.query('select 1 from ponto.lista where treino=$1 and pessoa=$2 and entrada is not null',[String(b.evento),m.uid])).rowCount}
-    if(b.action==='banner')return banners.get(db,m,b.perfil)
+    if(b.action==='bannerPart'){
+      await limit('banner:'+m.uid,60,db)
+      return banners.stage(db,m,b)
+    }
+    if(b.action==='banner')return banners.get(db,m,b.perfil,b.part)
     if(['password','history','annotation','favorites'].includes(b.action))return plus.action(db,m,b,req)
     if(b.action==='entregas' && m.admin)return (await db.query('select perfil,decisao,enviado from ponto.entregas')).rows
     if(b.action==='auditoria'){
@@ -217,7 +222,7 @@ module.exports=handler(async req=>{
       if(prior?.gifVersion)p.gifVersion=prior.gifVersion
       else delete p.gifVersion
     }
-    const gifVersion=await banners.save(db,m,data,b.gif)
+    const gifVersion=await banners.save(db,m,data,b.upload!==undefined?await banners.assemble(db,m,b.upload):b.gif)
     const notices=await plus.before(db,old.data,data,m,b)
     if(m.admin){
       const removed=old.data.roster.filter(p=>!data.roster.some(n=>String(n.id)===String(p.id)))

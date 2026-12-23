@@ -34,7 +34,7 @@ No celular, a barra inferior reúne Início, Agenda, Ponto, Time e Mais. Em Mais
 
 1. Entre e abra Início → Estúdio Lunar. Escolha Lunar Card, apresentação, escalação ou resultado. Selecione a jogadora ou o treino e confira os nomes. Para uma escalação, escolha cinco jogadoras diferentes.
 2. Ajuste o texto, as cores da arte e, em resultados, o placar. Revise a prévia e baixe o PNG de 1080 × 1350. O download não publica a imagem.
-3. Em Perfil → Banner e perfil competitivo, escolha uma imagem ou GIF, confira a prévia e salve o perfil. O GIF pode ter até 1,8 MB, 1600 × 1200, 180 quadros e 80 milhões de pixels somando todos os quadros. Para animações longas, reduza a resolução. O PNG usa um quadro estático.
+3. Em Perfil → Banner e perfil competitivo, escolha uma imagem de até 25 MB ou GIF, confira a prévia e salve o perfil. O GIF pode ter até 10 MB, 1920 × 1200, 240 quadros e 120 milhões de pixels somando todos os quadros. Para animações longas, reduza a resolução. O PNG usa um quadro estático.
 4. Escolha o tema no Início. A preferência fica neste navegador por perfil. Escolha Escuro para recuperar as cores originais. A saudação acompanha o horário de Brasília e a frase muda diariamente.
 
 Na instalação existente, publique também lib/banner.js junto com api/lunar.js. O servidor cria lunar.banners no primeiro uso com a conexão existente.
@@ -51,7 +51,7 @@ Tem novidade na Lunar! Já dá pra deixar o perfil com a sua cara e criar uma ar
 
 📸 *Foto e banner*
 Toque na sua foto ou inicial no topo da tela. Em *Minha Ficha Individual*, toque na foto pra trocar. Ela salva automaticamente.
-Abra *Banner e perfil competitivo*, escolha uma imagem ou GIF e confira a prévia. Use uma capa bem horizontal, de preferência 3:1. Se for GIF, o limite é 1,8 MB. Toque em *Salvar perfil*.
+Abra *Banner e perfil competitivo*, escolha uma imagem de até 25 MB ou GIF e confira a prévia. Use uma capa bem horizontal, de preferência 3:1. Se for GIF, o limite é 10 MB. Toque em *Salvar perfil*.
 
 🎮 *Seu perfil de jogo*
 Nesse mesmo espaço, preencha Riot ID, elo atual, maior elo, funções e agentes favoritos. Coloque seu main primeiro, por exemplo, “Jett, Sage, Omen”. Salve o perfil.
