@@ -36,16 +36,23 @@ async function veto(db,b){
   if(!r.keys[i]&&b.op!=='join')denied()
   let dirty=false
   if(!r.keys[i]){r.keys[i]=secret;dirty=true}
-  if(b.op==='ban'){
+  const format=r.format||'MD1'
+  const isPick=()=>format==='MD3'&&[2,3].includes(r.bans.length)
+  if(b.op==='ban'||b.op==='pick'){
+    if((b.op==='pick')!==isPick())fail(409,'A fase mudou. Confira a ação atual.')
     if(!r.keys.every(Boolean)||r.turn!==i||r.maps.length<=1||r.bans.length!==b.step||!r.maps.includes(b.map))fail(409,'O turno mudou. Atualize a sala.')
     r.maps.splice(r.maps.indexOf(b.map),1)
-    r.bans.push({i,map:b.map})
+    r.bans.push({i,map:b.map,op:b.op})
     r.turn=1-i
-    if(r.maps.length===1)r.attack=randomInt(2)
+    if(r.maps.length===1){
+      r.attack=randomInt(2)
+      r.series=r.bans.filter(x=>x.op==='pick').map(x=>({map:x.map,by:x.i,attack:randomInt(2)}))
+      r.series.push({map:r.maps[0],attack:r.attack})
+    }
     dirty=true
   }
   if(dirty)await db.query('update lunar.veto set body=$1 where id=$2',[r,row.id])
-  return {seat:i,teams:r.teams,ready:r.keys.map(Boolean),turn:r.turn,attack:r.attack,maps:r.maps,bans:r.bans,ends:row.ends}
+  return {format,action:isPick()?'pick':'ban',series:r.series,seat:i,teams:r.teams,ready:r.keys.map(Boolean),turn:r.turn,attack:r.attack,maps:r.maps,bans:r.bans,ends:row.ends}
 }
 async function central(db,m,b){
   if(!m?.perfil)denied()
@@ -73,7 +80,7 @@ async function central(db,m,b){
       return kind==='reserve'&&(mine?!v.answer:!!v.answer&&!v.seen)&&Date.parse(v.date+'T'+v.time+'-03:00')>now-3600000
     }).map(r=>r.id)
     if(b.op==='count')return {count:alerts.length}
-    const rooms=can('room')?await query('select id,ends,body->\'teams\' as teams,body->\'maps\' as maps,body->\'attack\' as attack from lunar.veto where host=$1 and ends>now() order by id desc',m.uid):[]
+    const rooms=can('room')?await query('select id,ends,body->\'teams\' as teams,body->\'series\' as series,body->\'maps\' as maps,body->\'attack\' as attack from lunar.veto where host=$1 and ends>now() order by id desc',m.uid):[]
     return {allowed,manager,rows,alerts,rooms,events:events||[],people:people.map(({id,name})=>({id,name})),rules:manager?rules:[],roles:manager?[...roleList]:[],names}
   }
   await limit('hub:'+m.uid,90,db)
@@ -101,7 +108,9 @@ async function central(db,m,b){
     check(normalize(away)!=='lunarstars'&&Array.isArray(b.maps)&&b.maps.length>=3&&b.maps.length<=names.length&&b.maps.length%2===1&&new Set(b.maps).size===b.maps.length&&b.maps.every(x=>names.includes(x)),'Selecione uma quantidade ímpar de mapas distintos, no mínimo três.')
     await query('delete from lunar.veto where ends<=now()')
     const codes=[0,1].map(()=>randomBytes(8).toString('hex').toUpperCase())
-    const body={teams:['Lunar Stars',away],maps:b.maps,keys:[null,null],bans:[],turn:randomInt(2)}
+    const format=b.format??'MD1'
+    check(format==='MD1'||(format==='MD3'&&b.maps.length>=5),'Para MD3, selecione pelo menos cinco mapas.')
+    const body={format,teams:['Lunar Stars',away],maps:b.maps,keys:[null,null],bans:[],turn:randomInt(2)}
     const [room]=await query("insert into lunar.veto(host,one,two,ends,body) values($1,$2,$3,now()+interval '2 hours',$4) returning id,ends",m.uid,...codes.map(c=>digest(c)),body)
     return {...room,codes}
   }
@@ -149,7 +158,7 @@ async function central(db,m,b){
 module.exports=handler(async req=>{
   const b=req.body||{}
   if(req.method!=='POST')fail(405,'Use o aplicativo.')
-  if(['join','poll','ban'].includes(b.op))return tx({headers:{}},db=>veto(db,b),false)
+  if(['join','poll','ban','pick'].includes(b.op))return tx({headers:{}},db=>veto(db,b),false)
   const result=await tx(req,(db,m)=>central(db,m,b))
   if(result.notice){
     const player=result.notice;delete result.notice
