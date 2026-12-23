@@ -1,3 +1,4 @@
+const banners=require('../lib/banner')
 const plus=require('../lib/plus')
 const {leadershipRole,handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
 const {schedule}=require('../lib/jobs')
@@ -110,6 +111,8 @@ async function releaseProfile(db,id,actor){
     union select p.uid from ponto.pedidos p where p.perfil=$1
       and not exists(select 1 from ponto.membros m where m.uid=p.uid and m.perfil<>$1)`,[id])
   await db.query('delete from ponto.pedidos where perfil=$1',[id])
+  await banners.table(db)
+  await db.query('delete from lunar.banners where perfil=$1',[id])
   await db.query('delete from lunar.devices where player=$1',[id])
   await db.query('delete from lunar.legacy_access where perfil=$1',[id])
   await db.query('update ponto.membros set ativo=false,admin=false where perfil=$1',[id])
@@ -182,6 +185,7 @@ module.exports=handler(async req=>{
       return {ok:true}
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
+    if(b.action==='banner')return banners.get(db,m,b.perfil)
     if(['password','history','annotation','favorites'].includes(b.action))return plus.action(db,m,b,req)
     if(b.action==='entregas' && m.admin)return (await db.query('select perfil,decisao,enviado from ponto.entregas')).rows
     if(b.action==='auditoria'){
@@ -197,6 +201,12 @@ module.exports=handler(async req=>{
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
     const data=merge(structuredClone(old.data),b.data,m)
+    for(const p of data.roster){
+      const prior=old.data.roster.find(x=>x.id===p.id)
+      if(prior?.gifVersion)p.gifVersion=prior.gifVersion
+      else delete p.gifVersion
+    }
+    const gifVersion=await banners.save(db,m,data,b.gif)
     const notices=await plus.before(db,old.data,data,m,b)
     if(m.admin){
       const removed=old.data.roster.filter(p=>!data.roster.some(n=>String(n.id)===String(p.id)))
@@ -216,7 +226,7 @@ module.exports=handler(async req=>{
     if(added.length>5||JSON.stringify(data).length>1500000)fail(400,'Limite de tamanho excedido.')
     data.updatedAt=Date.now()
     const r=await db.query("update moonval_state set data=$1,updated_at=clock_timestamp() where id='main' returning updated_at::text as version",[data])
-    return {version:r.rows[0].version,added,notices}
+    return {version:r.rows[0].version,added,notices,gifVersion}
   },false)
   if(b.action==='save'){
     try{await Promise.all(result.added.map(schedule))}catch{result.warning='Treino salvo. Agendamento push não confirmado. Use também o relógio.'}

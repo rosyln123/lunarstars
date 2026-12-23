@@ -29,3 +29,12 @@ No celular, a barra inferior reúne Início, Agenda, Ponto, Time e Mais. Em Mais
 - Em Agenda, abra Calendário mensal para consultar os dias. Editar horário e prazo permite avisar por e-mail os perfis ativos e aprovados, incluindo Tryouts, em cópia oculta. Ao cancelar pelo ícone de lixeira, marque a mesma opção se desejar. Alterar data ou hora zera as confirmações. Mudar só o prazo preserva as anteriores.
 - Em Comps, abra uma pasta e escolha Prancheta tática. A liderança pode carregar uma imagem do mapa, escolher lado e tipo de rodada, tocar para posicionar agentes e arrastar para desenhar rotas. Salve antes de fechar. Em Meu mapa, registre uma nota privada, favorite a pasta ou confirme a leitura. Alterações na estratégia exigem uma nova leitura.
 - Em Agenda → Lixeira e versões, a liderança pode recuperar uma cópia entre as últimas 30 versões de eventos e pastas modificados ou removidos. O histórico começa nesta versão e não inclui contas, sessões, ponto nem notas privadas. Eventos futuros restaurados disparam novos alertas. Essa proteção não substitui uma cópia externa de todo o banco.
+
+## Estúdio Lunar e personalização
+
+1. Entre e abra Início → Estúdio Lunar. Escolha Lunar Card, apresentação, escalação ou resultado. Selecione a jogadora ou o treino e confira os nomes. Para uma escalação, escolha cinco jogadoras diferentes.
+2. Ajuste o texto, as cores da arte e, em resultados, o placar. Revise a prévia e baixe o PNG de 1080 × 1350. O download não publica a imagem.
+3. Em Perfil → Banner e perfil competitivo, escolha uma imagem ou GIF, confira a prévia e salve o perfil. O GIF pode ter até 1,8 MB, 1600 × 1200, 180 quadros e 80 milhões de pixels somando todos os quadros. Para animações longas, reduza a resolução. O PNG usa um quadro estático.
+4. Escolha o tema no Início. A preferência fica neste navegador por perfil. Volte a Lunar para recuperar as cores originais. A saudação acompanha o horário de Brasília e a frase muda diariamente.
+
+Na instalação existente, publique também lib/banner.js junto com api/lunar.js. O servidor cria lunar.banners no primeiro uso com a conexão existente.

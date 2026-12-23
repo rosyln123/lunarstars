@@ -218,7 +218,8 @@
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: rgba(18, 7, 30, 0.4); }
         ::-webkit-scrollbar-thumb { background: rgba(186, 149, 255, 0.3); border-radius: 9999px; }
-    </style>
+    #artStudio [hidden]{display:none!important}
+</style>
 <style>
 #login-gate-screen *{box-sizing:border-box}
 #login-gate-screen button{cursor:pointer;border:0}
@@ -306,7 +307,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 #app-shell .nav-btn svg{width:19px;height:19px}
 #tab-home:not(.hidden),#roster-list,#tryout-roster-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
 #tab-home>div{margin:0;padding:28px;min-width:0}
-#tab-home>div:first-child{display:flex;flex-direction:column;justify-content:center;align-items:center}
+#tab-home>div:nth-child(2){display:flex;flex-direction:column;justify-content:center;align-items:center}
 #app-shell>main>section:not(#tab-roster):not(#tab-home){max-width:710px;margin-inline:auto}
 }
 </style><style>
@@ -339,8 +340,8 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 #tab-home .orbital-ring:before,#tab-home .orbital-ring>span,#tab-home .orbital-dot{display:none}
 #live-clock{font-size:clamp(32px,10vw,44px);filter:none;line-height:1.15}
 #live-date{padding:0;font-size:12px}
-#tab-home>div:first-child{background:radial-gradient(ellipse at 100% 0%,#221a32,transparent 70%),#141318}
-#tab-home>div:first-child>div:last-child{justify-content:flex-start;text-align:left}
+#tab-home>div:nth-child(2){background:radial-gradient(ellipse at 100% 0%,#221a32,transparent 70%),#141318}
+#tab-home>div:nth-child(2)>div:last-child{justify-content:flex-start;text-align:left}
 #wakelock-btn{padding:8px 11px;font-size:10px}
 #roster-subtabs-bar button{min-height:40px;font-size:11px}
 #app-shell .team-tool{min-height:40px}
@@ -385,13 +386,46 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 #plusError{color:#efcbbb}
 @media(max-width:760px){.ls-extra :is(input,textarea,select){font-size:16px}}
 </style>
-</head>
+<style>
+#introLS{position:fixed;inset:0;background:#09080e;z-index:9999;display:grid;place-items:center;animation:lsExit .3s ease 2s forwards;pointer-events:none}
+#introLS.ready{animation:lsExit .28s ease forwards}
+#introLS img{width:70px;height:70px;border-radius:50%}
+#introLS div{padding:22px;position:relative}
+#introLS div:after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid #b492ff24;border-top-color:#caa7ff;animation:lsSpin 1.2s linear infinite}
+@keyframes lsSpin{to{transform:rotate(360deg)}}@keyframes lsExit{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#introLS{display:none}}
+#myCover,#otherCover{background:radial-gradient(ellipse at 80% 20%,var(--shade,#512f91),#1b142e 80%);aspect-ratio:3;overflow:hidden;border-radius:22px 22px 10px 10px;margin:0}
+#myCover img,#otherCover img{height:100%;width:100%;object-fit:cover}
+#myCover+div,#otherCover+div{position:relative;margin:0;padding:10px 5px;align-items:flex-start}
+#myCover+div>label,#view-player-avatar{margin-top:-38px;border-radius:50%;box-shadow:0 0 0 6px #141318}
+#otherStats{display:grid;gap:6px;color:#d1baff}
+#my-profile-editor-box,#player-view-modal>div{background:linear-gradient(160deg,var(--shade,#512f91) -70%,#141318 45%)}
+#artStudio{margin:auto;background:#141318;color:white;border-radius:26px;padding:22px;width:min(94vw,870px);max-height:92dvh;border:1px solid #ffffff20}
+#artStudio::backdrop{background:#000b;backdrop-filter:blur(6px)}
+#artLayout{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+#artLayout>*{min-width:0}
+#artCanvas{width:100%;border-radius:20px;display:block}
+#artHint{margin:10px 0;color:#d1baff}
+#exportArt:disabled{opacity:.45}
+#helloLS{grid-column:1/-1;padding:6px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left}
+#helloName{font-size:clamp(20px,3vw,29px);letter-spacing:-.035em;overflow-wrap:anywhere}
+#dailyLine{font-size:12px;color:#c4bbd4;margin-top:4px}
+#seasonIcon{color:var(--season,#bc9aff)}
+#season{max-width:126px}
+body.seasonal #app-shell .btn-lunar,body.seasonal #app-shell nav .nav-btn.bg-moon-petal{background:var(--season);color:#100e19}
+body.seasonal #app-shell .moon-card{background:linear-gradient(140deg,var(--shade) -140%,#141318 74%)}
+body.seasonal #app-shell>header{border-color:var(--season)}
+#app-shell #tab-home:before{display:none}
+@media(max-width:680px){#artLayout{grid-template-columns:1fr}#artStudio{padding:16px}#artCanvas{max-width:320px;margin:auto}#artStudio select,#artStudio input{font-size:16px}}
+</style></head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
     <!-- Fundo Estrelado -->
     <div id="starfield"></div>
 
     <!-- ==================== TELA DE LOGIN OBRIGATÓRIA ==================== -->
+<div id="introLS" role="status" aria-label="Carregando Lunar Stars"><div><img src="/icon-192.png" alt="Lunar Stars"></div></div>
+<dialog id="artStudio" class="ls-extra" aria-label="Estúdio Lunar"></dialog>
 <dialog id="plusDialog" class="ls-extra space-y-3"></dialog>
     <div id="login-gate-screen">
  <main class="ls-frame">
@@ -488,7 +522,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
     </div>
-    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.9</div>
+
   </section>
  </main>
 </div>
@@ -563,6 +597,8 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 
             <!-- ==================== ABA 1: INÍCIO (HOME) ==================== -->
             <section id="tab-home" class="space-y-4">
+<div id="helloLS"><div><h2 class="font-display font-bold" id="helloName"></h2><p id="dailyLine"></p></div>
+<div class="flex gap-2 items-center"><button class="team-tool" onclick="studio.open()"><span id="seasonIcon">✦</span> Estúdio Lunar</button><select class="team-tool" id="season" aria-label="Tema sazonal"></select></div></div>
                 <!-- Relógio Oficial Brasília com Círculo Orbital + Próximo Alarme -->
                 <div class="moon-card rounded-3xl p-5 text-center relative overflow-hidden">
                     <div class="flex items-center justify-between text-[10px] text-moon-petal/70 uppercase tracking-widest mb-3">
@@ -1094,11 +1130,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 
                 <!-- Formulário do Próprio Perfil -->
                 <div id="my-profile-editor-box" class="moon-card rounded-3xl p-5 space-y-4">
-<div id="myCover"></div><details class="ls-extra"><summary>Banner e perfil competitivo</summary>
-<div class="space-y-3 my-3"><label>Banner · formato 3:1<input id="coverFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
-<button class="team-tool" onclick="campo('myCover').replaceChildren()">Remover banner</button>
-<div class="space-y-3" id="personalFields"></div><button class="btn-lunar" onclick="saveMyProfilePage()">Salvar perfil</button></div></details>
-                    <div class="flex items-center gap-4">
+<div id="myCover"></div>                    <div class="flex items-center gap-4">
                         <label class="relative cursor-pointer group shrink-0">
                             <div id="my-profile-avatar-preview" class="w-[72px] h-[72px] rounded-full bg-moon-orchid border-2 border-moon-petal/50 flex items-center justify-center text-xl font-bold text-moon-petal overflow-hidden">
                                 L
@@ -1115,6 +1147,10 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                         </div>
                     </div>
 
+<details class="ls-extra"><summary>Banner e perfil competitivo</summary>
+<div class="space-y-3 my-3"><label>Banner · 3:1 · GIF até 1,8 MB ou imagem<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
+<button class="team-tool" onclick="studio.remove()">Remover banner</button>
+<div class="space-y-3" id="personalFields"></div><button class="btn-lunar" onclick="saveMyProfilePage()">Salvar perfil</button></div></details>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                             <label class="text-[11px] text-moon-petal/80 block mb-1">Nick no Valorant</label>
@@ -1253,7 +1289,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
     <!-- ==================== MODAL: FICHA DA INTEGRANTE ==================== -->
     <div id="player-view-modal" class="fixed inset-0 z-50 hidden bg-moon-void/90 backdrop-blur-lg flex items-center justify-center p-5">
         <div class="moon-card rounded-3xl max-w-sm w-full p-5 space-y-4 border border-moon-petal/30">
-            <div class="flex items-start justify-between">
+<div id="otherCover"></div>            <div class="flex items-start justify-between">
                 <div class="flex items-center gap-3">
                     <div id="view-player-avatar" class="w-14 h-14 rounded-full bg-moon-orchid text-moon-petal flex items-center justify-center text-lg font-bold overflow-hidden">L</div>
                     <div>
@@ -1266,7 +1302,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                 </button>
             </div>
 
-<div id="otherCover"></div><div class="ls-extra" id="otherStats"></div>
+<div class="ls-extra" id="otherStats"></div>
             <p id="view-player-bio" class="text-xs text-moon-petal/85"></p>
             <div id="view-player-tryout-extra" class="hidden text-[11px] text-moon-petal/80 space-y-1 bg-moon-void/50 rounded-2xl p-3 border border-moon-petal/15"></div>
             <div id="view-player-roles" class="flex flex-wrap gap-1.5"></div>
@@ -1757,9 +1793,10 @@ function leadershipRole(user,roles=[]){
                 if(owner!==contaAtual||generation!==writeGeneration)return false;
                 isPushing=true;
                 try{
-                    const result=await contaAPI('save',{data,version:knownCloudVersion,notify:options.notify},owner.access_token);
+                    const result=await contaAPI('save',{data,version:knownCloudVersion,notify:options.notify,gif:options.gif},owner.access_token);
                     if(owner!==contaAtual||generation!==writeGeneration)return false;
                     knownCloudVersion=result.version;
+                    if(result.gifVersion!==undefined&&getCurrentUser())getCurrentUser().gifVersion=result.gifVersion
                     if(result.mail)showToast(result.mail,8000);
                     if(result.warning)setTimeout(()=>showToast(result.warning,8000),900);
                     return true;
@@ -2160,7 +2197,7 @@ function leadershipRole(user,roles=[]){
 
         function logoutAndOpenLoginGate() {
             campo('deadline').value='';campo('repeatWeeks').value='1';campo('personalFields').closest('details').open=false;
-            lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
+            studio.reset();lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
             lastTest='';clearTimeout(testTimeout);pushStatus('');
             const previous=contaAtual;
             if(previous)disablePush().finally(()=>contaAPI('logout',{},previous.access_token).catch(()=>{}));
@@ -2781,6 +2818,7 @@ const ponto = (() => {
 
         /* ==================== ABA 1: HOME ==================== */
         function renderHome() {
+            studio.greet(getCurrentUser())
             const hero = getNextUpcomingEvent();
             const user = getCurrentUser();
 
@@ -4007,7 +4045,8 @@ const ponto = (() => {
         async function saveMyProfilePage() {
             const user = getCurrentUser();
             if (!user) return;
-            lunarPlus.collect(user)
+            if(studio.busy())return showToast('Aguarde a prévia do banner.')
+            const options=lunarPlus.collect(user)
             const beforeHierarchy = user.hierarchy;
             const newHierarchy = document.getElementById('my-prof-hierarchy').value;
 
@@ -4029,7 +4068,7 @@ const ponto = (() => {
                 }
             }
 
-            if(!await persistState())return;
+            if(!await persistState(options))return;
             refreshAllViews(false);
             rememberPhoto();showToast('Perfil salvo com sucesso!');
         }
@@ -4200,7 +4239,7 @@ const ponto = (() => {
             renderLoginGate();
 
             updateLiveClock();
-            lunarPlus.resume()
+            lunarPlus.resume().finally(()=>campo('introLS').classList.add('ready'))
             setInterval(() => {
                 updateLiveClock();
                 checkScheduledAlarms();
@@ -4237,23 +4276,228 @@ const ponto = (() => {
             if (window.lucide) lucide.createIcons();
         }
 
+const studio=(()=>{
+  const $=campo,h=escHtml
+  const themes=[
+    ['Lunar','#bc9aff','#512f91','✦'],
+    ['Halloween','#ffb775','#76326f','☾'],
+    ['Natal','#91e2c8','#244a5b','❄'],
+    ['Ano Novo','#ffe3a2','#72457c','✧'],
+    ['Primavera','#e5b5ff','#784e92','✿']
+  ]
+  const quotes=['Um round de cada vez.','Hoje, escolha uma jogada para aprimorar.','Uma call clara pode virar o round.','Respira. Reagrupa. Tenta de novo.','Confia na troca e joga junto.','Comemore também as pequenas evoluções.','Antes de entrar, combine a saída.','Cada treino é uma chance de entender melhor o time.','Um bom plano começa com uma boa escuta.','Uma derrota também rende um bom VOD.','Cuide da mira e da comunicação.','Na dúvida, pergunte. No clutch, respire.']
+  const picker=$('season'),modal=$('artStudio')
+  picker.innerHTML=themes.map((t,i)=>`<option value="${i}">${t[0]}</option>`).join('')
+  let theme=themes[0],last='',draft,serial=0,loading=false,version=0
+  function apply(i){
+    theme=themes[i]||themes[0]
+    picker.value=String(themes.indexOf(theme))
+    document.body.classList.toggle('seasonal',theme!==themes[0])
+    document.body.style.setProperty('--season',theme[1])
+    document.body.style.setProperty('--shade',theme[2])
+    $('seasonIcon').textContent=theme[3]
+  }
+  picker.onchange=()=>{apply(picker.value);try{localStorage.setItem('ls-theme-'+activeUserId,picker.value)}catch{}}
+  function greet(p){
+    if(!p)return
+    const now=new Date(),date=now.toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}),hour=Number(now.toLocaleString('pt-BR',{hour:'2-digit',hourCycle:'h23',timeZone:'America/Sao_Paulo'}))
+    const key=[p.id,p.name,date,hour].join('|')
+    if(last===key)return
+    last=key
+    let id=0
+    try{id=localStorage.getItem('ls-theme-'+p.id)||0}catch{}
+    apply(id)
+    $('helloName').textContent=(hour<5||hour>=18?'Boa noite':hour<12?'Bom dia':'Boa tarde')+', '+p.name+'!'
+    $('dailyLine').textContent=quotes[Math.floor(Date.parse(date)/86400000)%quotes.length]
+  }
+  setInterval(()=>{if(activeUserId)greet(getCurrentUser())},60000)
+  function reset(){apply(0);last='';draft=undefined;serial++;loading=false;modal.close();$('otherCover').replaceChildren()}
+  async function banner(p){
+    if(!p.gifVersion)return p.banner||''
+    const r=await contaAPI('banner',{perfil:String(p.id)},contaAtual.access_token)
+    return r.src||''
+  }
+  async function mount(el,p){
+    const key=crypto.randomUUID()
+    el.dataset.key=key
+    el.replaceChildren()
+    if(el.id==='myCover'){draft=undefined;loading=false;serial++}
+    try{
+      const src=await banner(p)
+      if(el.dataset.key!==key||!src)return
+      const img=new Image();img.alt='Banner';img.src=src;el.replaceChildren(img)
+    }catch{if(el.dataset.key===key)el.textContent='Banner indisponível'}
+  }
+  function remove(){
+    serial++;loading=false;draft=null
+    $('myCover').dataset.key='';$('myCover').replaceChildren();$('coverFile').value=''
+  }
+  function bind(shrink){
+    $('coverFile').onchange=async e=>{
+      const file=e.target.files[0],key=++serial
+      if(!file)return
+      loading=true
+      try{
+        let src
+        if(file.type==='image/gif'){
+          if(file.size>1800000)throw Error('O GIF deve ter até 1,8 MB.')
+          src=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(rd.result);rd.onerror=reject;rd.readAsDataURL(file)})
+        }else src=await shrink(file,600,200,29500)
+        const img=new Image();img.src=src;img.alt='Prévia do banner';await img.decode()
+        if(key!==serial)return
+        if(file.type==='image/gif'&&(img.width>1600||img.height>1200))throw Error('Use GIF de até 1600 × 1200.')
+        draft=src;$('myCover').dataset.key='';$('myCover').replaceChildren(img)
+      }catch(err){showToast(err.message||'Confira a imagem.')}
+      finally{if(key===serial)loading=false}
+    }
+  }
+  function collect(p){
+    if(draft===undefined)return {}
+    const animated=draft?.startsWith('data:image/gif;')
+    p.banner=animated?'':draft||''
+    return {gif:animated?draft:null}
+  }
+  const types=['Lunar Card','Escalação','Boas-vindas','Resultado']
+  function open(){
+    const user=getCurrentUser()
+    if(!user)return
+    const people=window.state.roster.filter(p=>!isAccountPending(p)&&p.id!==user.id)
+    people.unshift(user)
+    const events=[...window.state.events].sort((a,b)=>Math.abs(parseEventTimestamp(a)-Date.now())-Math.abs(parseEventTimestamp(b)-Date.now()))
+    const option=(x,i)=>`<option value="${i}">${h(x)}</option>`
+    const choices=people.map((p,i)=>option(p.name,i)).join('')
+    modal.innerHTML=`<div class="pt-row"><h2 class="font-display text-lg font-bold">Estúdio Lunar</h2><button class="team-tool" onclick="this.closest('dialog').close()">Fechar</button></div>
+      <div id="artLayout"><div class="space-y-3" id="artFields">
+      <label>Modelo<select id="artType">${types.map(option).join('')}</select></label>
+      <label id="onePlayer">Integrante<select id="artPlayer">${choices}</select></label>
+      <div id="gameFields" class="space-y-3"><label>Agenda<select id="artEvent"><option value="">Preencher à mão</option>${events.map((e,i)=>option([e.date,e.time,e.type,e.opponent].filter(Boolean).join(' · '),i)).join('')}</select></label>
+      <label>Adversário<input id="opponentArt" maxlength="45" placeholder="Nome do time"></label>
+      <label>Data, formato ou mapas<input id="gameArt" maxlength="80" placeholder="Haven · MD3"></label>
+      <div id="fivePlayers" class="space-y-2">${Array.from({length:5},(_,i)=>`<label>Posição ${i+1}<select class="artSlot"><option value="">Selecionar</option>${choices}</select></label>`).join('')}</div>
+      <div id="scores"><label>Lunar Stars<input type="number" id="scoreLS" min="0" max="999" value="0"></label><label>Adversário<input type="number" id="scoreThem" min="0" max="999" value="0"></label></div></div>
+      <label>Mensagem opcional<input id="artCaption" maxlength="75" placeholder="Escreva uma frase curta"></label>
+      <label>Paleta<select id="artTheme">${themes.map((t,i)=>option(t[0],i)).join('')}</select></label>
+      </div><div id="previewBox"><canvas width="1080" height="1350" id="artCanvas" aria-label="Prévia da arte"></canvas><p id="artHint" role="status"></p><button class="btn-lunar w-full" id="exportArt">Baixar PNG</button></div></div>`
+    modal.showModal()
+    const slots=[...modal.querySelectorAll('.artSlot')],canvas=$('artCanvas'),ctx=canvas.getContext('2d'),cache=new Map()
+    $('artTheme').value=picker.value
+    const selected=el=>el.value===''?null:people[Number(el.value)]
+    const asset=src=>{
+      if(!src||!(src.startsWith('/icon-')||/^data:image\/(gif|png|jpeg|webp);base64,/.test(src)))return null
+      if(!cache.has(src))cache.set(src,new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src}))
+      return cache.get(src)
+    }
+    const covers=new Map()
+    function sync(){
+      const i=+$('artType').value,game=i===1||i===3
+      $('onePlayer').hidden=game;$('gameFields').hidden=!game;$('fivePlayers').hidden=i!==1;$('scores').hidden=i!==3
+    }
+    function fill(){
+      const e=events[$('artEvent').value]
+      $('opponentArt').value=e?.opponent||''
+      $('gameArt').value=e?[formatEventDateBR(e.date),e.time,e.format,e.maps].filter(Boolean).join(' · '):''
+      slots.forEach((s,i)=>{const idx=people.findIndex(p=>p.name===e?.lineup?.[i]?.playerName);s.value=idx<0?'':String(idx)})
+    }
+    if(events.length){$('artEvent').value='0';fill()}
+    function box(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+    function label(str,x,y,size,max,color='#fff',weight=700,align='left'){
+      ctx.fillStyle=color;ctx.textAlign=align;ctx.font=weight+' '+size+'px "Space Grotesk",sans-serif';ctx.fillText(String(str||''),x,y,max)
+    }
+    function photo(img,x,y,w,ht,r){
+      if(!img)return
+      ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,ht,r);ctx.clip()
+      const k=Math.max(w/img.width,ht/img.height)
+      ctx.drawImage(img,x+(w-img.width*k)/2,y+(ht-img.height*k)/2,img.width*k,img.height*k);ctx.restore()
+    }
+    function avatar(img,p,x,y,r){
+      box(x-r-6,y-r-6,r*2+12,r*2+12,r+6,'#100e19')
+      box(x-r,y-r,2*r,2*r,r,'#443269')
+      if(img)photo(img,x-r,y-r,r*2,r*2,r)
+      else label((p?.name||'✦').slice(0,1).toUpperCase(),x,y+r*.32,r,2*r,'white',700,'center')
+    }
+    async function draw(){
+      const seq=++version
+      const kind=+$('artType').value,one=kind===0||kind===2,p=selected($('artPlayer')),five=slots.map(selected)
+      const [,accent,shade,symbol]=themes[$('artTheme').value]
+      const btn=$('exportArt'),msg=$('artHint')
+      btn.disabled=true;msg.textContent='Preparando prévia…'
+      if(one&&!covers.has(p.id))covers.set(p.id,banner(p).then(asset).catch(()=>null))
+      const [logo,head,bg,...faces]=await Promise.all([asset('/icon-192.png'),asset(p.avatar),one?covers.get(p.id):null,...five.map(x=>asset(x?.avatar)),document.fonts.ready])
+      if(seq!==version||!modal.open)return
+      const light=ctx.createRadialGradient(870,270,20,770,500,970)
+      light.addColorStop(0,shade);light.addColorStop(1,'#09080e')
+      ctx.fillStyle=light;ctx.fillRect(0,0,1080,1350)
+      ctx.strokeStyle=accent+'55';ctx.lineWidth=2
+      for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(880,230,400+i*24,140+i*23,-.65,0,Math.PI*2);ctx.stroke()}
+      for(let i=1;i<95;i++)box(i*139%1080,i*i*47%1350,2+i%4,2+i%4,3,'#ffffff77')
+      photo(logo,72,68,76,76,38);label('LUNAR STARS',172,119,37,510);label('VALORANT    /    '+symbol,1008,116,26,330,accent,600,'right')
+      const center=(t,y,s,max=900,col='#fff')=>label(t,540,y,s,max,col,700,'center')
+      const opp=$('opponentArt').value.trim(),game=$('gameArt').value.trim()
+      let error=''
+      if(one){
+        label(kind===0?'Lunar Card':'Boas-vindas!',72,301,105,932)
+        box(72,371,936,307,40,shade)
+        if(bg)photo(bg,72,371,936,307,40)
+        else center('☾   ✦   ⋆',566,119,680,accent)
+        avatar(head,p,241,686,130)
+        label(p.primaryRole||p.hierarchy||'Player',410,767,43,550,accent)
+        label(p.name,72,948,101,938)
+        label([p.riotId,p.rankNow,p.secondaryRole].filter(Boolean).join('   /   ')||'Lunar Stars',74,1022,40,924,'#ece6ff',500)
+        label(p.favorites||p.agent||'',74,1104,38,924,accent)
+      }else if(kind===1){
+        label('Escalação',70,273,99,930)
+        label([opp?'vs '+opp:'',game].filter(Boolean).join('   /   '),75,337,33,930,accent)
+        five.forEach((x,i)=>{
+          const y=389+i*151
+          box(72,y,936,132,36,'#100e19df');avatar(faces[i],x,153,y+66,50)
+          label(x?.name||'Selecionar',240,y+82,48,437)
+          label(x?.primaryRole||x?.agent||'',965,y+77,32,268,accent,600,'right')
+        })
+        if(five.includes(null)||new Set(five).size!==5)error='Escolha cinco integrantes diferentes.'
+      }else{
+        const a=Number($('scoreLS').value),b=Number($('scoreThem').value)
+        if(!opp||!['scoreLS','scoreThem'].every(id=>$(id).value!==''&&$(id).checkValidity()))error='Preencha o adversário e os dois placares.'
+        center('RESULTADO FINAL',351,44,890,accent)
+        center('Lunar Stars',524,94)
+        box(72,592,936,254,48,'#100e19e0')
+        center(a+'   ×   '+b,783,184,834,accent)
+        center(opp||'Adversário',983,92)
+        center(game,1091,36,910,accent)
+      }
+      box(72,1190,936,2,1,accent+'66')
+      label($('artCaption').value.trim()||['Lunar Stars  /  Player Card','Juntas na partida.','Uma nova estrela chegou!','Lunar Stars  /  Match Day'][kind],74,1265,34,850)
+      label(symbol,990,1267,48,70,accent,600,'right')
+      msg.textContent=error||'PNG · 1080 × 1350 px'
+      btn.disabled=!!error
+    }
+    $('artFields').oninput=e=>{if(e.target.id==='artEvent')fill();sync();draw()}
+    $('exportArt').onclick=()=>{
+      const link=document.createElement('a')
+      link.href=canvas.toDataURL('image/png');link.download=['lunar-card','escalacao','boas-vindas','resultado'][$('artType').value]+'.png';link.click()
+    }
+    sync();draw()
+  }
+  modal.onclose=()=>{version++;modal.replaceChildren()}
+  return {open,greet,reset,mount,remove,collect,bind,busy:()=>loading}
+})()
+
 const lunarPlus=(()=>{
   const $=campo,h=escHtml,api=(action,body={})=>contaAPI(action,body,contaAtual.access_token)
   const fields={riotId:'Riot ID',rankNow:'Elo atual',rankPeak:'Maior elo',primaryRole:'Função principal',secondaryRole:'Função secundária',favorites:'Agentes favoritos'}
   const opts=(labels,v)=>labels.map(x=>`<option ${x===v?'selected':''}>${h(x)}</option>`).join('')
   const roles=['','Duelista','Controlador','Iniciador','Sentinela','Flex','IGL']
   const ranks=['','Sem elo',...['Ferro','Bronze','Prata','Ouro','Platina','Diamante','Ascendente','Imortal'].flatMap(x=>[1,2,3].map(y=>x+' '+y)),'Radiante']
-  function cover(v){return /^data:image\/(webp|jpeg|png);base64,/.test(v)?`<img alt="Banner" class="w-full rounded-2xl object-cover" style="aspect-ratio:3" src="${h(v)}">`:''}
+
   function profile(p){
     $('personalFields').innerHTML=Object.entries(fields).map(([k,label])=>{
       const choices=k.startsWith('rank')?ranks:k.endsWith('Role')?roles:null
       return `<label>${label}${choices?`<select id="ls-${k}">${opts(choices,p[k])}</select>`:`<input id="ls-${k}" maxlength="100" placeholder="${k==='riotId'?'Nick#TAG':'Jett, Sage, Omen'}" value="${h(p[k]||'')}">`}</label>`
     }).join('')
-    $('myCover').innerHTML=cover(p.banner)
+    studio.mount($('myCover'),p)
     $('coverFile').value=''
   }
   function view(p){
-    $('otherCover').innerHTML=cover(p.banner)
+    studio.mount($('otherCover'),p)
     $('otherStats').innerHTML=Object.entries(fields).filter(([k])=>p[k]).map(([k,label])=>`<p>${label} · <b>${h(p[k])}</b></p>`).join('')
   }
   async function shrink(file,w,ht,max,fit=false){
@@ -4269,14 +4513,10 @@ const lunarPlus=(()=>{
     }
     throw Error('Imagem muito detalhada. Escolha uma menor.')
   }
-  $('coverFile').onchange=async e=>{
-    const user=getCurrentUser()
-    try{const src=await shrink(e.target.files[0],450,150,29500);if(user===getCurrentUser())$('myCover').innerHTML=cover(src)}
-    catch(err){showToast(err.message)}
-  }
+  studio.bind(shrink)
   function collect(p){
     for(const k in fields)p[k]=$('ls-'+k).value.trim()
-    p.banner=$('myCover').querySelector('img')?.src||''
+    return studio.collect(p)
   }
   $('pwdForm').onsubmit=async e=>{
     e.preventDefault()
