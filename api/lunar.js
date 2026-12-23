@@ -158,6 +158,7 @@ module.exports=handler(async req=>{
     },false)
   }
   if(req.method!=='POST')fail(405,'Método inválido')
+  if(['forgot','reset'].includes(b.action))return require('../lib/recovery')(req,b)
   if(['signup','login','activate'].includes(b.action))return auth(req,b)
   const result=await tx(req,async(db,m)=>{
     if(b.action==='me'){

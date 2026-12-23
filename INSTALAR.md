@@ -35,6 +35,39 @@ No celular, a barra inferior reúne Início, Agenda, Ponto, Time e Mais. Em Mais
 1. Entre e abra Início → Estúdio Lunar. Escolha Lunar Card, apresentação, escalação ou resultado. Selecione a jogadora ou o treino e confira os nomes. Para uma escalação, escolha cinco jogadoras diferentes.
 2. Ajuste o texto, as cores da arte e, em resultados, o placar. Revise a prévia e baixe o PNG de 1080 × 1350. O download não publica a imagem.
 3. Em Perfil → Banner e perfil competitivo, escolha uma imagem ou GIF, confira a prévia e salve o perfil. O GIF pode ter até 1,8 MB, 1600 × 1200, 180 quadros e 80 milhões de pixels somando todos os quadros. Para animações longas, reduza a resolução. O PNG usa um quadro estático.
-4. Escolha o tema no Início. A preferência fica neste navegador por perfil. Volte a Lunar para recuperar as cores originais. A saudação acompanha o horário de Brasília e a frase muda diariamente.
+4. Escolha o tema no Início. A preferência fica neste navegador por perfil. Escolha Escuro para recuperar as cores originais. A saudação acompanha o horário de Brasília e a frase muda diariamente.
 
 Na instalação existente, publique também lib/banner.js junto com api/lunar.js. O servidor cria lunar.banners no primeiro uso com a conexão existente.
+
+## Agentes, aparência e senha
+
+Os retratos de agentes de VALORANT pertencem à Riot Games e foram obtidos via https://valorant-api.com/v1/agents?isPlayableCharacter=true . Projeto de fãs sem vínculo ou patrocínio da Riot Games. Os arquivos WebP ficam em agents/ e o navegador carrega o agente selecionado.
+
+A recuperação usa o Gmail já configurado e aponta para https://lunarstars.vercel.app/ . Ajuste o domínio em lib/recovery.js se hospedar em outro endereço. O servidor cria lunar.reset_links automaticamente. O limite é de três pedidos por endereço a cada 15 minutos. O link expira em 20 minutos e a redefinição encerra as sessões da conta.
+
+☾ ⋆｡°✩ Oii, estrelas! 💜
+
+Tem novidade na Lunar! Já dá pra deixar o perfil com a sua cara e criar uma arte com seu main. Entra em https://lunarstars.vercel.app/ e vem testar ✨
+
+📸 *Foto e banner*
+Toque na sua foto ou inicial no topo da tela. Em *Minha Ficha Individual*, toque na foto pra trocar. Ela salva automaticamente.
+Abra *Banner e perfil competitivo*, escolha uma imagem ou GIF e confira a prévia. Use uma capa bem horizontal, de preferência 3:1. Se for GIF, o limite é 1,8 MB. Toque em *Salvar perfil*.
+
+🎮 *Seu perfil de jogo*
+Nesse mesmo espaço, preencha Riot ID, elo atual, maior elo, funções e agentes favoritos. Coloque seu main primeiro, por exemplo, “Jett, Sage, Omen”. Salve o perfil.
+
+🌙 *Seu Lunar Card*
+Vá em *Início → Estúdio Lunar → Lunar Card*. Confira a integrante e o agente. Dá pra escolher outro personagem sem mudar o perfil ou usar só o banner. Escolha a cor, escreva uma frase se quiser e toque em *Baixar PNG*. A arte é uma imagem fixa, mesmo com GIF no perfil.
+
+🎨 *Outras artes*
+No Estúdio, em *Modelo*, escolha *Boas-vindas* pra apresentar uma jogadora, *Escalação* pra selecionar cinco integrantes ou *Resultado* pra colocar adversário e placar. Dá pra puxar a partida da Agenda. Confira a prévia e baixe a imagem pra compartilhar.
+
+☀️ *Claro ou escuro*
+No Início, ao lado do Estúdio, escolha *Claro* ou *Escuro*. A preferência fica salva naquele navegador. Se usar celular e computador, escolha em cada um.
+
+🔐 *Senha*
+Se lembra da senha atual, entre no perfil e abra *Segurança · Alterar senha*.
+Se esqueceu, toque em *Esqueci minha senha* na tela de entrada, informe o e-mail cadastrado e toque em *Enviar link*. Confira o spam também. Use o link mais recente em até 20 minutos, digite a nova senha duas vezes e salve. Depois, entre de novo. O link é de uso único e só seu, não compartilhe.
+
+Quero ver os cards de vocês no grupo! 💜
+Lunar Stars ☾ ⋆｡°✩
