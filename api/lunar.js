@@ -212,7 +212,14 @@ module.exports=handler(async req=>{
         left join ponto.treinos t on t.id=g.treino order by g.hora desc limit 100`)).rows
     }
     if(b.action==='ponto'){
-      return (await db.query("select ponto_v1($1,$2,$3,$4) - 'log' as v",[m.perfil,b.acao,b.evento,b.valor])).rows[0].v
+      const attendance=(await db.query("select ponto_v1($1,$2,$3,$4) - 'log' as v",[m.perfil,b.acao,b.evento,b.valor])).rows[0].v
+      if(attendance?.admin){
+        attendance.events=(await db.query(`select e->>'id' as id,e->>'type' as type,e->>'opponent' as opponent,
+          e->>'date' as date,e->>'time' as time from moonval_state s
+          cross join lateral jsonb_array_elements(s.data->'events') e
+          where s.id='main' and e->>'type' ~* 'scrim|treino'`)).rows
+      }
+      return attendance
     }
     if(b.action!=='save')fail(400,'Operação inválida')
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
