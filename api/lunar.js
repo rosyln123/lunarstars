@@ -195,6 +195,7 @@ module.exports=handler(async req=>{
       return {ok:true}
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
+    if(b.action==='checkedIn')return {present:!!(await db.query('select 1 from ponto.lista where treino=$1 and pessoa=$2 and entrada is not null',[String(b.evento),m.uid])).rowCount}
     if(b.action==='banner')return banners.get(db,m,b.perfil)
     if(['password','history','annotation','favorites'].includes(b.action))return plus.action(db,m,b,req)
     if(b.action==='entregas' && m.admin)return (await db.query('select perfil,decisao,enviado from ponto.entregas')).rows

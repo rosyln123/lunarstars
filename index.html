@@ -817,6 +817,8 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
                     </button>
 
                     <p class="text-xs text-moon-petal/80">Para ouvir o toque, teste o som e deixe esta aba aberta. Com a tela bloqueada, o som depende das configurações do celular.</p>
+                    <p class="text-xs">Treinos e scrims têm lembretes até você bater o ponto, no máximo até 5 minutos após o início. Confirmar na Agenda não interrompe os avisos.</p>
+                    <button type="button" id="push-delay" onclick="delayedPushTest()" class="w-full btn-lunar py-2.5 rounded-full font-semibold text-xs">Testar em 1 minuto</button>
                     <button type="button" id="push-test" onclick="sendTestPush()" class="w-full moon-pill py-2.5 rounded-full font-semibold text-xs text-moon-petal hover:bg-moon-orchid/60 transition">
                         Enviar push de teste para mim
                     </button>
@@ -2552,6 +2554,12 @@ const ponto = (() => {
             if(revision!==rev)return;
             if(result.erro)throw Error(result.erro);
             if (result.msg) showToast(result.msg);
+            for(const t of result.treinos||[]){
+                if(t.lista?.some(p=>p.eu&&p.entrada)){
+                    dismissedEventIds.add(String(t.id))
+                    if(String(activeAlarmEventId)===String(t.id))dismissAlarm(true)
+                }
+            }
             render(result);
         } catch(error) {
             if (revision!==rev) return;
@@ -2759,6 +2767,26 @@ const ponto = (() => {
                 const diffSec = Math.floor((now - ts) / 1000);
                 const advMin = Number(ev.advanceMinutes || 0);
 
+                if(/treino|scrim/i.test(ev.type)){
+                    const minute=Math.floor(diffSec/60)
+                    const slots=[0,1,2,3,5]
+                    if(advMin>0)slots.push(-advMin)
+                    if(advMin>5)slots.push(-5)
+                    const k=ev.id+'_'+ts+'_'+minute
+                    if(!slots.includes(minute)||firedWaveKeys.has(k))return
+                    firedWaveKeys.add(k)
+                    const ring=()=>{
+                        if(String(activeUserId)!==String(user.id)||dismissedEventIds.has(String(ev.id)))return
+                        fireAlarmWave(ev,1,minute<0?'Faltam '+(-minute)+' min':minute===0?'HORA DO LOBBY':minute===5?'ÚLTIMO LEMBRETE':'LEMBRETE DE PONTO',minute<0?'Prepare-se para a call.':'Entre na call e registre o ponto.')
+                    }
+                    if(minute<0)ring()
+                    else contaAPI('checkedIn',{evento:String(ev.id)},contaAtual?.access_token).then(r=>{
+                        if(String(activeUserId)!==String(user.id))return
+                        if(r.present)dismissedEventIds.add(String(ev.id))
+                        else if(Date.now()<ts+(minute+1)*60000)ring()
+                    }).catch(()=>{if(!minute)ring()})
+                    return
+                }
                 if (advMin > 0) {
                     const advDiff = Math.floor((now - (ts - advMin * 60000)) / 1000);
                     const advKey = `${ev.id}_adv`;
@@ -2789,7 +2817,7 @@ const ponto = (() => {
             });
         }
 
-        function dismissAlarm() {
+        function dismissAlarm(quiet=false) {
             alarmWaveTimers.forEach(t => clearTimeout(t));
             alarmWaveTimers = [];
             const ev=window.state.events.find(e=>String(e.id)===String(activeAlarmEventId));
@@ -2797,7 +2825,7 @@ const ponto = (() => {
             activeAlarmEventId=null;
             closeModal('alarm-ring-modal');
             navigator.vibrate?.(0);
-            showToast('Aviso silenciado neste aparelho. Use Ponto para registrar presença.');
+            if(!quiet)showToast('Aviso silenciado neste aparelho. Use Ponto para registrar presença.');
         }
 
         function triggerTestAlarm() {
@@ -4349,6 +4377,22 @@ const ponto = (() => {
         let lastTest='',testTimeout;
         function pushStatus(message){
             campo('push-feedback').textContent=message;
+        }
+        async function delayedPushTest(){
+            const button=campo('push-delay'),owner=activeUserId
+            if(button.disabled)return
+            button.disabled=true
+            lastTest='';clearTimeout(testTimeout)
+            pushStatus('Agendando o teste…')
+            try{
+                if(!pushReady)throw Error('Ative os alertas neste aparelho primeiro.')
+                const sub=await getPushSubscription(false)
+                if(!sub||owner!==activeUserId)throw Error('Ative os alertas neste aparelho primeiro.')
+                const result=await pushAPI('teste60',sub)
+                if(!result?.ok||!result.at)throw Error('O teste não foi agendado. Tente novamente.')
+                if(owner===activeUserId)pushStatus('Teste agendado para '+new Date(result.at).toLocaleTimeString('pt-BR')+'. Feche o app e bloqueie a tela sem sair da conta.')
+            }catch(e){if(owner===activeUserId)pushStatus(e.message)}
+            finally{button.disabled=false}
         }
         async function sendTestPush() {
             const button=campo('push-test');

@@ -31,3 +31,26 @@ test('programa novo treino, aviso e três horários sem consultar o banco a cada
     assert(sends.every(s=>s.topic==='lunar-avisos'))
   }finally{Date.now=now}
 })
+test('scrim com confirmação ainda lembra até +5 e o ponto encerra as ondas',()=>{
+  const treino={...e,type:'Scrim'}
+  for(const n of [-15,-5,0,1,2,3,5]){
+    const t=start+n*60000
+    const [msg]=due([treino],{player:'p'},t)
+    assert.ok(msg?.title)
+    assert.deepEqual(due([treino],{player:'p',checkedIn:true},t),[])
+    assert.deepEqual(due([treino],{player:'p',sent:[msg.wave]},t),[])
+  }
+  for(const n of [-10,4,6,10])assert.deepEqual(due([treino],{},start+n*60000),[])
+})
+test('treino sem antecedência respeita o ajuste e teste privado espera 60 segundos',async()=>{
+  const {offsets}=require('../lib/waves')
+  assert.deepEqual(offsets({type:'Treino',advanceMinutes:0}),[0,1,2,3,5])
+  const {queue,scheduleTest}=require('../lib/jobs')
+  let job
+  queue.send=async(topic,body,opts)=>{job={body,opts}}
+  await scheduleTest('p','https://example.org/phone')
+  assert.equal(job.opts.delaySeconds,60)
+  assert.equal(job.body.kind,'test60')
+  assert.equal(job.body.player,'p')
+  assert(!JSON.stringify(job).includes('example.org'))
+})
