@@ -1,11 +1,14 @@
 <!doctype html><html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';object-src 'none';base-uri 'none';form-action 'none'">
-<title>Veto de mapas · Lunar Stars</title><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/central.css"></head>
-<body class="vetoPage"><main class="hub"><header><img src="/icon-192.png" width="38" height="38" alt=""><b>Lunar Stars</b><small>CAMPEONATO　/　MD1</small></header>
-<h1>Veto de mapas</h1>
-<form id="joinForm"><label>Código da representante<input id="code" maxlength="23" required placeholder="XXXX XXXX XXXX XXXX" autocomplete="off" spellcheck="false"></label>
-<button class="go">Entrar na sala</button><small>O código fica vinculado a esta aba. Mantenha-a aberta até o fim. A sala expira em duas horas após a criação.</small></form>
-<p role="status" id="signal"></p><section id="board"></section><button id="again" hidden>Reconectar</button>
-</main><script src="/veto.js"></script></body></html>
+<title>Lunar Stars · Sistema de veto</title><link rel="icon" href="/icon-192.png"><link rel="stylesheet" href="/veto.css?v=45"></head>
+<body><main>
+<header><img src="/icon-192.png" width="44" height="44" alt=""><div><strong>Lunar Stars</strong><small>Sistema de veto</small></div><span id="meta">VALORANT</span></header>
+<form id="joinForm">
+<div class="hero"><small>VALORANT　 /　 CAMPEONATO</small><h1>Veto de<br>mapas<span>.</span></h1><div>✦　Sunset　 /　 Los Angeles</div></div>
+<div class="login"><small>01　/　ACESSO À SALA</small><h2>Entrar na sala</h2><p>Use o código que a organização enviou para a sua equipe.</p>
+<label>Código da representante<input id="code" maxlength="23" required placeholder="XXXX XXXX XXXX XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<button class="go">Entrar na sala　→</button><p>Mantenha esta aba aberta. O código fica vinculado a ela e a sala vale por duas horas após a criação.</p></div></form>
+<p role="alert" id="signal"></p><button id="again" hidden>Reconectar</button><section id="board"></section>
+<footer>LUNAR STARS　 ✦　 VALORANT <span>Imagens de Riot Games via Valorant-API · Projeto independente</span></footer>
+</main><script src="/veto.js?v=45"></script></body></html>

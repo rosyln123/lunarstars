@@ -177,27 +177,39 @@ window.teamHub=(()=>{
    const a=el(pane,'a','Entrar com código ↗','go');a.href=roomLink;a.target='_blank';a.rel='noopener noreferrer'
    if(!can('room'))return
    const f=el(pane,'form')
-   el(f,'h2','Veto de mapas · MD1')
+   el(f,'h2','Lunar Stars · Sistema de veto')
+   const format=input(f,'Formato','format','MD1',[['MD1','MD1 · Mapa único'],['MD3','MD3 · Melhor de três']])
+   const hint=el(f,'small')
+   format.onchange=()=>hint.textContent=format.value==='MD3'?'Cada equipe bane um mapa e escolhe um. Depois, os vetos continuam até sobrar o desempate. Mínimo de 5 mapas.':'As equipes alternam vetos até restar o mapa da partida.'
+   format.onchange()
    input(f,'Equipe adversária','away','','text',true).maxLength=48
    el(f,'small','Competitivo · conferido até a atualização 13.11. Ajuste à regra do torneio. Selecione 3, 5, 7 ou mais mapas em quantidade ímpar.')
    const g=el(f,'div','','maps')
-   data.names.forEach((n,i)=>input(g,n,n,i<7,'checkbox'))
+   data.names.forEach((n,i)=>{
+     const check=input(g,n,n,i<7,'checkbox')
+     const img=document.createElement('img')
+     img.alt='';img.src='/map-'+n+'.webp';img.loading='lazy'
+     img.style.cssText='width:100%;height:74px;object-fit:cover;border-radius:10px;grid-column:1/-1'
+     const label=check.parentElement
+     label.style.cssText='display:grid;grid-template-columns:1fr auto;cursor:pointer'
+     label.prepend(img)
+   })
    el(f,'small','Duas horas de validade. A primeira equipe a vetar e os lados iniciais são sorteados pelo servidor.')
    submit(f,'Gerar dois códigos',async values=>{
      const gen=generation
-     const r=await api('room',{away:values.away,maps:data.names.filter(n=>values[n])})
+     const r=await api('room',{format:values.format,away:values.away,maps:data.names.filter(n=>values[n])})
      if(gen!==generation||!f.isConnected)return
      f.replaceChildren();el(f,'h2','Sala criada · '+time(r.ends))
      el(f,'small','Guarde os códigos agora. Eles aparecem só uma vez e cada um vale para uma aba. Envie apenas o convite correspondente a cada representante.')
      r.codes.forEach((code,i)=>{
        const team=i?values.away:'Lunar Stars',b=el(f,'article')
-       el(b,'b',team);el(b,'code',code);copy(b,'Veto MD1 · '+team+'\n'+roomLink+'\nCódigo da equipe · '+code,'Copiar convite · '+team)
+       el(b,'b',team);el(b,'code',code);copy(b,'Veto '+values.format+' · '+team+'\n'+roomLink+'\nCódigo da equipe · '+code,'Copiar convite · '+team)
      })
      btn(f,'Ver salas ativas',()=>load());dlg.scrollTop=0
    })
    for(const r of data.rooms){
      const b=el(pane,'article');el(b,'b',r.teams.join(' × '));el(b,'small','Expira em '+time(r.ends))
-     el(b,'p',r.maps.length===1?r.maps[0]+' · Ataque de '+r.teams[r.attack]:r.maps.length+' mapas restantes')
+     el(b,'p',r.series?.length>1?r.series.map(x=>x.map).join(' → '):r.maps.length===1?r.maps[0]+' · Ataque de '+r.teams[r.attack]:r.maps.length+' mapas restantes')
      btn(b,'Encerrar sala',()=>confirm('Encerrar para as duas equipes?')&&act('end',{id:r.id}),'danger')
    }
  }
