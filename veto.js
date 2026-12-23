@@ -10,6 +10,87 @@ function art(parent,map){
  img.alt='';img.src='/map-'+map+'.webp'
  img.onerror=()=>img.remove()
 }
+async function resultImage(r,series,fmt){
+ const c=document.createElement('canvas')
+ c.width=1200;c.height=310+series.length*218+r.bans.length*60
+ const ctx=c.getContext('2d')
+ const rect=(x,y,w,h,rad,color)=>{
+   ctx.beginPath()
+   if(ctx.roundRect)ctx.roundRect(x,y,w,h,rad)
+   else ctx.rect(x,y,w,h)
+   ctx.fillStyle=color;ctx.fill()
+ }
+ const text=(s,x,y,size,max=1080,color='#19191d',weight=600)=>{
+   ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial, sans-serif';ctx.fillText(s,x,y,max)
+ }
+ const photo=async src=>{
+   const im=new Image();im.src=src
+   try{await im.decode();return im}catch{return null}
+ }
+ const [logo,...maps]=await Promise.all([photo('/icon-192.png'),...series.map(m=>photo('/map-'+m.map+'.webp'))])
+ const cover=(im,x,y,w,h)=>{
+   if(!im)return
+   ctx.save();rect(x,y,w,h,22,'#ececf0');ctx.clip()
+   const scale=Math.max(w/im.width,h/im.height)
+   ctx.drawImage(im,x+(w-im.width*scale)/2,y+(h-im.height*scale)/2,im.width*scale,im.height*scale);ctx.restore()
+ }
+ rect(0,0,c.width,c.height,0,'#edeef2')
+ cover(logo,52,40,72,72)
+ text('Lunar Stars',144,87,36)
+ text('SISTEMA DE VETO   /   '+fmt,796,82,24,355)
+ text(r.teams.join('   ×   '),52,181,49,1090)
+ let y=216
+ series.forEach(({map,by,attack},i)=>{
+   rect(48,y,1104,196,32,'white')
+   cover(maps[i],64,y+16,302,164)
+   text('0'+(i+1)+'   '+map,398,y+55,39,700)
+   text(by!=null?'Escolha de '+r.teams[by]:i===2?'Desempate, se necessário':'Mapa restante após os vetos',398,y+94,26,700,'#585964')
+   text('Ataque   ·   '+r.teams[attack],398,y+137,27,720)
+   text('Defesa   ·   '+r.teams[1-attack],398,y+172,27,720)
+   y+=218
+ })
+ text('Histórico da sala',54,y+32,32)
+ y+=52
+ r.bans.forEach(({op,map,i},n)=>{
+   rect(50,y,1100,54,16,op==='pick'?'#19191d':'#fff')
+   const ink=op==='pick'?'white':'#19191d'
+   text(String(n+1).padStart(2,'0'),74,y+36,23,54,ink)
+   text(op==='pick'?'Escolha':'Veto',148,y+36,24,140,ink)
+   text(map,318,y+36,26,210,ink)
+   text(r.teams[i],570,y+36,25,550,ink)
+   y+=60
+ })
+ return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error()),'image/png'))
+}
+let imageUrl
+function downloadResult(stage,r,series,fmt){
+ const info=el(stage,'div','','notice')
+ el(info,'strong','É obrigatório baixar a imagem do resultado.')
+ el(info,'p','Envie a imagem no chat ou no privado da pessoa responsável pela outra equipe.')
+ const tools=el(stage,'div','','tools')
+ const save=el(tools,'a','Preparando imagem…','go')
+ save.download='Lunar-Stars-Veto-'+fmt+'.png'
+ const prepare=async()=>{
+   try{
+     const blob=await resultImage(r,series,fmt)
+     if(!save.isConnected)return
+     if(imageUrl)URL.revokeObjectURL(imageUrl)
+     save.href=imageUrl=URL.createObjectURL(blob)
+     save.textContent='↓　Baixar imagem'
+     const details=el(stage,'details','')
+     el(details,'summary','Ver imagem para salvar no celular')
+     el(details,'p','Se o download não iniciar, toque e segure a imagem para salvá-la.')
+     const img=el(details,'img','');img.alt='Resultado do veto de mapas';img.src=imageUrl
+   }catch{
+     save.textContent='Tentar gerar a imagem novamente'
+     const retry=el(tools,'button','Tentar gerar a imagem novamente')
+     save.hidden=true
+     retry.onclick=()=>{retry.remove();save.hidden=false;save.textContent='Preparando…';prepare()}
+   }
+ }
+ prepare()
+ return tools
+}
 function draw(r){
  const done=r.maps.length===1,ready=r.ready.every(Boolean),mine=ready&&!done&&r.turn===r.seat
  const pick=r.action==='pick',verb=pick?'escolher':'banir',fmt=r.format||'MD1'
@@ -67,7 +148,7 @@ function draw(r){
      el(tile,'span','Defesa · '+r.teams[1-attack])
      lines.push((i+1)+' · '+map+' · Ataque: '+r.teams[attack]+' · Defesa: '+r.teams[1-attack])
    })
-   const copy=el(stage,'button','Copiar resultado','go')
+   const copy=el(downloadResult(stage,r,series,fmt),'button','Copiar resultado')
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('\n'));copy.textContent='Copiado ✓'}catch{message.textContent='Selecione o resultado para copiar.'}}
  }
  const history=el(layout,'aside','')
