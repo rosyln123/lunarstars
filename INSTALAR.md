@@ -75,3 +75,10 @@ Lunar Stars ☾ ⋆｡°✩
 ## Cores do perfil
 
 Abra sua foto no topo da tela e expanda **Banner e perfil competitivo**. Em **Cores do perfil**, escolha **Principal** e **Destaque** ou toque em **Combinar com o banner** para sugerir duas cores da imagem atual. A prévia muda na hora. Desça até **Salvar perfil** para compartilhar o visual com a equipe. Para desfazer, toque em **Usar padrão** e salve. Isso mantém o banner, a foto e os dados do perfil. A paleta acompanha a conta nos dois modos de aparência. Se trocar de banner, toque de novo em **Combinar com o banner** para obter outra sugestão.
+
+## Decoração, música e download no celular
+
+1. Toque na sua foto e abra **Banner e perfil competitivo**. Em **Decoração do avatar**, escolha Estrelas, Lua, Flores, Borboletas ou Sem decoração. A moldura aparece no perfil e nas artes com avatar.
+2. No Spotify, abra uma música e use **Compartilhar → Copiar link da música**. Cole o link de open.spotify.com em **Música do perfil** e toque em **Salvar perfil**. Para remover, apague o link e salve. **Ouvir música** carrega o player do Spotify sob demanda. A reprodução pode ser limitada a uma prévia. Use **Abrir no Spotify** para ir ao aplicativo.
+3. Em **Início → Estúdio Lunar**, **Cor da arte → Cores do perfil** usa as cores da integrante escolhida no Lunar Card e nas boas-vindas. Escalação e resultado usam as cores de quem gera a arte. O site adapta os tons para leitura e usa a paleta Lunar se não houver cores salvas.
+4. Espere a imagem terminar de carregar. Toque em **Baixar PNG**. Quando disponível, **Compartilhar imagem** abre o menu do aparelho. No iPhone, escolha Salvar Imagem. Também é possível manter a imagem pressionada e escolher a opção de salvar. Se o navegador de outro aplicativo bloquear o download, abra a Lunar no Safari ou Chrome.

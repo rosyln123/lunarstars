@@ -3,11 +3,13 @@ const plus=require('../lib/plus')
 const {leadershipRole,handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
 const {schedule}=require('../lib/jobs')
 function checkColors(p){
+  if(p.trimLS!==undefined&&!['','stars','moon','flowers','wings'].includes(p.trimLS))fail(400,'Decoração inválida.')
+  if(p.trackLS!==undefined&&p.trackLS!==''&&(typeof p.trackLS!=='string'||! /^[A-Za-z0-9]{22}$/.test(p.trackLS)))fail(400,'Música inválida.')
   for(const k of ['tintMain','tintAccent']){
     if(p[k]!==undefined && p[k]!=='' && (typeof p[k]!=='string'||!/^#[0-9a-f]{6}$/i.test(p[k])))fail(400,'Escolha uma cor válida.')
   }
 }
-const userFields=['tintMain','tintAccent','name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar','banner','riotId','rankNow','rankPeak','primaryRole','secondaryRole','favorites']
+const userFields=['trimLS','trackLS','tintMain','tintAccent','name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar','banner','riotId','rankNow','rankPeak','primaryRole','secondaryRole','favorites']
 function editProfile(p,input){
   checkColors(input)
   for(const key of userFields){

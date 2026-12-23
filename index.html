@@ -455,6 +455,17 @@ body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-mo
 #shadeRead,#shadeActions{grid-column:1/-1}
 #shadeActions{display:flex;flex-wrap:wrap;gap:6px}
 #shadeRead{font-size:11px;letter-spacing:.05em}
+
+.lsTrim{position:absolute;pointer-events:none;z-index:1;max-width:none;inset:-30%;width:160%;height:160%}
+#visitorTrim{position:absolute;left:0;top:0;width:56px;height:56px;pointer-events:none}
+.songBox{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px}
+.songBox:empty{display:none}
+.songBox iframe{border:none;border-radius:14px}
+.songBox a{text-decoration:underline}
+#savedArt{width:100%;display:block;border-radius:18px;-webkit-touch-callout:default;user-select:auto}
+#sendArt,#saveTip{margin-top:10px}
+#saveTip{font-size:12px;line-height:1.5}
+@media(max-width:680px){#savedArt{max-width:320px;margin:auto}}
 </style></head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
@@ -1180,7 +1191,7 @@ body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-mo
                 <div id="my-profile-editor-box" class="moon-card rounded-3xl p-5 space-y-4">
 <div id="myCover"></div>                    <div class="flex items-center gap-4">
                         <label class="relative cursor-pointer group shrink-0">
-                            <div id="my-profile-avatar-preview" class="w-[72px] h-[72px] rounded-full bg-moon-orchid border-2 border-moon-petal/50 flex items-center justify-center text-xl font-bold text-moon-petal overflow-hidden">
+                            <canvas aria-hidden="true" class="lsTrim" id="myTrim" width="320" height="320"></canvas><div id="my-profile-avatar-preview" class="w-[72px] h-[72px] rounded-full bg-moon-orchid border-2 border-moon-petal/50 flex items-center justify-center text-xl font-bold text-moon-petal overflow-hidden">
                                 L
                             </div>
                             <div class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-moon-petal text-moon-void flex items-center justify-center shadow-md">
@@ -1195,6 +1206,7 @@ body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-mo
                         </div>
                     </div>
 
+<div class="songBox" id="mySong"></div>
 <details class="ls-extra"><summary>Banner e perfil competitivo</summary>
 <div class="space-y-3 my-3"><label>Banner · 3:1 · GIF até 1,8 MB ou imagem<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
 <button class="team-tool" onclick="studio.remove()">Remover banner</button>
@@ -1204,6 +1216,9 @@ body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-mo
 <output id="shadeRead"></output>
 <div id="shadeActions"><button type="button" class="team-tool" id="matchLS">Combinar com o banner</button><button type="button" class="team-tool" id="clearLS">Usar padrão</button></div>
 </fieldset>
+<label>Decoração do avatar<select id="trimLS"><option value="">Sem decoração</option><option value="stars">Estrelas</option><option value="moon">Lua</option><option value="flowers">Flores</option><option value="wings">Borboletas</option></select></label>
+<label>Música do perfil · Spotify<input type="url" id="songLS" placeholder="Cole o link de uma música" maxlength="512"></label>
+
 <div class="space-y-3" id="personalFields"></div><button class="btn-lunar" onclick="saveMyProfilePage()">Salvar perfil</button></div></details>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
@@ -1345,7 +1360,7 @@ body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-mo
         <div class="moon-card rounded-3xl max-w-sm w-full p-5 space-y-4 border border-moon-petal/30">
 <div id="otherCover"></div>            <div class="flex items-start justify-between">
                 <div class="flex items-center gap-3">
-                    <div id="view-player-avatar" class="w-14 h-14 rounded-full bg-moon-orchid text-moon-petal flex items-center justify-center text-lg font-bold overflow-hidden">L</div>
+                    <div class="relative shrink-0" style="margin-top:-38px"><div id="visitorTrim"><canvas aria-hidden="true" class="lsTrim" id="otherTrim" width="320" height="320"></canvas></div><div style="margin-top:0" id="view-player-avatar" class="w-14 h-14 rounded-full bg-moon-orchid text-moon-petal flex items-center justify-center text-lg font-bold overflow-hidden">L</div></div>
                     <div>
                         <h3 id="view-player-name" class="font-display font-bold text-lg text-white">Jogadora</h3>
                         <span id="view-player-meta" class="text-xs text-moon-petal/80">Player • Flex</span>
@@ -1356,7 +1371,7 @@ body.dayLS #app-shell #my-profile-editor-box.tintedLS,body.dayLS #player-view-mo
                 </button>
             </div>
 
-<div class="ls-extra" id="otherStats"></div>
+<div class="songBox" id="otherSong"></div><div class="ls-extra" id="otherStats"></div>
             <p id="view-player-bio" class="text-xs text-moon-petal/85"></p>
             <div id="view-player-tryout-extra" class="hidden text-[11px] text-moon-petal/80 space-y-1 bg-moon-void/50 rounded-2xl p-3 border border-moon-petal/15"></div>
             <div id="view-player-roles" class="flex flex-wrap gap-1.5"></div>
@@ -1546,6 +1561,7 @@ function leadershipRole(user,roles=[]){
         }
 
         function closeModal(id) {
+            if(id==='player-view-modal')campo('otherSong').replaceChildren()
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
         }
@@ -2251,7 +2267,7 @@ function leadershipRole(user,roles=[]){
 
         function logoutAndOpenLoginGate() {
             campo('deadline').value='';campo('repeatWeeks').value='1';campo('personalFields').closest('details').open=false;
-            studio.reset();lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
+            campo('mySong').replaceChildren();campo('otherSong').replaceChildren();studio.reset();lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
             lastTest='';clearTimeout(testTimeout);pushStatus('');
             const previous=contaAtual;
             if(previous)disablePush().finally(()=>contaAPI('logout',{},previous.access_token).catch(()=>{}));
@@ -2512,6 +2528,7 @@ const ponto = (() => {
 })();
 
         function switchTab(tabName) {
+            if(tabName!=='profile')campo('mySong').replaceChildren()
             if (tabName==='ponto') ponto.executar();
             if (isCurrentUserTryout() && !['home', 'agenda', 'ponto', 'profile'].includes(tabName)) {
                 showToast('Acesso de Tryout: apenas Início, Agenda, Ponto e Perfil até a aprovação.');
@@ -4100,6 +4117,7 @@ const ponto = (() => {
             const user = getCurrentUser();
             if (!user) return;
             if(studio.busy())return showToast('Aguarde a prévia do banner.')
+            if(spotifyId(campo('songLS').value)===null)return showToast('No Spotify, use Compartilhar → Copiar link da música.')
             const options=lunarPlus.collect(user)
             const beforeHierarchy = user.hierarchy;
             const newHierarchy = document.getElementById('my-prof-hierarchy').value;
@@ -4368,6 +4386,62 @@ const ponto = (() => {
  if(match){history.replaceState(null,'',location.pathname);start(match[1])}
 })()
 
+function drawTrim(c,x,y,r,style){
+  if(!['stars','moon','flowers','wings'].includes(style))return
+  c.save();c.translate(x,y);c.scale(r/100,r/100)
+  const [a,b]={stars:['#fff7be','#ed9fff'],moon:['#bdaaff','#eefaff'],flowers:['#ffa4ce','#fff0db'],wings:['#79eefb','#d696ff']}[style]
+  const grad=c.createLinearGradient(-100,-100,100,100);grad.addColorStop(0,a);grad.addColorStop(1,b)
+  c.shadowColor='#25152c88';c.shadowBlur=3
+  c.lineWidth=6;c.strokeStyle=grad;c.beginPath();c.arc(0,0,104,0,Math.PI*2);c.stroke()
+  function oval(x,y,w,h,t,color){
+    c.beginPath();c.ellipse(x,y,w,h,t,0,Math.PI*2);c.fillStyle=color;c.fill()
+  }
+  function star(x,y,s){
+    c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=a;c.beginPath();c.moveTo(0,-1)
+    for(let i=0;i<4;i++){c.quadraticCurveTo(.12,-.12,1,0);c.rotate(Math.PI/2)}
+    c.fill();c.restore()
+  }
+  star(78,-67,24);star(-95,43,18);star(48,-96,11)
+  c.translate(-74,-72)
+  if(style==='moon'){
+    c.beginPath();c.arc(0,0,31,-1.3,1.36,true);c.bezierCurveTo(-20,17,-16,-19,8,-30);c.fillStyle=b;c.fill();star(12,0,15)
+  }else if(style==='flowers'){
+    for(let i=0;i<6;i++){oval(0,-18,11,17,0,i%2?a:b);c.rotate(Math.PI/3)}
+    oval(0,0,10,10,0,'#ffd452')
+  }else if(style==='wings'){
+    c.rotate(-.55)
+    for(const d of [-1,1]){oval(18*d,-14,15,27,.64*d,a);oval(14*d,13,12,16,-.5*d,b)}
+    oval(0,0,4,19,0,'white')
+  }else{star(0,0,36);star(38,-24,15);star(-24,33,11)}
+  c.restore()
+}
+function trimPreview(id,style){
+  const el=campo(id),c=el.getContext('2d')
+  c.clearRect(0,0,320,320);drawTrim(c,160,160,100,style)
+}
+function spotifyId(value){
+  const s=String(value||'').trim()
+  if(!s)return ''
+  return s.match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/([A-Za-z0-9]{22})\/?(?:[?#].*)?$/i)?.[1]||null
+}
+function songBox(el,id){
+  el.replaceChildren()
+  if(!/^[A-Za-z0-9]{22}$/.test(id||''))return
+  const play=document.createElement('button'),link=document.createElement('a')
+  link.href='https://open.spotify.com/track/'+id;link.target='_blank';link.rel='noopener noreferrer'
+  link.textContent='Abrir no Spotify ↗';play.textContent='♫ Ouvir música';play.type='button';play.className='team-tool'
+  play.onclick=()=>{
+    const old=el.querySelector('iframe')
+    if(old){old.remove();play.textContent='♫ Ouvir música';return}
+    const frame=document.createElement('iframe')
+    frame.title='Música do perfil no Spotify';frame.width='100%';frame.height='152'
+    frame.allow='encrypted-media; fullscreen; picture-in-picture'
+    frame.src='https://open.spotify.com/embed/track/'+id
+    el.append(frame);play.textContent='Fechar player'
+  }
+  el.append(play,link)
+}
+
 const studio=(()=>{
   const $=campo,h=escHtml
   const agents=["Astra", "Breach", "Brimstone", "Chamber", "Clove", "Cypher", "Deadlock", "Fade", "Gekko", "Harbor", "Hush", "Iso", "Jett", "KAY/O", "Killjoy", "Miks", "Neon", "Omen", "Phoenix", "Raze", "Reyna", "Sage", "Skye", "Sova", "Tejo", "Veto", "Viper", "Vyse", "Waylay", "Yoru"]
@@ -4468,11 +4542,21 @@ const studio=(()=>{
       <div id="fivePlayers" class="space-y-2">${Array.from({length:5},(_,i)=>`<label>Posição ${i+1}<select class="artSlot"><option value="">Selecionar</option>${choices}</select></label>`).join('')}</div>
       <div id="scores"><label>Lunar Stars<input type="number" id="scoreLS" min="0" max="999" value="0"></label><label>Adversário<input type="number" id="scoreThem" min="0" max="999" value="0"></label></div></div>
       <label>Mensagem opcional<input id="artCaption" maxlength="75" placeholder="Escreva uma frase curta"></label>
-      <label>Cor da arte<select id="artTheme">${["Violeta","Lavanda"].map(option).join('')}</select></label>
-      </div><div id="previewBox"><canvas width="1080" height="1350" id="artCanvas" aria-label="Prévia da arte"></canvas><p id="artHint" role="status"></p><button class="btn-lunar w-full" id="exportArt">Baixar PNG</button></div></div>`
+      <label>Cor da arte<select id="artTheme"><option value="profile">Cores do perfil</option>${["Violeta","Lavanda"].map(option).join('')}</select></label>
+      </div><div id="previewBox"><canvas width="1080" height="1350" id="artCanvas" aria-label="Prévia da arte"></canvas><img id="savedArt" hidden alt="Arte pronta para salvar"><p id="artHint" role="status"></p><button class="btn-lunar w-full" id="exportArt">Baixar PNG</button><button id="sendArt" hidden class="team-tool w-full">Compartilhar imagem</button><p id="saveTip">No celular, você também pode pressionar a imagem e escolher Salvar ou Adicionar às Fotos.</p></div></div>`
     modal.showModal()
     const slots=[...modal.querySelectorAll('.artSlot')],canvas=$('artCanvas'),ctx=canvas.getContext('2d'),cache=new Map()
-    $('artTheme').value=picker.value
+    if(!ctx.roundRect)ctx.roundRect=(x,y,w,h,r)=>{
+      ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r)
+      ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()
+    }
+    $('artTheme').value='profile'
+    let currentUrl=''
+    function release(){
+      if(currentUrl)URL.revokeObjectURL(currentUrl)
+      currentUrl=''
+    }
+    modal.addEventListener('close',release,{once:true})
     const selected=el=>el.value===''?null:people[Number(el.value)]
     const asset=src=>{
       if(!src||!(src.startsWith('/icon-')||src.startsWith('/agents/')||/^data:image\/(gif|png|jpeg|webp);base64,/.test(src)))return null
@@ -4507,11 +4591,17 @@ const studio=(()=>{
       box(x-r,y-r,2*r,2*r,r,'#443269')
       if(img)photo(img,x-r,y-r,r*2,r*2,r)
       else label((p?.name||'✦').slice(0,1).toUpperCase(),x,y+r*.32,r,2*r,'white',700,'center')
+      drawTrim(ctx,x,y,r,p?.trimLS)
     }
     async function draw(){
       const seq=++version
       const kind=+$('artType').value,one=kind===0||kind===2,p=selected($('artPlayer')),five=slots.map(selected)
-      const [,accent,shade,symbol]=themes[$('artTheme').value]
+      const choice=$('artTheme').value
+      const source=one?p:user
+      const use=choice==='profile'&&[source.tintMain,source.tintAccent].every(v=>/^#[a-f0-9]{6}$/i.test(v))
+      const mix=(color,t)=>'#'+color.slice(1).match(/../g).map(n=>Math.round(parseInt(n,16)*(1-Math.abs(t))+255*Math.max(0,t)).toString(16).padStart(2,'0')).join('')
+      const [,accent,shade,symbol]=use?['',mix(source.tintAccent,.52),mix(source.tintMain,-.29),'✦']:themes[choice==='profile'?picker.value:choice]
+      release();$('savedArt').removeAttribute('src');$('savedArt').hidden=true;canvas.hidden=false;$('sendArt').hidden=true
       const btn=$('exportArt'),msg=$('artHint')
       btn.disabled=true;msg.textContent='Preparando prévia…'
       if(one&&!covers.has(p.id))covers.set(p.id,banner(p).then(asset).catch(()=>null))
@@ -4589,12 +4679,37 @@ const studio=(()=>{
       label($('artCaption').value.trim()||['Lunar Stars  /  Player Card','Juntas na partida.','Uma nova estrela chegou!','Lunar Stars  /  Match Day'][kind],74,1265,34,850)
       label(symbol,990,1267,48,70,accent,600,'right')
       msg.textContent=error||(kind===0&&agent&&!hero?'Retrato indisponível. Usando o banner.':'PNG · 1080 × 1350 px')
-      btn.disabled=!!error
+      if(error)return
+      canvas.toBlob(blob=>{
+        if(seq!==version||!modal.open)return
+        if(!blob){msg.textContent='Falha ao gerar o PNG. Tente abrir o site no Chrome ou Safari.';return}
+        const name=['lunar-card','escalacao','boas-vindas','resultado'][kind]+'.png'
+        const url=URL.createObjectURL(blob)
+        currentUrl=url
+        const preview=$('savedArt')
+        preview.src=url;preview.hidden=false;canvas.hidden=true
+        btn.disabled=false
+        btn.onclick=()=>{
+          const link=document.createElement('a')
+          link.href=url;link.download=name;link.target='_blank';link.rel='noopener'
+          modal.append(link);link.click();link.remove()
+        }
+        if(typeof File==='function'&&navigator.share&&navigator.canShare){
+          const files=[new File([blob],name,{type:'image/png'})]
+          if(navigator.canShare({files})){
+            const share=$('sendArt');share.hidden=false
+            share.onclick=async()=>{
+              try{await navigator.share({files})}
+              catch(err){if(err.name!=='AbortError')msg.textContent='Pressione a imagem por alguns segundos para salvá-la.'}
+            }
+          }
+        }
+      },'image/png')
     }
-    $('artFields').oninput=e=>{if(e.target.id==='artPlayer')$('heroLS').value=mainOf(selected(e.target));if(e.target.id==='artEvent')fill();sync();draw()}
-    $('exportArt').onclick=()=>{
-      const link=document.createElement('a')
-      link.href=canvas.toDataURL('image/png');link.download=['lunar-card','escalacao','boas-vindas','resultado'][$('artType').value]+'.png';link.click()
+    $('artFields').oninput=e=>{
+      if(e.target.id==='artPlayer')$('heroLS').value=mainOf(selected(e.target))
+      if(e.target.id==='artEvent')fill()
+      sync();draw()
     }
     sync();draw()
   }
@@ -4653,7 +4768,13 @@ const lunarPlus=(()=>{
     const hex=v=>'#'+v.map(n=>n.toString(16).padStart(2,'0')).join('')
     palette(hex(a),hex(b))
   }
+  $('trimLS').onchange=()=>trimPreview('myTrim',$('trimLS').value)
+  $('songLS').oninput=()=>songBox($('mySong'),spotifyId($('songLS').value))
   function profile(p){
+    $('trimLS').value=p.trimLS||''
+    trimPreview('myTrim',p.trimLS)
+    $('songLS').value=p.trackLS?'https://open.spotify.com/track/'+p.trackLS:''
+    songBox($('mySong'),p.trackLS)
     palette(p.tintMain,p.tintAccent)
     $('personalFields').innerHTML=Object.entries(fields).map(([k,label])=>{
       const choices=k.startsWith('rank')?ranks:k.endsWith('Role')?roles:null
@@ -4663,6 +4784,8 @@ const lunarPlus=(()=>{
     $('coverFile').value=''
   }
   function view(p){
+    trimPreview('otherTrim',p.trimLS)
+    songBox($('otherSong'),p.trackLS)
     tint($('otherCover'),p.tintMain,p.tintAccent)
     studio.mount($('otherCover'),p)
     $('otherStats').innerHTML=Object.entries(fields).filter(([k])=>p[k]).map(([k,label])=>`<p>${label} · <b>${h(p[k])}</b></p>`).join('')
@@ -4686,6 +4809,8 @@ const lunarPlus=(()=>{
     const custom=$('swatchLS').dataset.active==='true'
     p.tintMain=custom?primary.value:''
     p.tintAccent=custom?accent.value:''
+    p.trackLS=spotifyId($('songLS').value)
+    p.trimLS=$('trimLS').value
     return studio.collect(p)
   }
   $('pwdForm').onsubmit=async e=>{
