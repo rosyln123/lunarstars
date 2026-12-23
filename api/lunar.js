@@ -196,6 +196,7 @@ module.exports=handler(async req=>{
       return {ok:true}
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
+    if(b.action==='space')return require('../lib/space')(db,m,b)
     if(b.action==='checkedIn')return {present:!!(await db.query('select 1 from ponto.lista where treino=$1 and pessoa=$2 and entrada is not null',[String(b.evento),m.uid])).rowCount}
     if(b.action==='bannerPart'){
       await limit('banner:'+m.uid,60,db)

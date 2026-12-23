@@ -1,0 +1,77 @@
+body #player-view-modal>div:has(#spacePane:not(:empty)){
+ display:grid;grid-template-columns:minmax(0, 39fr) minmax(0,61fr);gap:24px;max-width:966px!important;
+ isolation:isolate;position:relative;align-items:start;padding:22px;overflow-wrap:anywhere;overscroll-behavior:contain
+}
+#identityLS,#spacePane{min-width:0;margin:0;position:relative}
+#identityLS #otherCover{position:relative;transform:translateY(var(--move,0px))}
+#identityLS #view-player-name{font-size:1.45rem;line-height:1.25;letter-spacing:-.025em}
+#identityLS #otherStats{font-size:13px;line-height:1.5}
+#identityLS #otherCover+div>div{min-width:0}
+#identityLS #otherCover+div>button{flex-shrink:0}
+#spacePane{font-size:14px;line-height:1.5;display:grid;gap:14px;color:var(--ink,#f5f1ff);grid-template-columns:minmax(0,1fr)}
+#spacePane :is(article,details,fieldset),#identityLS #otherStats:not(:empty){
+ padding:16px;border:1px solid var(--line,#ffffff26);border-radius:19px;
+ background:var(--pane,var(--panel,#ffffff0b));backdrop-filter:blur(var(--frost,8px))
+}
+#spacePane :is(article,details[open],fieldset){display:grid;gap:11px;grid-template-columns:minmax(0,1fr);min-width:0}
+#spacePane summary{font-weight:650;cursor:pointer}
+#spacePane .rowLS{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#spacePane button,#spacePane a{border:1px solid var(--line,#ffffff29);background:var(--panel,#ffffff0b);border-radius:13px;padding:9px 13px;font-size:13px;font-weight:600;min-height:40px;color:inherit}
+#spacePane button:hover{box-shadow:inset 0 0 0 1px currentColor}
+#spacePane button[aria-pressed=true],#spacePane .primarySpace{background:var(--ink,#cfbaff)!important;color:var(--reverse,#171327)!important}
+#spacePane :is(input,select,textarea){font:inherit;width:100%;min-width:0;padding:9px;color:inherit;background:var(--field,#09081077);border-radius:10px;border:1px solid var(--line,#ffffff35);height:auto}
+#spacePane input[type=color]{height:44px;padding:4px}
+#spacePane option{color:#16121d;background:white}
+#spacePane label{display:grid;gap:4px;font-size:13px;min-width:0}
+#spacePane textarea{min-height:88px;resize:vertical}
+#spacePane .duals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#spacePane h4{font-size:19px;font-weight:650;letter-spacing:-.025em}
+#spacePane small{opacity:.8;font-size:12px}
+#spacePane img{max-width:100%;max-height:300px;border-radius:14px;object-fit:contain}
+#spacePane figure{background:#fcf8f0;padding:8px 8px 14px;color:#24202c;transform:rotate(-1deg);align-self:start;box-shadow:0 6px 20px #0002}
+#spacePane figure:nth-child(even){transform:rotate(2deg)}
+#spacePane figure img{width:100%;border-radius:1px}
+#spacePane figcaption{text-align:center;font:italic 16px Georgia,serif;margin-top:10px}
+#spacePane canvas{width:100%;max-width:340px;background:#fff;border-radius:16px;touch-action:none}
+#spacePane .envelope[open]{animation:unfoldLS .38s ease-out}
+#spacePane .saveLS{position:sticky;bottom:0;z-index:3;background:#191622;border-radius:16px;padding:9px;color:white;box-shadow:0 0 12px #0003}
+#spacePane .saveLS button{background:#b69afa!important;color:#100c1d!important}
+#spacePane .saveLS output{color:white!important;font-size:13px}
+#spacePane .discLS{background:repeating-radial-gradient(#1a1622 0 2px,#30293b 3px 4px);border-radius:50%;width:70px;height:70px;display:grid;place-items:center;animation:orbitLS 10s linear infinite}
+#spacePane .discLS img{border-radius:50%;width:40px;height:40px;object-fit:cover}
+#spacePane .passportLS{background:linear-gradient(125deg,#392956,#141221);color:white;aspect-ratio:1.65;align-content:center;padding:24px}
+#spacePane .passportLS button{color:white!important}
+.spaceFX{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1;margin:0!important}
+.spaceFX i{position:absolute;animation:driftLS 9s linear infinite;opacity:.6}
+#identityLS .stickLS{position:absolute;object-fit:contain;height:auto;transform:translate(-50%,-50%);pointer-events:none}
+#identityLS .dragLS{pointer-events:auto;cursor:grab;touch-action:none}
+@keyframes unfoldLS{from{opacity:.3;transform:translateY(8px)}}
+@keyframes driftLS{from{top:-10%}to{top:100%;transform:translateX(22px) rotate(160deg)}}
+@keyframes orbitLS{to{transform:rotate(360deg)}}
+@keyframes shineLS{to{background-position:200% center}}
+@media(min-width:801px){#identityLS{position:sticky;top:0;max-height:82dvh;overflow:auto;scrollbar-width:thin;padding:2px 8px 8px 2px}}
+@media(max-width:800px){
+ body #player-view-modal{padding:9px}
+ body #player-view-modal>div:has(#spacePane:not(:empty)){grid-template-columns:minmax(0,1fr);max-width:540px!important;padding:14px;gap:18px;max-height:94dvh}
+ #spacePane :is(input,select,textarea){font-size:16px}
+ #spacePane button{min-height:44px}
+ #spacePane .saveLS{bottom:-10px}
+}
+@media(prefers-reduced-motion:reduce){#player-view-modal *{animation:none!important;transition:none!important}}
+#otherSong[hidden]{display:none!important} #spacePane:empty{display:none} #spacePane .passportLS button{background:#272236!important} #spacePane .rowLS button{overflow-wrap:anywhere}
+body #player-view-modal #spacePane#spacePane button[aria-pressed=true],body #player-view-modal #spacePane#spacePane .saveLS button{color:#171327!important;background:#d4c2ff!important}
+body #player-view-modal #spacePane#spacePane .passportLS button{color:white!important}
+#spacePane>div:first-child{display:flex;flex-wrap:wrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:5px}
+#spacePane>div:first-child button{white-space:nowrap;flex-shrink:0}
+#spacePane>div:first-child button{padding:9px 10px}
+@media(max-width:800px){
+ #identityLS>div:has(>#view-player-delete-btn.hidden){display:none}
+ #spacePane>div:first-child{flex-wrap:wrap}
+}
+#identityLS img.stickLS{max-height:120px;max-width:40%}
+#spacePane .saveLS button{min-width:92px}
+#spacePane .saveLS output:empty{display:none}
+#spacePane .saveLS{justify-content:flex-end}
+#spacePane input[type=file]{font-size:12px}
+#spacePane>div:first-child{overflow:visible}
+#spacePane select{min-width:0}

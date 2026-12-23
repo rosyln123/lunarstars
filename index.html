@@ -544,7 +544,8 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
 #sendArt,#saveTip{margin-top:10px}
 #saveTip{font-size:12px;line-height:1.5}
 @media(max-width:680px){#savedArt{max-width:320px;margin:auto}}
-</style></head>
+</style><link rel="stylesheet" href="/space.css">
+</head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
     <!-- Fundo Estrelado -->
@@ -1287,6 +1288,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
                         </div>
                     </div>
 
+<div class="flex flex-wrap gap-2"><button type="button" class="team-tool" onclick="openPlayerViewModal(activeUserId,true)">✦ Lunar Studio</button><button type="button" class="team-tool" onclick="openPlayerViewModal(activeUserId)">Meu mural e cartas</button></div>
 <div class="songBox" id="mySong"></div>
 <details class="ls-extra"><summary>Banner e perfil competitivo</summary>
 <div class="space-y-3 my-3"><label>Banner · 3:1 · Imagem até 25 MB ou GIF até 10 MB<input id="coverFile" type="file" accept="image/gif,image/png,image/webp,image/jpeg"></label>
@@ -1439,7 +1441,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
     <!-- ==================== MODAL: FICHA DA INTEGRANTE ==================== -->
     <div id="player-view-modal" class="fixed inset-0 z-50 hidden bg-moon-void/90 backdrop-blur-lg flex items-center justify-center p-5">
         <div class="moon-card rounded-3xl max-w-sm w-full p-5 space-y-4 border border-moon-petal/30">
-<div id="otherCover"></div>            <div class="flex items-start justify-between">
+<section class="space-y-4" id="identityLS"><div id="otherCover"></div>            <div class="flex items-start justify-between">
                 <div class="flex items-center gap-3">
                     <div class="relative shrink-0" style="margin-top:-38px"><div id="visitorTrim"><canvas aria-hidden="true" class="lsTrim" id="otherTrim" width="320" height="320"></canvas></div><div style="margin-top:0" id="view-player-avatar" class="w-14 h-14 rounded-full bg-moon-orchid text-moon-petal flex items-center justify-center text-lg font-bold overflow-hidden">L</div></div>
                     <div>
@@ -1466,6 +1468,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
                     Fechar
                 </button>
             </div>
+</section><aside id="spacePane"></aside>
         </div>
     </div>
 
@@ -1642,7 +1645,7 @@ function leadershipRole(user,roles=[]){
         }
 
         function closeModal(id) {
-            if(id==='player-view-modal')campo('otherSong').replaceChildren()
+            if(id==='player-view-modal'){window.spaceLS?.close();campo('otherSong').replaceChildren()}
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
         }
@@ -2358,6 +2361,7 @@ function leadershipRole(user,roles=[]){
         }
 
         function logoutAndOpenLoginGate() {
+            closeModal('player-view-modal')
             campo('deadline').value='';campo('repeatWeeks').value='1';campo('personalFields').closest('details').open=false;
             campo('mySong').replaceChildren();campo('otherSong').replaceChildren();studio.reset();lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
             lastTest='';clearTimeout(testTimeout);pushStatus('');
@@ -4029,11 +4033,12 @@ const ponto = (() => {
             if (user && !wasTryout) switchTab('profile');
         }
 
-        function openPlayerViewModal(playerId) {
+        function openPlayerViewModal(playerId, editSpace=false) {
             const p = window.state.roster.find(x => String(x.id) === String(playerId));
             if (!p) return;
             viewingPlayerId = String(p.id);
             lunarPlus.view(p)
+            window.spaceLS?.open(p,editSpace===true)
 
             const av = document.getElementById('view-player-avatar');
             if (av) {
@@ -4863,7 +4868,7 @@ const lunarPlus=(()=>{
 
   const validColor=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)
   function tint(cover,a,b){
-    const card=cover.parentElement,ok=validColor(a)&&validColor(b)
+    const card=cover.closest('#player-view-modal>div')||cover.parentElement,ok=validColor(a)&&validColor(b)
     card.classList.toggle('tintedLS',ok)
     for(const [key,value] of [['--tintA',a],['--tintB',b]]){
       if(ok)card.style.setProperty(key,value)
@@ -5203,5 +5208,6 @@ const lunarPlus=(()=>{
 
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
+<script src="/space.js"></script>
 </body>
 </html>
