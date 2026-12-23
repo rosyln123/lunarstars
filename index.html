@@ -944,7 +944,8 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
                 .pt-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
                 #ponto-body .pt-tag{font-size:11px;color:#d1baff;background:#221f2c;border-radius:18px;padding:6px 11px;white-space:nowrap}
                 </style>
-                <div class="pt-row"><h2 class="font-display text-xl font-bold">Ponto</h2><button class="team-tool" onclick="ponto.executar()">↻ Atualizar</button></div>
+                <div class="pt-row"><h2 class="font-display text-xl font-bold">Ponto</h2><button type="button" class="team-tool" id="refreshPonto">↻ Atualizar</button></div>
+                <small id="pontoStatus" role="status" class="block text-right text-xs"></small>
                 <div id="ponto-body" class="space-y-3"></div>
             </section>
             <section id="tab-agenda" class="hidden space-y-4">
@@ -2552,6 +2553,13 @@ function leadershipRole(user,roles=[]){
 
 const ponto = (() => {
     let token, timer, revision = 0;
+    const refresh=document.getElementById('refreshPonto'), note=document.getElementById('pontoStatus');
+    refresh.onclick=()=>executar('listar','','',true);
+    function busy(on){
+        refresh.disabled=on;
+        refresh.textContent=on?'Atualizando…':'↻ Atualizar';
+        box().inert=on;
+    }
     const box = () => document.getElementById('ponto-body');
     const data = value => new Date(value).toLocaleString('pt-BR', {
         timeZone:'America/Sao_Paulo', dateStyle:'short', timeStyle:'short'
@@ -2561,15 +2569,17 @@ const ponto = (() => {
         revision++;
         clearTimeout(timer);
         token = null;
+        busy(false);note.textContent="";
         box().replaceChildren();
         clearAudit()
         campo('pendentes-email').replaceChildren()
     }
-    async function executar(acao='listar', evento='', valor='', login) {
+    async function executar(acao='listar', evento='', valor='', manual=false) {
         const rev = ++revision;
         clearTimeout(timer);
         const root = box();
-        root.inert = true;
+        busy(true);
+        note.textContent='Consultando o ponto…';
         try {
             token=contaAtual?.access_token;
             if(!token)throw Error('Entre com seu e-mail para acessar o ponto.');
@@ -2584,20 +2594,28 @@ const ponto = (() => {
                 }
             }
             render(result);
+            note.textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR');
+            if(manual)showToast('Ponto atualizado.');
         } catch(error) {
             if (revision!==rev) return;
+            note.textContent='Não foi possível atualizar. Tente novamente.';
+            if(acao==='listar'&&root.querySelector('.moon-card')){
+                note.textContent+=' Dados anteriores mantidos.';
+                showToast(error.message);
+                return;
+            }
             root.innerHTML='<button type="button" onclick="ponto.executar()">Tentar novamente</button> <button type="button" onclick="logoutAndOpenLoginGate()">Sair da conta</button>';
             root.insertAdjacentHTML('afterbegin','<p role="alert">'+escHtml(error instanceof TypeError?'Falha de conexão. Entre novamente e confira o histórico.':error.message)+'</p>');
         } finally {
-            if (revision===rev) root.inert = false;
+            if (revision===rev) busy(false);
         }
     }
-    function render({admin, treinos=[]}) {
+    function render({admin, treinos=[], events=window.state.events}) {
         const root=box(), h=escHtml
         treinos ||= []
         let html=''
         if(admin){
-            const options=window.state.events.filter(e=>/scrim|treino/i.test(e.type)&&!treinos.some(t=>t.id===String(e.id)))
+            const options=events.filter(e=>/scrim|treino/i.test(e.type)&&!treinos.some(t=>t.id===String(e.id)))
                 .sort((a,b)=>Math.abs(parseEventTimestamp(a)-Date.now())-Math.abs(parseEventTimestamp(b)-Date.now()))
                 .map(e=>`<option value="${h(e.id)}">${h(e.date)} · ${h(e.time)} · ${h(e.opponent||e.type)}</option>`).join('')
             if(options)html+=card('<form data-action="abrir"><select aria-label="Treino" class="moon-input" name="event">'+options+'</select><button>Abrir chamada · 15 min</button></form>')
@@ -2615,11 +2633,19 @@ const ponto = (() => {
                     '<label class="text-xs" for="code-'+h(t.id)+'">Código da call</label><input id="code-'+h(t.id)+'" name="value" class="moon-input" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required placeholder="······" maxlength="6" minlength="6"><button>✓　Bater ponto</button>':
                     '<textarea class="moon-input" aria-label="Motivo da ausência" required minlength="3" maxlength="500" name="value" placeholder="Motivo da ausência"></textarea><button>Enviar justificativa</button>'}</form>`
             }
-            if(admin)content+=`<details><summary>Presenças · ${list.filter(p=>p.entrada).length}/${list.length}</summary>${list.map(p=>`<div class="border-t border-white/10 py-2 mt-2"><div class="pt-row"><span>${h(p.nome)}</span><small>${status(p)} ${p.entrada?data(p.entrada).slice(-5):''}</small></div>${p.motivo?'<small>'+h(p.motivo)+'</small>':''}</div>`).join('')}</details>`
+            if(admin)content+=`<details data-list="${h(t.id)}"><summary>Presenças · ${list.filter(p=>p.entrada).length}/${list.length}</summary>${list.map(p=>`<div class="border-t border-white/10 py-2 mt-2"><div class="pt-row"><span>${h(p.nome)}</span><small>${status(p)} ${p.entrada?data(p.entrada).slice(-5):''}</small></div>${p.motivo?'<small>'+h(p.motivo)+'</small>':''}</div>`).join('')}</details>`
             if(t.aberto)html+=card(content)
-            else history+=card(me&&!me.entrada&&!me.motivo?'<details><summary>'+title+'<span>Justificar ausência</span></summary><div class="space-y-3 mt-3">'+content.slice(title.length)+'</div></details>':content)
+            else history+=card(me&&!me.entrada&&!me.motivo?'<details data-list="reason-'+h(t.id)+'"><summary>'+title+'<span>Justificar ausência</span></summary><div class="space-y-3 mt-3">'+content.slice(title.length)+'</div></details>':content)
         }
+        const draftKey=f=>JSON.stringify([f.dataset.action,f.dataset.event]);
+        const drafts=new Map([...root.querySelectorAll('form')].map(f=>[draftKey(f),f.elements[0].value]));
+        const opened=new Set([...root.querySelectorAll('details[open]')].map(el=>el.dataset.list));
         root.innerHTML=html+(history?'<h3 class="font-bold pt-2">Histórico</h3>'+history:'')
+        for(const el of root.querySelectorAll('details'))if(opened.has(el.dataset.list))el.open=true;
+        for(const f of root.querySelectorAll('form')){
+            const value=drafts.get(draftKey(f)),input=f.elements[0];
+            if(value&&(!input.options||[...input.options].some(o=>o.value===value)))input.value=value;
+        }
         root.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{
             e.preventDefault();
             const fields = new FormData(f);
