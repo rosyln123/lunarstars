@@ -23,7 +23,13 @@
 #lsInstallGuide li{margin-bottom:10px}
 #lsInstallGuide button{margin-top:10px;padding:10px 20px;border-radius:16px}
 #ls-form .installLS{float:right;margin-top:16px;color:#cfbaff;font-size:12px}
-.installLS[hidden]{display:none!important}
+.installLS[hidden],.installMobileLS{display:none!important}
+@media(max-width:839px),(pointer:coarse){
+ #ls-form .installLS{display:none!important}
+ body .installMobileLS:not([hidden]){display:flex!important;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 16px;background:#b492ff;color:#150b22;border-radius:16px;font-size:13px;font-weight:700}
+ .ls-panel .installMobileLS{margin:0 0 12px;width:100%}
+ #helloLS .installMobileLS{flex:1 0 100%}
+}
 </style>
 <script>
 (()=>{
@@ -61,7 +67,7 @@
       const li=document.createElement('li');li.textContent=text;guide.querySelector('ol').append(li)
     }
     document.querySelectorAll('.installLS').forEach(el=>el.onclick=async()=>{
-      if(promptEvent){
+      if(promptEvent&&!apple){
         const pending=promptEvent;promptEvent=null
         try{await pending.prompt();await pending.userChoice;return}catch{}
       }
@@ -580,7 +586,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
    </svg>
    <div class="ls-id">VALORANT &nbsp; / &nbsp; EQUIPE <span>✦ &nbsp; LS</span></div>
   </aside>
-  <section class="ls-panel">
+  <section class="ls-panel"><button type="button" class="installLS installMobileLS" hidden><span aria-hidden="true">↓</span> Instalar aplicativo</button>
    <div class="ls-modes" role="group" aria-label="Acesso">
     <button type="button" data-mode="login" aria-pressed="true" onclick="accessMode('login')">Entrar</button>
     <button type="button" data-mode="old" aria-pressed="false" onclick="accessMode('old')">Ativar perfil</button>
@@ -730,7 +736,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
             <!-- ==================== ABA 1: INÍCIO (HOME) ==================== -->
             <section id="tab-home" class="space-y-4">
 <div id="helloLS"><div><h2 class="font-display font-bold" id="helloName"></h2><p id="dailyLine"></p></div>
-<div class="flex gap-2 items-center"><button class="team-tool" onclick="studio.open()"><span id="seasonIcon">✦</span> Estúdio Lunar</button><select class="team-tool" id="season" aria-label="Aparência"></select></div></div>
+<div class="flex gap-2 items-center"><button class="team-tool" onclick="studio.open()"><span id="seasonIcon">✦</span> Estúdio Lunar</button><select class="team-tool" id="season" aria-label="Aparência"></select></div><button type="button" class="installLS installMobileLS" hidden><span aria-hidden="true">↓</span> Instalar aplicativo</button></div>
                 <!-- Relógio Oficial Brasília com Círculo Orbital + Próximo Alarme -->
                 <div class="moon-card rounded-3xl p-5 text-center relative overflow-hidden">
                     <div class="flex items-center justify-between text-[10px] text-moon-petal/70 uppercase tracking-widest mb-3">
