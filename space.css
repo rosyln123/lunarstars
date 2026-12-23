@@ -80,3 +80,27 @@ body #player-view-modal #spacePane#spacePane .passportLS button{color:white!impo
 @media(prefers-reduced-motion:no-preference){.spaceFX i{top:0!important}}
 /* Only the editing controls skip the expensive animated backdrop. */
 #player-view-modal .editingSpace #spacePane details{backdrop-filter:none}
+/* Keep the animated image at the visible size, independently of editor length. */
+#player-view-modal .studioBgLS{position:sticky;top:0;height:0;grid-area:1/1/2/-1;align-self:start;pointer-events:none;z-index:-2;margin:0!important}
+#player-view-modal .studioBgLS img.spaceBackdrop{inset:-22px auto auto -22px;width:calc(100% + 44px);z-index:auto}
+#player-view-modal>div:has(.studioBgLS) #identityLS{grid-area:1/1}
+#player-view-modal>div:has(.studioBgLS) #spacePane{grid-area:1/2}
+@media(max-width:800px){
+ #player-view-modal .studioBgLS{grid-row:1/3}
+ #player-view-modal>div:has(.studioBgLS) #spacePane{grid-area:2/1}
+ #player-view-modal .studioBgLS img.spaceBackdrop{inset:-14px auto auto -14px;width:calc(100% + 28px)}
+}
+@media(min-width:801px){
+ body:has(#tab-profile:not(.hidden),#player-view-modal:not(.hidden)) #starfield .star{animation-play-state:paused}
+ #player-view-modal:has(.editingSpace){backdrop-filter:none;background:#09080ef7;overscroll-behavior:contain}
+ #player-view-modal .editingSpace,#player-view-modal .editingSpace .moon-pill,#my-profile-editor-box{backdrop-filter:none;-webkit-backdrop-filter:none}
+ #player-view-modal .editingSpace #spacePane{contain:layout style}
+ body:has(#player-view-modal:not(.hidden) .editingSpace) #app-shell{visibility:hidden}
+ #identityLS #otherCover{will-change:transform}
+}
+#spacePane .moviesLS{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+#spacePane .moviesLS:empty{display:none}
+#spacePane .movieLS{display:flex;flex-direction:column;text-align:left;gap:5px;padding:5px;min-width:0;line-height:1.3}
+#spacePane .movieLS img{width:100%;aspect-ratio:2/3;object-fit:cover;max-height:none;border-radius:10px;background:var(--panel,#ffffff12)}
+#spacePane .movieLS strong{font-size:13px}
+@media(max-width:540px){#spacePane .moviesLS{grid-template-columns:repeat(2,minmax(0,1fr))}}

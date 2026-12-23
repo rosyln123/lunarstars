@@ -4361,7 +4361,13 @@ const ponto = (() => {
                     checkOwner()
                     if(e.name==='NotAllowedError'||Notification.permission!=='granted')throw Error('Permita notificações para a Lunar no navegador e no sistema do aparelho.')
                     if(!['AbortError','NetworkError','InvalidStateError'].includes(e.name)&&!/push service error/i.test(e.message))throw e
-                    if(attempt===2||navigator.onLine===false)throw Error('O navegador não conseguiu registrar os alertas. Tente outra rede e reabra o app. Se persistir, confira as permissões ou use outro navegador atualizado.')
+                    if(attempt===2||navigator.onLine===false){
+                        const brave=await navigator.brave?.isBrave?.().catch(()=>false)
+                        if(brave&&!/Android|iPhone|iPad/i.test(navigator.userAgent||'')){
+                            throw Error('No Brave, abra brave://settings/privacy e procure “Usar serviços do Google para mensagens push”. Se quiser usar esse serviço, ative a opção e reinicie o Brave. Confira a permissão da Lunar e toque em Ativar alertas. Outra opção é usar o Firefox.')
+                        }
+                        throw Error('O serviço de notificações recusou o registro. Confira a permissão do navegador e a conexão. No Brave de computador, verifique a opção de mensagens push em brave://settings/privacy.')
+                    }
                     pushStatus('Reconectando ao serviço de notificações… '+(attempt+2)+'/3')
                     await new Promise(resolve=>setTimeout(resolve,attempt?2400:800))
                 }
@@ -4940,6 +4946,7 @@ const lunarPlus=(()=>{
   }
   const primary=$('primaryLS'),accent=$('accentLS')
   function palette(a,b){
+    cancelAnimationFrame(colorFrame)
     const active=validColor(a)&&validColor(b)
     primary.value=active?a:'#9164db'
     accent.value=active?b:'#452874'
@@ -4947,7 +4954,12 @@ const lunarPlus=(()=>{
     $('shadeRead').textContent=active?primary.value+'   →   '+accent.value:'Padrão Lunar'
     tint($('myCover'),a,b)
   }
-  primary.oninput=accent.oninput=()=>palette(primary.value,accent.value)
+  let colorFrame
+  primary.oninput=accent.oninput=()=>{
+    $('swatchLS').dataset.active='true'
+    cancelAnimationFrame(colorFrame)
+    colorFrame=requestAnimationFrame(()=>palette(primary.value,accent.value))
+  }
   $('clearLS').onclick=()=>palette('','')
   $('matchLS').onclick=()=>{
     const img=$('myCover').querySelector('img')

@@ -33,9 +33,9 @@ window.spaceLS=(()=>{
  const widgets=['Sobre','Humor','Frase','Personagem','Música','Duo','Favoritos','Memórias','Assinatura']
  const num=(x,f,m=100)=>x==null?f:Math.max(0,Math.min(m,Number(x)||0))
  function close(){
-   active?.observer.disconnect();active?.resize?.disconnect();cancelAnimationFrame(active?.frame);active=null
+   active?.stopSearch?.();active?.observer.disconnect();active?.resize?.disconnect();cancelAnimationFrame(active?.frame);active=null
    panel.replaceChildren();card.classList.remove('editingSpace')
-   card.querySelectorAll('.spaceFX,.stickLS,.spaceBackdrop').forEach(e=>e.remove())
+   card.querySelectorAll('.spaceFX,.stickLS,.studioBgLS').forEach(e=>e.remove())
    for(const k of ['background','cursor','--pane','--frost'])card.style.removeProperty(k)
    name.removeAttribute('style');cover.onpointermove=null;cover.style.removeProperty('--move')
    $('otherSong').hidden=false
@@ -58,6 +58,7 @@ window.spaceLS=(()=>{
          if(entries.some(e=>e.target===cover))queuePaint(s,'stickers')
          if(s.backdrop)fitBackdrop(s)
        })
+       s.resize.observe(card)
        s.resize.observe(panel)
        s.resize.observe($('identityLS'))
        s.resize.observe(cover)
@@ -69,25 +70,35 @@ window.spaceLS=(()=>{
  function queuePaint(s,key){
    if(active!==s)return
    if(!styles.includes(key)&&!['cover','usingBanner','back','stickers'].includes(key)&&! /^(seal|size|rotate|x|y)[23]?$/.test(key))return
-   if(!s.frame)s.frame=requestAnimationFrame(()=>{s.frame=0;paint(s)})
+   s.dirty??=new Set()
+   s.dirty.add(key)
+   if(!s.frame)s.frame=requestAnimationFrame(()=>{s.frame=0;paint(s,s.dirty)})
  }
  function fitBackdrop(s){
-   const bottom=panel.offsetTop+panel.offsetHeight+16
-   s.backdrop.style.height=Math.max(card.clientHeight,bottom)+'px'
+   const h=card.clientHeight+'px'
+   if(s.backdrop.style.height!==h)s.backdrop.style.height=h
  }
- function paint(s){
+ function paint(s,dirty){
+   s.dirty=null
    if(active!==s)return
    const d=s.d,edit=s.tab==='Studio'
    if(s.frame){cancelAnimationFrame(s.frame);s.frame=0}
+   if(dirty&&[...dirty].every(k=>k==='glass'||k==='blur')){
+     const tone=card.classList.contains('brightLS')?'white':'black'
+     if(dirty.has('glass'))card.style.setProperty('--pane','color-mix(in srgb,'+tone+' '+num(d.glass,18)+'%,transparent)')
+     if(dirty.has('blur'))card.style.setProperty('--frost',num(d.blur,8,24)+'px')
+     return
+   }
    const color=d.a||s.p.tintMain||'#573589',end=d.b||s.p.tintAccent||'#201832'
    // Keep large encoded images out of inline styles and the CSS parser.
    const bg=d.usingBanner==='Sim'?cover.querySelector('img'):d.back
    if(bg!==s.bg){
      s.bg=bg
-     s.backdrop?.remove();s.backdrop=null
+     s.bgLayer?.remove();s.backdrop=null
      const src=typeof bg==='string'?bg:bg?.getAttribute('src')
      if(src&&/^data:image\/(gif|jpeg|webp|png);base64,/i.test(src)){
-       s.backdrop=image(card,src)
+       s.bgLayer=node(card,'div','','studioBgLS')
+       s.backdrop=image(s.bgLayer,src)
        s.backdrop.className='spaceBackdrop'
        fitBackdrop(s)
      }
@@ -128,6 +139,7 @@ window.spaceLS=(()=>{
    }
    cover.onpointermove=d.tilt==='Sim'&&!reduced.matches?e=>cover.style.setProperty('--move',((e.clientY-cover.getBoundingClientRect().top)/cover.offsetHeight-.5)*10+'px'):null
    cover.onpointerleave=()=>cover.style.removeProperty('--move')
+   if(dirty&&![...dirty].some(k=>/^(stickers|seal|x|y|size|rotate)[23]?$/.test(k)))return
    s.stickers??=new Map()
    for(const n of ['','2','3']){
      const src=d['seal'+n],old=s.stickers.get(n)
@@ -186,6 +198,7 @@ window.spaceLS=(()=>{
  }
  function render(s){
    if(active!==s)return
+   s.stopSearch?.();s.stopSearch=null
    const {p,d,own,tab}=s
    panel.replaceChildren()
    card.classList.toggle('editingSpace',tab==='Studio'&&!s.preview)
@@ -219,6 +232,12 @@ window.spaceLS=(()=>{
      return
    }
    function favorites(){
+     if(d.movies?.length){
+       node(panel,'h4','Filmes favoritos')
+       const shelf=node(panel,'div','','moviesLS')
+       for(const m of d.movies)movieCard(shelf,m)
+       if(!d.favorites)return
+     }
      const g=grid(panel)
      for(const t of lines(d.favorites))node(box(g),'div','✦  '+t)
      if(!g.children.length)node(panel,'small','Sem favoritos por enquanto.')
@@ -247,7 +266,7 @@ window.spaceLS=(()=>{
          btn(b,'Desfazer duo',()=>remove(s,s.items.find(t=>t.kind==='duo'&&t.reply)?.id||s.duoItem))
        }
      }
-     if(k==='Favoritos'&&d.favorites)favorites()
+     if(k==='Favoritos'&&(d.favorites||d.movies?.length))favorites()
      if(k==='Memórias'&&(d.links||[0,1,2,3,4,5].some(i=>d['photo'+i])))photos(panel,d)
      if(k==='Assinatura'&&d.tags)node(panel,'small',d.tags)
      if(d.divider&&d.divider!=='Nenhuma'&&panel.children.length>before)node(panel,'center',d.divider)
@@ -348,11 +367,73 @@ window.spaceLS=(()=>{
        const ratio=Math.min(1,w/Math.max(im.width,im.height))
        c.width=Math.max(1,im.width*ratio);c.height=Math.max(1,im.height*ratio)
        c.getContext('2d').drawImage(im,0,0,c.width,c.height)
-       const src=c.toDataURL('image/webp',.78)
+       const blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',.78))
+       if(!blob||blob.size>172500)continue
+       const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Falha ao ler imagem.'));reader.readAsDataURL(blob)})
        if(src.length<230000)return src
      }
      throw Error('Use uma imagem menor.')
    }finally{im.close()}
+ }
+ // Only the movie title goes to Cinemeta. Store IDs, never arbitrary image URLs.
+ function movieCard(parent,m,action,label){
+   const el=action?btn(parent,'',action,'movieLS'):node(parent,'div','','movieLS')
+   const im=node(el,'img')
+   im.loading='lazy';im.decoding='async';im.alt='';im.referrerPolicy='no-referrer'
+   const sizes=label==='Adicionar'?['medium','small']:['large','medium','small']
+   const load=()=>{if(sizes.length)im.src='https://images.metahub.space/poster/'+sizes.shift()+'/'+m.id+'/img'
+     else im.replaceWith(node(document.createDocumentFragment(),'small','Sem capa'))}
+   im.onerror=load;load()
+   node(el,'strong',m.title)
+   node(el,'small',[m.year,label].filter(Boolean).join(' · '))
+ }
+ function films(b,s){
+   const d=s.d
+   const label=node(b,'label','Filmes favoritos')
+   const input=node(label,'input')
+   input.type='search';input.placeholder='Buscar pelo nome do filme';input.maxLength=100;input.autocomplete='off'
+   node(b,'small','Busca pelo Cinemeta. Toque na capa para adicionar e salve o Studio.')
+   const status=node(b,'small');status.ariaLive='polite'
+   const results=node(b,'div','','moviesLS'),chosen=node(b,'div','','moviesLS')
+   let timer,request
+   s.stopSearch=()=>{clearTimeout(timer);request?.abort()}
+   function selected(){
+     chosen.replaceChildren()
+     for(const m of d.movies||[])movieCard(chosen,m,()=>{
+       d.movies=d.movies.filter(x=>x.id!==m.id);selected();status.textContent='Filme removido.'
+     },'Remover')
+   }
+   selected()
+   async function search(q){
+     const controller=request=new AbortController()
+     const deadline=setTimeout(()=>controller.abort(),8000)
+     try{
+       const response=await fetch('https://v3-cinemeta.strem.io/catalog/movie/top/search='+encodeURIComponent(q)+'.json',
+         {signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+       if(!response.ok)throw Error()
+       const data=await response.json()
+       if(request!==controller||!input.isConnected)return
+       for(const item of (data.metas||[]).filter(t=>t.type==='movie'&&/^tt\d{5,12}$/.test(t.id)&&typeof t.name==='string').slice(0,6)){
+         const m={id:item.id,title:item.name.slice(0,160),year:String(item.releaseInfo||'').match(/\d{4}/)?.[0]||''}
+         movieCard(results,m,()=>{
+           if(d.movies?.some(x=>x.id===m.id)){status.textContent='Esse filme já está nos favoritos.';return}
+           if(d.movies?.length>=12){status.textContent='Você pode escolher até 12 filmes.';return}
+           d.movies=[...(d.movies||[]),m]
+           input.value='';results.replaceChildren();selected();status.textContent='Adicionado · '+m.title
+         },'Adicionar')
+       }
+       status.textContent=results.childElementCount?'Escolha a capa e confira o ano.':'Nenhum resultado. Tente o título original.'
+     }catch{
+       if(request===controller&&input.isConnected)status.textContent='Busca indisponível. Tente novamente ou use os favoritos em texto.'
+     }finally{clearTimeout(deadline)}
+   }
+   input.oninput=()=>{
+     s.stopSearch();request=null;results.replaceChildren()
+     const q=input.value.trim()
+     status.textContent=q?'Buscando…':''
+     if(q)timer=setTimeout(()=>search(q),550)
+   }
+   input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);const q=input.value.trim();if(q){request?.abort();results.replaceChildren();search(q)}}}
  }
  function editor(s){
    const {d,p}=s
@@ -426,7 +507,8 @@ window.spaceLS=(()=>{
    field(b,'quotes','Frases rotativas · uma por linha','area');field(b,'tags','Assinatura');field(b,'match','Frase do duo')
    b=group('05   ·   Playlist e favoritos')
    field(b,'songs','Spotify · um link de música por linha, até 5 incluindo a principal','area')
-   field(b,'favorites','Jogos, filmes e outros favoritos · um por linha','area')
+   films(b,s)
+   field(b,'favorites','Jogos, filmes e outros favoritos em texto · um por linha','area')
    file(b,'hero','Personagem favorito')
    b=group('06   ·   Polaroids e retrospectiva')
    for(let i=0;i<6;i++){file(b,'photo'+i,'Memória '+(i+1));field(b,'caption'+i,'Legenda '+(i+1))}
