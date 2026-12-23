@@ -372,13 +372,27 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 .ls-brand{font-size:19px}
 .ls-orbit{width:74px}
 }
-</style></head>
+</style><style>
+.ls-extra{font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.ls-extra summary{cursor:pointer;color:#d1baff;font-weight:600}
+.ls-extra label{display:block;color:#d1baff}
+.ls-extra :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;min-width:0;padding:10px;background:#0c0b10;color:white;border:1px solid #484253;border-radius:14px;margin-top:4px}
+.ls-extra input[type=checkbox]{accent-color:#b492ff;vertical-align:middle}
+.ls-extra .btn-lunar{padding:11px 14px;font-weight:700;border-radius:16px}
+#plusDialog{margin:auto;max-height:90dvh;width:min(94vw,560px);background:#141318;color:white;border-radius:24px;border:1px solid #ffffff20;padding:20px}
+#plusDialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
+#player-view-modal>div{max-height:90dvh;overflow:auto}
+#plusError{color:#efcbbb}
+@media(max-width:760px){.ls-extra :is(input,textarea,select){font-size:16px}}
+</style>
+</head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
     <!-- Fundo Estrelado -->
     <div id="starfield"></div>
 
     <!-- ==================== TELA DE LOGIN OBRIGATÓRIA ==================== -->
+<dialog id="plusDialog" class="ls-extra space-y-3"></dialog>
     <div id="login-gate-screen">
  <main class="ls-frame">
   <aside class="ls-art">
@@ -419,6 +433,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
       <input id="replacement" hidden type="password" placeholder="Nova senha • mínimo 8 caracteres" autocomplete="new-password" aria-label="Nova senha">
       <label class="ls-choice"><input type="checkbox" id="no-pin" onchange="legacyChoice()"> Meu perfil nunca teve PIN</label>
      </div>
+     <label class="ls-choice flex text-xs mt-3"><input id="rememberTab" type="checkbox">Manter nesta aba por até 12 horas</label>
      <button type="submit" id="login-submit"><span>Entrar</span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5 M5 5H19V19"/></svg></button>
     </form>
     <div id="login-msg" role="status" tabindex="-1"></div>
@@ -473,7 +488,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
     </div>
-    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.8</div>
+    <div class="ls-version">LUNAR STARS &nbsp; / &nbsp; V2.9</div>
   </section>
  </main>
 </div>
@@ -721,6 +736,8 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                         <span>Com a aba aberta, o toque se repete 3 vezes no início. Quem não confirmar na Agenda recebe lembretes após 5 e 10 minutos. Para receber push, ative os alertas no Início.</span>
                     </div>
 
+<details class="ls-extra"><summary>Prazo e repetição</summary><div class="space-y-3 my-3"><label>Confirmar até · Brasília<input type="datetime-local" id="deadline"></label>
+<label>Repetição semanal<select id="repeatWeeks"><option value="1">Só este evento</option><option value="2">2 semanas</option><option value="3">3 semanas</option><option value="4">4 semanas</option><option value="5">5 semanas</option></select></label></div></details>
                     <button onclick="saveEvent()" class="btn-lunar w-full py-3.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
                         <i data-lucide="alarm-clock-check" class="w-4 h-4"></i>
                         <span>Salvar e agendar avisos</span>
@@ -757,6 +774,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                     </div>
                 </div>
 
+<div class="flex gap-2 flex-wrap"><button class="team-tool" onclick="lunarPlus.calendar()">Calendário mensal</button><button hidden id="lsHistory" class="team-tool" onclick="lunarPlus.history()">Lixeira e versões</button></div>
                 <div id="agenda-list" class="space-y-3"></div>
             </section>
 
@@ -795,10 +813,12 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                 </div>
 
                 <!-- Lista de Pastas de Mapas -->
+<button class="team-tool" onclick="lunarPlus.favorites()">★ Mapas favoritos</button>
                 <div id="map-folders-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
 
                 <!-- Detalhe da Pasta Aberta -->
                 <div id="map-folder-detail" class="hidden space-y-4">
+<div class="flex gap-2 flex-wrap"><button class="team-tool" onclick="lunarPlus.board()">Prancheta tática</button><button class="team-tool" onclick="lunarPlus.notes()">Meu mapa</button></div>
                     <div class="moon-card rounded-3xl p-4 space-y-4 border border-moon-petal/35">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
@@ -1057,6 +1077,11 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
             <!-- ==================== ABA 6: MEU PERFIL ==================== -->
             <section id="tab-profile" class="hidden space-y-4">
                 <div class="flex items-center gap-3 px-2"><img width="44" height="44" class="rounded-full" alt="" src="/icon-192.png?v=24"><div><strong>Lunar Stars</strong><p class="text-xs text-moon-petal/70">Meu perfil</p></div></div>
+                <details class="ls-extra moon-card p-4"><summary>Segurança · Alterar senha</summary>
+                <form id="pwdForm" class="space-y-3 mt-3"><label>Senha atual<input type="password" name="current" required autocomplete="current-password"></label>
+                <label>Nova senha<input type="password" name="next" autocomplete="new-password" required minlength="8" maxlength="256"></label>
+                <label>Repita a nova senha<input type="password" name="repeat" required autocomplete="new-password"></label>
+                <p>Ao trocar a senha, só esta sessão permanece aberta.</p><button class="btn-lunar">Alterar senha</button></form></details>
                 <div id="tryout-profile-lock-box" class="hidden moon-card rounded-3xl p-6 text-center space-y-3 border border-violet-400/35">
                     <div class="w-14 h-14 rounded-full bg-violet-500/20 text-violet-200 flex items-center justify-center mx-auto">
                         <i data-lucide="hourglass" class="w-7 h-7"></i>
@@ -1069,6 +1094,10 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
 
                 <!-- Formulário do Próprio Perfil -->
                 <div id="my-profile-editor-box" class="moon-card rounded-3xl p-5 space-y-4">
+<div id="myCover"></div><details class="ls-extra"><summary>Banner e perfil competitivo</summary>
+<div class="space-y-3 my-3"><label>Banner · formato 3:1<input id="coverFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
+<button class="team-tool" onclick="campo('myCover').replaceChildren()">Remover banner</button>
+<div class="space-y-3" id="personalFields"></div><button class="btn-lunar" onclick="saveMyProfilePage()">Salvar perfil</button></div></details>
                     <div class="flex items-center gap-4">
                         <label class="relative cursor-pointer group shrink-0">
                             <div id="my-profile-avatar-preview" class="w-[72px] h-[72px] rounded-full bg-moon-orchid border-2 border-moon-petal/50 flex items-center justify-center text-xl font-bold text-moon-petal overflow-hidden">
@@ -1237,6 +1266,7 @@ nav .planet-horizon{margin-bottom:max(6px,env(safe-area-inset-bottom))}
                 </button>
             </div>
 
+<div id="otherCover"></div><div class="ls-extra" id="otherStats"></div>
             <p id="view-player-bio" class="text-xs text-moon-petal/85"></p>
             <div id="view-player-tryout-extra" class="hidden text-[11px] text-moon-petal/80 space-y-1 bg-moon-void/50 rounded-2xl p-3 border border-moon-petal/15"></div>
             <div id="view-player-roles" class="flex flex-wrap gap-1.5"></div>
@@ -1697,6 +1727,7 @@ function leadershipRole(user,roles=[]){
                 if(current && typeof row.admin==="boolean")current.admin=row.admin;
                 if(current){
                     current.audit=!!row.audit
+                    campo('lsHistory').hidden=!current.admin
                     campo('auditBox').hidden=!current.audit
                     if(!current.audit)clearAudit()
                     if(!current.admin){campo('pendentes-email').replaceChildren();if(currentRosterSubtab==='approve')switchRosterSubtab('members')}
@@ -1718,7 +1749,7 @@ function leadershipRole(user,roles=[]){
                 return false;
             }finally{cloudReading=false;}
         }
-        function persistState(){
+        function persistState(options={}){
             if(!contaAtual||!knownCloudVersion)return Promise.resolve(false);
             window.state.updatedAt=Date.now();
             const data=structuredClone(window.state),owner=contaAtual,generation=writeGeneration;
@@ -1726,9 +1757,10 @@ function leadershipRole(user,roles=[]){
                 if(owner!==contaAtual||generation!==writeGeneration)return false;
                 isPushing=true;
                 try{
-                    const result=await contaAPI('save',{data,version:knownCloudVersion},owner.access_token);
+                    const result=await contaAPI('save',{data,version:knownCloudVersion,notify:options.notify},owner.access_token);
                     if(owner!==contaAtual||generation!==writeGeneration)return false;
                     knownCloudVersion=result.version;
+                    if(result.mail)showToast(result.mail,8000);
                     if(result.warning)setTimeout(()=>showToast(result.warning,8000),900);
                     return true;
                 }catch(e){
@@ -1851,6 +1883,7 @@ function leadershipRole(user,roles=[]){
                 if(!access.perfil){await contaAPI('logout',{},auth.access_token);pendingRequest();return;}
                 contaAtual={access_token:auth.access_token,admin:access.admin,email};
                 if(!await fetchFromNeon(true)){contaAtual=null;throw Error('Tente entrar novamente com seu e-mail.');}
+                lunarPlus.retain();
                 autoEnableAlertsOnAction();
                 campo('ls-form').reset();loginNotice('');
                 completeLogin(access.perfil);
@@ -2126,6 +2159,8 @@ function leadershipRole(user,roles=[]){
         }
 
         function logoutAndOpenLoginGate() {
+            campo('deadline').value='';campo('repeatWeeks').value='1';campo('personalFields').closest('details').open=false;
+            lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
             lastTest='';clearTimeout(testTimeout);pushStatus('');
             const previous=contaAtual;
             if(previous)disablePush().finally(()=>contaAPI('logout',{},previous.access_token).catch(()=>{}));
@@ -2793,6 +2828,7 @@ const ponto = (() => {
                     : `<i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Confirmar Presença</span>`;
             }
 
+            if(checkinBtn&&!isConfirmed&&lunarPlus.expired(hero))checkinBtn.textContent='Prazo encerrado'
             if (confirmedList) {
                 if (confirmedIds.length === 0) {
                     confirmedList.innerHTML = `<span class="text-moon-petal/60">Nenhuma confirmação ainda.</span>`;
@@ -2814,6 +2850,7 @@ const ponto = (() => {
                 showToast('Nenhum compromisso ativo para confirmar.');
                 return;
             }
+            if(lunarPlus.expired(hero)&&!hero.confirmedIds?.includes(String(user.id)))return showToast('Prazo encerrado.')
             hero.confirmedIds = Array.isArray(hero.confirmedIds) ? hero.confirmedIds : [];
             const uid = String(user.id);
             if (hero.confirmedIds.includes(uid)) {
@@ -2896,7 +2933,11 @@ const ponto = (() => {
             };
 
             window.state.events = Array.isArray(window.state.events) ? window.state.events : [];
-            window.state.events.push(newEv);
+            const batch=lunarPlus.prepare(newEv)
+            if(!batch.length)return
+            window.state.events.push(...batch)
+            campo('deadline').value=''
+            campo('repeatWeeks').value='1' 
             const synced = persistState();
 
             autoEnableAlertsOnAction();
@@ -2983,11 +3024,12 @@ const ponto = (() => {
                         </div>
 
                         ${lineupHTML}
+                        ${lunarPlus.eventTools(ev)}
 
                         <div class="flex items-center justify-between pt-1 border-t border-moon-petal/10">
                             <span class="text-[11px] text-moon-petal/75">${(ev.confirmedIds || []).length} confirmada(s)</span>
                             <button onclick="toggleEventCheckin('${escHtml(ev.id)}')" class="${confirmed ? 'moon-pill text-emerald-300' : 'btn-lunar'} px-3 py-1.5 rounded-xl text-[11px] font-bold">
-                                ${confirmed ? 'Confirmada ✓' : 'Confirmar Presença'}
+                                ${confirmed ? 'Confirmada ✓' : lunarPlus.expired(ev)?'Prazo encerrado':'Confirmar Presença'}
                             </button>
                         </div>
                     </div>
@@ -3016,6 +3058,7 @@ const ponto = (() => {
             const ev = (window.state.events || []).find(e => String(e.id) === String(id));
             const user = getCurrentUser();
             if (!ev || !user) return;
+            if(lunarPlus.expired(ev)&&!ev.confirmedIds?.includes(String(user.id)))return showToast('Prazo encerrado.')
             ev.confirmedIds = Array.isArray(ev.confirmedIds) ? ev.confirmedIds : [];
             const uid = String(user.id);
             if (ev.confirmedIds.includes(uid)) {
@@ -3028,17 +3071,8 @@ const ponto = (() => {
             renderHome();
         }
 
-        function deleteEvent(id) {
-            if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
-            if (isCurrentUserTryout()) return;
-            window.state.events = (window.state.events || []).filter(e => String(e.id) !== String(id));
-            persistState({ allowShrink: true });
-            renderAgenda();
-            renderHome();
-            showToast('Compromisso removido.');
-        }
+        function deleteEvent(id) { lunarPlus.edit(id,true) }
 
-        /* ==================== ABA 4: COMPOSIÇÕES POR MAPA ==================== */
         function createMapFolder() {
             if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const input = document.getElementById('new-map-folder-name');
@@ -3182,6 +3216,7 @@ const ponto = (() => {
             if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const folder = (window.state.mapFolders || []).find(f => String(f.id) === String(activeMapFolderId));
             if (!folder) return;
+            folder.revision=crypto.randomUUID()
             folder.playbook = {
                 pistol: (document.getElementById('pb-pistol')?.value || '').trim(),
                 defaultPlay: (document.getElementById('pb-default')?.value || '').trim(),
@@ -3277,6 +3312,7 @@ const ponto = (() => {
             }
 
             folder.comps = Array.isArray(folder.comps) ? folder.comps : [];
+            folder.revision=crypto.randomUUID()
             folder.comps.unshift({
                 id: 'comp_' + Date.now(),
                 title,
@@ -3306,6 +3342,7 @@ const ponto = (() => {
             if(!contaAtual?.admin)return showToast('Apenas a liderança pode alterar os dados da equipe.');
             const folder = (window.state.mapFolders || []).find(f => String(f.id) === String(activeMapFolderId));
             if (!folder) return;
+            folder.revision=crypto.randomUUID()
             folder.comps = (folder.comps || []).filter(c => String(c.id) !== String(compId));
             persistState({ allowShrink: true });
             renderActiveMapFolder();
@@ -3769,6 +3806,7 @@ const ponto = (() => {
             const p = window.state.roster.find(x => String(x.id) === String(playerId));
             if (!p) return;
             viewingPlayerId = String(p.id);
+            lunarPlus.view(p)
 
             const av = document.getElementById('view-player-avatar');
             if (av) {
@@ -3894,6 +3932,7 @@ const ponto = (() => {
             if (!user) return;
             applyTryoutProfileLock();
 
+            lunarPlus.profile(user)
             const av = document.getElementById('my-profile-avatar-preview');
             if (av) {
                 av.innerHTML = user.avatar
@@ -3956,16 +3995,19 @@ const ponto = (() => {
                 canvas.getContext('2d').drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,112,112);
                 image.close();
                 user.avatar=canvas.toDataURL('image/webp',0.74);rememberPhoto();
-                persistState();
-                refreshAllViews(false);
+                if(!await persistState())return;
+                const preview=campo('my-profile-avatar-preview')
+                preview.innerHTML=renderAvatarHTML(user,'w-full h-full')
+                refreshAllViews(true)
                 showToast('Foto de perfil atualizada!');
             };
             reader.readAsDataURL(file);
         }
 
-        function saveMyProfilePage() {
+        async function saveMyProfilePage() {
             const user = getCurrentUser();
             if (!user) return;
+            lunarPlus.collect(user)
             const beforeHierarchy = user.hierarchy;
             const newHierarchy = document.getElementById('my-prof-hierarchy').value;
 
@@ -3987,7 +4029,7 @@ const ponto = (() => {
                 }
             }
 
-            persistState();
+            if(!await persistState())return;
             refreshAllViews(false);
             rememberPhoto();showToast('Perfil salvo com sucesso!');
         }
@@ -4158,6 +4200,7 @@ const ponto = (() => {
             renderLoginGate();
 
             updateLiveClock();
+            lunarPlus.resume()
             setInterval(() => {
                 updateLiveClock();
                 checkScheduledAlarms();
@@ -4193,6 +4236,265 @@ const ponto = (() => {
 
             if (window.lucide) lucide.createIcons();
         }
+
+const lunarPlus=(()=>{
+  const $=campo,h=escHtml,api=(action,body={})=>contaAPI(action,body,contaAtual.access_token)
+  const fields={riotId:'Riot ID',rankNow:'Elo atual',rankPeak:'Maior elo',primaryRole:'Função principal',secondaryRole:'Função secundária',favorites:'Agentes favoritos'}
+  const opts=(labels,v)=>labels.map(x=>`<option ${x===v?'selected':''}>${h(x)}</option>`).join('')
+  const roles=['','Duelista','Controlador','Iniciador','Sentinela','Flex','IGL']
+  const ranks=['','Sem elo',...['Ferro','Bronze','Prata','Ouro','Platina','Diamante','Ascendente','Imortal'].flatMap(x=>[1,2,3].map(y=>x+' '+y)),'Radiante']
+  function cover(v){return /^data:image\/(webp|jpeg|png);base64,/.test(v)?`<img alt="Banner" class="w-full rounded-2xl object-cover" style="aspect-ratio:3" src="${h(v)}">`:''}
+  function profile(p){
+    $('personalFields').innerHTML=Object.entries(fields).map(([k,label])=>{
+      const choices=k.startsWith('rank')?ranks:k.endsWith('Role')?roles:null
+      return `<label>${label}${choices?`<select id="ls-${k}">${opts(choices,p[k])}</select>`:`<input id="ls-${k}" maxlength="100" placeholder="${k==='riotId'?'Nick#TAG':'Jett, Sage, Omen'}" value="${h(p[k]||'')}">`}</label>`
+    }).join('')
+    $('myCover').innerHTML=cover(p.banner)
+    $('coverFile').value=''
+  }
+  function view(p){
+    $('otherCover').innerHTML=cover(p.banner)
+    $('otherStats').innerHTML=Object.entries(fields).filter(([k])=>p[k]).map(([k,label])=>`<p>${label} · <b>${h(p[k])}</b></p>`).join('')
+  }
+  async function shrink(file,w,ht,max,fit=false){
+    if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>10000000)throw Error('Use uma imagem JPG, PNG ou WebP de até 10 MB.')
+    const im=await createImageBitmap(file),c=document.createElement('canvas')
+    c.width=w;c.height=ht
+    const scale=(fit?Math.min:Math.max)(w/im.width,ht/im.height)
+    c.getContext('2d').drawImage(im,(w-im.width*scale)/2,(ht-im.height*scale)/2,im.width*scale,im.height*scale)
+    im.close()
+    for(const q of [.8,.62,.45,.28,.15]){
+      const output=c.toDataURL('image/webp',q)
+      if(output.length<max)return output
+    }
+    throw Error('Imagem muito detalhada. Escolha uma menor.')
+  }
+  $('coverFile').onchange=async e=>{
+    const user=getCurrentUser()
+    try{const src=await shrink(e.target.files[0],450,150,29500);if(user===getCurrentUser())$('myCover').innerHTML=cover(src)}
+    catch(err){showToast(err.message)}
+  }
+  function collect(p){
+    for(const k in fields)p[k]=$('ls-'+k).value.trim()
+    p.banner=$('myCover').querySelector('img')?.src||''
+  }
+  $('pwdForm').onsubmit=async e=>{
+    e.preventDefault()
+    const form=e.target,btn=form.querySelector('button')
+    if(form.elements.next.value!==form.elements.repeat.value)return showToast('As senhas não coincidem.')
+    btn.disabled=true
+    try{
+      await api('password',{current:form.elements.current.value,next:form.elements.next.value})
+      form.reset();form.parentElement.open=false;showToast('Senha alterada. As outras sessões foram encerradas.')
+    }catch(err){showToast(err.message)}finally{btn.disabled=false}
+  }
+  const session='ls-tab-v29'
+  function forget(){try{sessionStorage.removeItem(session)}catch{}}
+  function retain(){
+    forget()
+    if($('rememberTab').checked)try{sessionStorage.setItem(session,contaAtual.access_token)}catch{}
+  }
+  async function resume(){
+    let token
+    try{token=sessionStorage.getItem(session)}catch{}
+    if(!token)return
+    enviandoConta=true
+    try{
+      const me=await contaAPI('me',{},token)
+      if(!me.perfil)throw Error()
+      contaAtual={access_token:token,admin:me.admin,email:me.email}
+      if(!await fetchFromNeon(true))throw Error()
+      completeLogin(me.perfil)
+    }catch{forget();contaAtual=null;loginNotice('Entre novamente para continuar.')}
+    finally{enviandoConta=false}
+  }
+  const dialog=$('plusDialog')
+  function open(title,content){
+    dialog.innerHTML=`<div class="pt-row"><h2 class="font-display text-lg font-bold">${h(title)}</h2><button type="button" class="team-tool" onclick="this.closest('dialog').close()">Fechar</button></div>${content}<p id="plusError" role="alert"></p>`
+    if(!dialog.open)dialog.showModal()
+  }
+  dialog.onclose=()=>dialog.replaceChildren()
+  const expired=e=>e.deadline&&Date.parse(e.deadline+'-03:00')<=Date.now()
+  const shift=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10)
+  const eventLabel=e=>[e.type,e.opponent].filter(Boolean).join(' · ')
+  function prepare(ev){
+    const items=[]
+    for(let i=0;i<Number($('repeatWeeks').value);i++){
+      const item=structuredClone(ev)
+      if(i){item.id='ev_'+crypto.randomUUID();item.date=shift(ev.date,i*7)}
+      const deadline=$('deadline').value
+      if(deadline){
+        item.deadline=shift(deadline.slice(0,10),i*7)+deadline.slice(10)
+        if(expired(item)||item.deadline>item.date+'T'+item.time){showToast('Use um prazo futuro até o início do treino.');return []}
+      }
+      items.push(item)
+    }
+    if(items.some(i=>window.state.events.some(e=>e.date===i.date&&e.time===i.time))&&!confirm('Já há compromisso neste horário. Agendar mesmo assim?'))return []
+    return items
+  }
+  function eventTools(e){
+    const date=e.deadline?formatEventDateBR(e.deadline.slice(0,10))+' às '+e.deadline.slice(11):''
+    return `<div class="flex gap-2 flex-wrap items-center text-xs">${date?`<span>${expired(e)?'Prazo encerrado':'Confirmar até'} · ${h(date)} BRT</span>`:''}${canManageTrials()?`<button class="team-tool" data-id="${h(e.id)}" onclick="lunarPlus.edit(this.dataset.id)">Editar horário e prazo</button>`:''}</div>`
+  }
+  function edit(id,cancel=false){
+    if(!canManageTrials())return
+    const ev=window.state.events.find(e=>String(e.id)===String(id)),v=knownCloudVersion
+    if(!ev)return
+    open(cancel?'Cancelar compromisso':'Editar compromisso',`<form id="eventUpdate" class="space-y-3"><p>${h(eventLabel(ev))} · ${h(ev.date)} · ${h(ev.time)}</p>
+      ${cancel?'':`<label>Data<input required type="date" name="day" value="${h(ev.date)}"></label><label>Hora de Brasília<input required type="time" name="hour" value="${h(ev.time)}"></label><label>Prazo para confirmar · opcional<input type="datetime-local" name="until" value="${h(ev.deadline||'')}"></label><p>Ao mudar o horário, a equipe precisará confirmar novamente.</p>`}
+      <label><input type="checkbox" name="mail"> Avisar por e-mail todos os perfis ativos e aprovados, inclusive Tryouts</label>
+      <button class="btn-lunar">${cancel?'Confirmar cancelamento':'Salvar alterações'}</button></form>`)
+    $('eventUpdate').onsubmit=async event=>{
+      event.preventDefault()
+      const form=event.target,f=form.elements
+      if(v!==knownCloudVersion||!window.state.events.includes(ev))return $('plusError').textContent='Agenda atualizada. Reabra o compromisso.'
+      if(cancel)window.state.events=window.state.events.filter(x=>x!==ev)
+      else{
+        const date=f.day.value,time=f.hour.value,deadline=f.until.value
+        const moved=date!==ev.date||time!==ev.time
+        if(!moved&&deadline===(ev.deadline||''))return $('plusError').textContent='Nenhuma alteração.'
+        if(deadline&&(deadline>date+'T'+time||expired({deadline})))return $('plusError').textContent='Escolha um prazo futuro até o início do treino.'
+        if(moved&&window.state.events.some(x=>x!==ev&&x.date===date&&x.time===time)&&!confirm('Já há um compromisso nesse horário. Continuar?'))return
+        if(moved)ev.confirmedIds=[]
+        Object.assign(ev,{date,time,deadline})
+      }
+      form.querySelector('button').disabled=true
+      const notify=f.mail.checked
+      dialog.close()
+      const ok=await persistState({notify:notify?id:null})
+      renderHome();renderAgenda()
+      if(ok&&!notify)showToast('Agenda atualizada.')
+    }
+  }
+  function calendar(){
+    let month=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).slice(0,7)+'-01'
+    open('Calendário', '<div id="calendarBody"></div>')
+    function draw(){
+      const d=new Date(month+'T12:00Z'),days=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
+      $('calendarBody').innerHTML=`<div class="pt-row"><button class="team-tool" id="prevMonth">Anterior</button><b>${d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b><button id="nextMonth" class="team-tool">Próximo</button></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr))" class="gap-1 text-center my-3">${Array.from('DSTQQSS').map(s=>'<span>'+s+'</span>').join('')}${'<span></span>'.repeat(d.getUTCDay())}${Array.from({length:days},(_,i)=>`<button data-day="${i}" style="min-height:36px;border-radius:12px" class="${window.state.events.some(e=>e.date===shift(month,i))?'btn-lunar':''}">${i+1}</button>`).join('')}</div><div id="dayList">Selecione uma data.</div>`
+      for(const delta of [-1,1])$(delta<0?'prevMonth':'nextMonth').onclick=()=>{d.setUTCMonth(d.getUTCMonth()+delta);month=d.toISOString().slice(0,10);draw()}
+      for(const btn of dialog.querySelectorAll('[data-day]'))btn.onclick=()=>{
+        const date=shift(month,+btn.dataset.day)
+        $('dayList').textContent=formatEventDateBR(date)+' • '+(window.state.events.filter(e=>e.date===date).sort((a,b)=>a.time.localeCompare(b.time)).map(e=>e.time+' '+eventLabel(e)).join(' / ')||'Sem eventos')
+      }
+    }
+    draw()
+  }
+  async function history(){
+    if(!canManageTrials())return
+    try{
+      const list=await api('history')
+      open('Lixeira e versões', '<p>Últimas 30 alterações. Restaurar cria uma cópia.</p>'+ (list.map((r,i)=>`<div class="pt-row border-t border-white/10 pt-3"><div><b>${h(r.title)} ${h(r.date||'')} ${h(r.time||'')}</b><p>${r.removed?'Exclusão':'Versão anterior'} · ${new Date(r.changed).toLocaleString('pt-BR')}</p></div><button class="team-tool" data-copy="${i}">Restaurar</button></div>`).join('')||'Sem versões anteriores.'))
+      for(const btn of dialog.querySelectorAll('[data-copy]'))btn.onclick=async()=>{
+        btn.disabled=true
+        try{
+          const {item,kind}=await api('history',{id:list[btn.dataset.copy].id})
+          if(!confirm('Criar uma cópia? Eventos futuros vão gerar novos alertas.'))return
+          item.id=(kind==='events'?'ev_':'mf_')+crypto.randomUUID()
+          if(kind==='events'){item.confirmedIds=[];if(expired(item))delete item.deadline}
+          else item.name+=' · cópia'
+          window.state[kind].push(item)
+          dialog.close()
+          if(await persistState()){showToast('Cópia restaurada.');renderAgenda();renderMapFolders()}
+        }catch(err){showToast(err.message)}finally{btn.disabled=false}
+      }
+    }catch(err){showToast(err.message)}
+  }
+  function board(){
+    const folder=window.state.mapFolders.find(x=>String(x.id)===String(activeMapFolderId))
+    if(!folder||isCurrentUserTryout())return
+    const admin=canManageTrials(), plans=structuredClone(folder.plans||{}),v=knownCloudVersion
+    let bg=folder.boardImage||'',img,plan,line
+    open(folder.name+' · Prancheta',`<div class="grid grid-cols-2 gap-2"><select aria-label="Lado" id="side">${opts(['Ataque','Defesa'])}</select><select aria-label="Rodada" id="round">${opts(['Pistol','Eco','Anti-eco','Armado','Retake','Lineup'])}</select></div>
+      <canvas width="720" height="540" id="tactics" style="width:100%;border-radius:16px;touch-action:${admin?'none':'auto'}"></canvas>
+      ${admin?`<div class="pt-row"><select id="tool" aria-label="Ferramenta">${opts(['Traçar rota',...VALORANT_AGENTS])}</select><button class="team-tool" id="undo">Desfazer</button></div>
+      <p>Arraste para traçar uma rota ou toque para posicionar o agente selecionado.</p>
+      <label>Imagem do mapa para todos os planos<input id="bgMap" type="file" accept="image/png,image/jpeg,image/webp"></label>`:''}
+      <label>Plano da equipe<textarea rows="3" maxlength="1200" id="planNote" ${admin?'':'readonly'}></textarea></label>
+      ${admin?'<button id="savePlan" class="btn-lunar">Salvar prancheta</button>':''}`)
+    const c=$('tactics'),ctx=c.getContext('2d')
+    function draw(){
+      ctx.fillStyle='#0c0b10';ctx.fillRect(0,0,720,540)
+      if(img?.naturalWidth){
+        const k=Math.min(720/img.width,540/img.height)
+        ctx.drawImage(img,(720-img.width*k)/2,(540-img.height*k)/2,img.width*k,img.height*k)
+      }else{
+        ctx.fillStyle='#221f2c'
+        for(let x=0;x<720;x+=36)for(let y=0;y<540;y+=36)ctx.fillRect(x,y,2,2)
+        ctx.fillStyle='#484253';ctx.font='bold 50px sans-serif';ctx.fillText('A',90,150);ctx.fillText('B',585,150)
+      }
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle='#b492ff'
+      for(const s of plan.strokes){
+        if(s.agent){
+          ctx.fillStyle='#221a32';ctx.beginPath();ctx.arc(s.x,s.y,21,0,Math.PI*2);ctx.fill();ctx.stroke()
+          ctx.font='bold 18px sans-serif';ctx.fillStyle='#fff';ctx.fillText(s.agent.slice(0,2),s.x-11,s.y+6)
+        }else{
+          ctx.beginPath();for(const p of s.path)ctx.lineTo(...p);ctx.stroke()
+          const b=s.path.at(-1),a=s.path.at(-2)
+          if(a&&b){const t=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.beginPath();for(const d of [-.55,.55]){ctx.moveTo(...b);ctx.lineTo(b[0]-19*Math.cos(t+d),b[1]-19*Math.sin(t+d))}ctx.stroke()}
+        }
+      }
+    }
+    function load(){line=null;plan=plans[$('side').value+' '+$('round').value]??={strokes:[],note:''};$('planNote').value=plan.note;draw()}
+    function picture(){img=new Image();img.onload=draw;if(bg)img.src=bg}
+    $('side').onchange=$('round').onchange=load
+    load();picture()
+    if(!admin)return
+    $('planNote').oninput=e=>plan.note=e.target.value
+    $('undo').onclick=()=>{plan.strokes.pop();draw()}
+    $('bgMap').onchange=async e=>{
+      try{bg=await shrink(e.target.files[0],720,540,92000,true);picture()}catch(err){$('plusError').textContent=err.message}
+    }
+    function at(e){const r=c.getBoundingClientRect();return [Math.round((e.clientX-r.left)*720/r.width),Math.round((e.clientY-r.top)*540/r.height)]}
+    c.onpointerdown=e=>{
+      if(!e.isPrimary||plan.strokes.length>=50)return
+      c.setPointerCapture(e.pointerId)
+      const [x,y]=at(e),tool=$('tool')
+      if(tool.selectedIndex){plan.strokes.push({agent:tool.value,x,y});line=null}
+      else{line={path:[[x,y]]};plan.strokes.push(line)}
+      draw()
+    }
+    c.onpointermove=e=>{
+      if(!line||!e.isPrimary||line.path.length>=240)return
+      const [x,y]=at(e),[u,w]=line.path.at(-1)
+      if(Math.hypot(x-u,y-w)>5){line.path.push([x,y]);draw()}
+    }
+    c.onlostpointercapture=c.onpointercancel=c.onpointerup=()=>line=null
+    $('savePlan').onclick=async()=>{
+      if(v!==knownCloudVersion||!window.state.mapFolders.includes(folder))return $('plusError').textContent='Mapa atualizado por outra pessoa. Reabra a pasta.'
+      Object.assign(folder,{plans,boardImage:bg,revision:crypto.randomUUID()})
+      dialog.close()
+      if(await persistState())showToast('Prancheta salva.')
+    }
+  }
+  async function notes(){
+    const folder=activeMapFolderId,owner=contaAtual
+    try{
+      const r=await api('annotation',{folder})
+      if(owner!==contaAtual||folder!==activeMapFolderId)return
+      open('Meu mapa',`<label><input type="checkbox" id="fav" ${r.favorite?'checked':''}> Favoritar esta pasta</label>
+      <label><input type="checkbox" id="read" ${r.seen===r.rev?'checked':''}> Li esta versão das estratégias</label>
+      <label>Notas privadas<textarea maxlength="2000" rows="5" id="privateNote">${h(r.note||'')}</textarea></label>
+      ${canManageTrials()?'<p>Leituras confirmadas · '+h(r.readers.join(', ')||'Nenhuma')+'</p>':''}
+      <button class="btn-lunar" id="saveNote">Salvar preferências</button>`)
+      $('saveNote').onclick=async()=>{
+        try{
+          await api('annotation',{folder,save:true,rev:r.rev,read:$('read').checked,favorite:$('fav').checked,note:$('privateNote').value})
+          dialog.close();showToast('Preferências salvas.')
+        }catch(err){$('plusError').textContent=err.message}
+      }
+    }catch(err){showToast(err.message)}
+  }
+  async function favorites(){
+    try{
+      const list=await api('favorites')
+      const folders=window.state.mapFolders.filter(f=>list.includes(String(f.id)))
+      open('Mapas favoritos',folders.map((f,i)=>`<button class="team-tool" data-folder="${i}">★ ${h(f.name)}</button>`).join('')||'Abra uma pasta e toque em Meu mapa para favoritar.')
+      for(const btn of dialog.querySelectorAll('[data-folder]'))btn.onclick=()=>{dialog.close();openMapFolder(folders[btn.dataset.folder].id)}
+    }catch(err){showToast(err.message)}
+  }
+  return {profile,view,collect,retain,forget,resume,prepare,edit,calendar,eventTools,expired,history,board,notes,favorites}
+})()
 
         window.addEventListener('DOMContentLoaded', initApp);
     </script>

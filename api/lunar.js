@@ -1,11 +1,12 @@
+const plus=require('../lib/plus')
 const {leadershipRole,handler,tx,pool,fail,password,digest,randomBytes,limit}=require('../lib/db')
 const {schedule}=require('../lib/jobs')
-const userFields=['name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar']
+const userFields=['name','agent','tracker','socialLink','tryoutRole','tryoutAvailability','bio','praki','vlr','avatar','banner','riotId','rankNow','rankPeak','primaryRole','secondaryRole','favorites']
 function editProfile(p,input){
   for(const key of userFields){
     if(typeof input[key]!=='string')continue
-    if(key==='avatar'&&input[key]&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,30000}$/.test(input[key]))fail(400,'Imagem inválida')
-    p[key]=input[key].slice(0,key==='avatar'?30100:key==='name'?60:1500)
+    if(['avatar','banner'].includes(key)&&input[key]&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,30000}$/.test(input[key]))fail(400,'Imagem inválida')
+    p[key]=input[key].slice(0,['avatar','banner'].includes(key)?30100:key==='name'?60:1500)
   }
   return p
 }
@@ -157,8 +158,9 @@ module.exports=handler(async req=>{
   if(['signup','login','activate'].includes(b.action))return auth(req,b)
   const result=await tx(req,async(db,m)=>{
     if(b.action==='me'){
+      if(!m)fail(401,'Entre novamente.')
       if(!m.perfil)return {pendente:true}
-      return {perfil:m.perfil,admin:!!m.admin,audit:!!m.audit}
+      return {perfil:m.perfil,admin:!!m.admin,audit:!!m.audit,email:(await db.query('select email from lunar.accounts where id=$1',[m.uid])).rows[0]?.email}
     }
     if(b.action==='conta'){
       if(b.acao==='status'){
@@ -180,6 +182,7 @@ module.exports=handler(async req=>{
       return {ok:true}
     }
     if(!m?.perfil)fail(403,'Perfil sem vínculo')
+    if(['password','history','annotation','favorites'].includes(b.action))return plus.action(db,m,b,req)
     if(b.action==='entregas' && m.admin)return (await db.query('select perfil,decisao,enviado from ponto.entregas')).rows
     if(b.action==='auditoria'){
       if(!m.audit)fail(403,'Acesso restrito à auditoria.')
@@ -193,7 +196,8 @@ module.exports=handler(async req=>{
     if(b.action!=='save')fail(400,'Operação inválida')
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
-    const data=merge(old.data,b.data,m)
+    const data=merge(structuredClone(old.data),b.data,m)
+    const notices=await plus.before(db,old.data,data,m,b)
     if(m.admin){
       const removed=old.data.roster.filter(p=>!data.roster.some(n=>String(n.id)===String(p.id)))
       for(const p of removed){
@@ -212,10 +216,14 @@ module.exports=handler(async req=>{
     if(added.length>5||JSON.stringify(data).length>1500000)fail(400,'Limite de tamanho excedido.')
     data.updatedAt=Date.now()
     const r=await db.query("update moonval_state set data=$1,updated_at=clock_timestamp() where id='main' returning updated_at::text as version",[data])
-    return {version:r.rows[0].version,added}
+    return {version:r.rows[0].version,added,notices}
   },false)
   if(b.action==='save'){
     try{await Promise.all(result.added.map(schedule))}catch{result.warning='Treino salvo. Agendamento push não confirmado. Use também o relógio.'}
+    for(const notice of result.notices){
+      try{result.mail=await plus.notify(notice)}catch{result.mail='Agenda salva. Envio por e-mail não confirmado.'}
+    }
+    delete result.notices
     delete result.added
   }
   return result

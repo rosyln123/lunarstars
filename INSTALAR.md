@@ -2,7 +2,7 @@
 
 1. Se já tem e-mail vinculado, use Entrar com o e-mail e a senha. A foto exibida antes do login é a da última conta com foto usada neste navegador, quando o e-mail corresponde. Em outros aparelhos aparece a inicial. Quem possui uma senha antiga ainda sem e-mail deve escolher Ativar perfil e informar o nick completo, o e-mail pessoal e o PIN antigo. Para manter a senha, deixe a caixa desmarcada. Para mudar, marque Quero trocar minha senha agora e informe uma nova com 8 a 256 caracteres. Toque em Salvar e entrar. A ativação é imediata. Recomendamos trocar senhas antigas porque o aplicativo anterior as carregava antes do login.
 2. Perfis sem PIN recuperável precisam confirmar a identidade com a liderança em Time → Aprovar → Vínculos de e-mail. Quem ainda não tem perfil usa Criar conta e passa pela aprovação do time. Se esquecer o PIN, fale com a liderança. Evite criar outro perfil.
-3. Depois da liberação, entre com e-mail e senha. A sessão fica na aba aberta. Ao recarregar a página, entre novamente.
+3. Depois da liberação, entre com e-mail e senha. Marque a opção de manter a sessão para recarregar a mesma aba por até 12 horas.
 4. Em Início, toque em Testar, depois em Ativar alertas neste aparelho e permita notificações. A ativação envia um push de teste para este aparelho. Confira a mensagem de recebimento ou toque em Enviar push de teste para mim. Use o mesmo domínio de produção em cada aparelho. No iPhone com iOS 16.4 ou superior, primeiro adicione o site à Tela de Início pelo Safari e abra pelo ícone. Sair da conta desativa a inscrição naquele aparelho.
 5. A liderança agenda o treino em Alertar. Confira a Agenda em outro aparelho. Os avisos seguem o horário de Brasília. A aba aberta toca após interação. Com o site fechado, o sistema controla o som e pode atrasar o aviso. Para compromissos críticos, programe o relógio do celular.
 6. A liderança abre a chamada em Ponto nos primeiros 15 minutos do Scrim e anuncia o código na call. Todos os vínculos ativos da lista têm 15 minutos após a abertura para bater ponto. Cinco erros bloqueiam novas tentativas naquele treino. O código pode ser repassado. Não há verificação de voz no Discord.
@@ -20,3 +20,12 @@
 Após a exclusão confirmada, use Criar conta com o mesmo e-mail e uma nova senha. Preencha a ficha e aguarde Pedido recebido. O novo pedido precisa de aprovação. O histórico anterior permanece separado. Para uma conta em análise, aguarde a liderança.
 
 No celular, a barra inferior reúne Início, Agenda, Ponto, Time e Mais. Em Mais ficam Alertar, Comps e Perfil. Tryouts têm acesso a Início, Agenda, Ponto e Perfil. Em Início, expanda Opções de alarme para testar o push ou abrir o relógio.
+
+## Atualização 2.9
+
+- Em Perfil → Banner e perfil competitivo, envie uma imagem horizontal, preencha o Riot ID, os elos, as funções e os agentes favoritos e salve. Os elos são informados manualmente. O perfil competitivo segue a liberação do elenco.
+- Em Perfil → Segurança, informe a senha atual e a nova duas vezes. A troca encerra as outras sessões. No login, usar a opção de manter o acesso só é indicado em aparelho pessoal. Ela vale para recargas da mesma aba por até 12 horas.
+- Em Alertar → Prazo e repetição, escolha o limite para confirmar e até cinco ocorrências semanais. Os horários seguem Brasília. Cada treino pode ser editado separadamente.
+- Em Agenda, abra Calendário mensal para consultar os dias. Editar horário e prazo permite avisar por e-mail os perfis ativos e aprovados, incluindo Tryouts, em cópia oculta. Ao cancelar pelo ícone de lixeira, marque a mesma opção se desejar. Alterar data ou hora zera as confirmações. Mudar só o prazo preserva as anteriores.
+- Em Comps, abra uma pasta e escolha Prancheta tática. A liderança pode carregar uma imagem do mapa, escolher lado e tipo de rodada, tocar para posicionar agentes e arrastar para desenhar rotas. Salve antes de fechar. Em Meu mapa, registre uma nota privada, favorite a pasta ou confirme a leitura. Alterações na estratégia exigem uma nova leitura.
+- Em Agenda → Lixeira e versões, a liderança pode recuperar uma cópia entre as últimas 30 versões de eventos e pastas modificados ou removidos. O histórico começa nesta versão e não inclui contas, sessões, ponto nem notas privadas. Eventos futuros restaurados disparam novos alertas. Essa proteção não substitui uma cópia externa de todo o banco.
