@@ -32,7 +32,20 @@ window.spaceLS=(()=>{
  const theme=s=>Object.fromEntries(styles.filter(k=>s[k]).map(k=>[k,s[k]]))
  const widgets=['Sobre','Humor','Frase','Personagem','Música','Duo','Favoritos','Memórias','Assinatura']
  const num=(x,f,m=100)=>x==null?f:Math.max(0,Math.min(m,Number(x)||0))
+ let scrollTimer
+ function stopScrolling(){
+   clearTimeout(scrollTimer)
+   card.classList.remove('wallMoving')
+ }
+ card.addEventListener('scroll',()=>{
+   if(!card.classList.contains('wallLS'))return
+   card.classList.add('wallMoving')
+   clearTimeout(scrollTimer)
+   scrollTimer=setTimeout(stopScrolling,180)
+ },{passive:true})
  function close(){
+   stopScrolling()
+   card.classList.remove('wallLS')
    $('filmJumpLS')?.remove()
    active?.stopSearch?.();active?.observer.disconnect();active?.resize?.disconnect();cancelAnimationFrame(active?.frame);active=null
    panel.replaceChildren();card.classList.remove('editingSpace')
@@ -211,6 +224,8 @@ window.spaceLS=(()=>{
    s.stopSearch?.();s.stopSearch=null
    const {p,d,own,tab}=s
    panel.replaceChildren()
+   stopScrolling()
+   card.classList.toggle('wallLS',tab==='Mural'||tab==='Cartas')
    card.classList.toggle('editingSpace',tab==='Studio'&&!s.preview)
    const nav=row(panel)
    for(const key of ['Espaço','Mural','Galeria','Favoritos','Passaporte',...(own?['Cartas','Studio']:[])]){
@@ -358,12 +373,15 @@ window.spaceLS=(()=>{
        }
      };select.onchange()
    }
-   const list=items.filter(t=>(t.kind==='letter')===privateTab)
-   if(!list.length)node(panel,'small',privateTab?'Sua caixa de cartas está vazia.':'O mural ainda está vazio.')
-   for(const t of list){
-     const b=privateTab?node(panel,'details','','envelope'):box(panel)
+   const empty=node(panel,'small',privateTab?'Sua caixa de cartas está vazia.':'O mural ainda está vazio.')
+   function appendMessages(batch){
+    const frag=document.createDocumentFragment()
+    for(const t of batch){
+     if((t.kind==='letter')!==privateTab)continue
+     empty.remove()
+     const b=privateTab?node(frag,'details','','envelope'):box(frag)
      node(b,privateTab?'summary':'small',(privateTab?'💌 ':'')+names(t.sender)+' · '+kinds[t.kind]+' · '+new Date(t.stamp).toLocaleDateString('pt-BR'))
-     if(t.kind==='draw'){const im=image(b,t.body);im.style.background='white'}
+     if(t.kind==='draw'){const im=image(b,t.body);im.loading='lazy';im.style.aspectRatio='340/146';im.style.background='white'}
      else if(t.kind==='song')songBox(node(b,'div','','songBox'),t.body)
      else node(b,'div',t.body)
      if(t.reply)node(b,'strong',t.reply)
@@ -373,11 +391,21 @@ window.spaceLS=(()=>{
        btn(b,tbox?'Responder e publicar':'Aceitar duo',async()=>{await s.call('answer',{item:t.id,reply:tbox?tbox.value:'Duo ♡'});await refresh(s)})
      }
      if(own||String(activeUserId)===t.sender)btn(b,'Remover',()=>remove(s,t.id))
+    }
+    panel.append(frag)
    }
-   if(items.length>=30&&!s.end)btn(panel,'Ver anteriores',async()=>{
-     const more=await s.call('read',{before:items.at(-1).id})
-     if(s===active){s.end=more.items.length<30;items.push(...more.items);render(s)}
-   })
+   appendMessages(items)
+   if(items.length>=30&&!s.end){
+     const older=btn(panel,'Ver anteriores',async()=>{
+       const more=await s.call('read',{before:items.at(-1).id})
+       if(s!==active||!older.isConnected)return
+       s.end=more.items.length<30
+       items.push(...more.items)
+       appendMessages(more.items)
+       if(s.end)older.remove()
+       else panel.append(older)
+     })
+   }
  }
  async function media(file){
    if(file.type==='image/gif'){

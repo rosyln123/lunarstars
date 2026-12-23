@@ -111,3 +111,16 @@ body #player-view-modal #spacePane#spacePane .passportLS button{color:white!impo
  #spacePane .movieLS strong{overflow-wrap:anywhere}
  #spacePane,#spacePane label{scroll-margin-top:12px}
 }
+/* Keep the wall viewport independent of the animated profile underneath. */
+#player-view-modal:has(.wallLS){backdrop-filter:none;-webkit-backdrop-filter:none;background:#09080ef7}
+body:has(#player-view-modal:not(.hidden) .wallLS) #app-shell{visibility:hidden}
+#player-view-modal .wallLS{backdrop-filter:none;-webkit-backdrop-filter:none}
+.wallLS #spacePane{contain:layout style}
+.wallLS #spacePane>article,.wallLS #spacePane>details:not([open]){
+ content-visibility:auto;contain-intrinsic-block-size:auto 110px
+}
+.wallLS #spacePane>details:not([open]){contain-intrinsic-block-size:auto 24px}
+#player-view-modal .wallMoving :is(article,details,#otherStats,.moon-pill){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+.wallMoving .spaceFX i,.wallMoving #view-player-name{animation-play-state:paused!important}
