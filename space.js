@@ -18,7 +18,7 @@ window.spaceLS=(()=>{
  }
  function image(par,src,alt=''){
    if(!src)return
-   const im=node(par,'img');im.alt=alt;im.src=src;im.draggable=false;return im
+   const im=node(par,'img');im.alt=alt;im.decoding="async";im.src=src;im.draggable=false;return im
  }
  function link(par,url,title){
    try{const u=new URL(url);if(u.protocol!=='https:')return
@@ -89,6 +89,7 @@ window.spaceLS=(()=>{
      if(dirty.has('blur'))card.style.setProperty('--frost',num(d.blur,8,24)+'px')
      return
    }
+   if(dirty&&[...dirty].every(k=>/^(seal|size|rotate|x|y)[23]?$/.test(k)))return paintStickers(s,dirty)
    const color=d.a||s.p.tintMain||'#573589',end=d.b||s.p.tintAccent||'#201832'
    // Keep large encoded images out of inline styles and the CSS parser.
    const bg=d.usingBanner==='Sim'?cover.querySelector('img'):d.back
@@ -140,23 +141,30 @@ window.spaceLS=(()=>{
    cover.onpointermove=d.tilt==='Sim'&&!reduced.matches?e=>cover.style.setProperty('--move',((e.clientY-cover.getBoundingClientRect().top)/cover.offsetHeight-.5)*10+'px'):null
    cover.onpointerleave=()=>cover.style.removeProperty('--move')
    if(dirty&&![...dirty].some(k=>/^(stickers|seal|x|y|size|rotate)[23]?$/.test(k)))return
+   paintStickers(s)
+ }
+ function paintStickers(s,dirty){
+   const d=s.d,edit=s.tab==='Studio'
+   let top,height
    s.stickers??=new Map()
    for(const n of ['','2','3']){
+     if(dirty&&!['seal','size','rotate','x','y'].some(k=>dirty.has(k+n)))continue
      const src=d['seal'+n],old=s.stickers.get(n)
      if(old?.src!==src){old?.im.remove();s.stickers.delete(n)}
      if(!src)continue
+     top??=cover.offsetTop; height??=cover.offsetHeight
      let im=s.stickers.get(n)?.im
      if(!im){im=image($('identityLS'),src,'Adesivo');s.stickers.set(n,{im,src})}
      im.className='stickLS'+(edit?' dragLS':'')
-     const pos=()=>{im.style.left=num(d['x'+n],n==='2'?50:n==='3'?20:83)+'%';im.style.top=(cover.offsetTop+cover.offsetHeight*num(d['y'+n],65)/100)+'px'}
+     const pos=()=>{im.style.left=num(d['x'+n],n==='2'?50:n==='3'?20:83)+'%';im.style.top=(top+height*num(d['y'+n],65)/100)+'px'}
      pos();im.style.width=num(d['size'+n],18,40)+'%';im.style.rotate=num(d['rotate'+n],0,360)+'deg'
      if(!edit)im.onpointerdown=im.onpointermove=null
      else{
-       im.onpointerdown=e=>im.setPointerCapture(e.pointerId)
+       im.onpointerdown=e=>{top=cover.offsetTop;height=cover.offsetHeight;im.setPointerCapture(e.pointerId)}
        im.onpointermove=e=>{if(!im.hasPointerCapture(e.pointerId))return
          const r=cover.getBoundingClientRect()
-         for(const [k,n] of [['x'+n,(e.clientX-r.left)/r.width],['y'+n,(e.clientY-r.top)/r.height]]){
-           d[k]=String(Math.round(num(n*100,0)));panel.querySelector('[name="'+k+'"]').value=d[k]
+         for(const [k,ratio] of [['x'+n,(e.clientX-r.left)/r.width],['y'+n,(e.clientY-r.top)/r.height]]){
+           d[k]=String(Math.round(num(ratio*100,0)));panel.querySelector('[name="'+k+'"]').value=d[k]
          }pos()
        }
      }

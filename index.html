@@ -91,6 +91,11 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <script>
+        function refreshLunarIcons(){
+            if (!window.lucide || refreshLunarIcons.pending) return
+            refreshLunarIcons.pending=true
+            queueMicrotask(()=>{refreshLunarIcons.pending=false;window.lucide.createIcons()})
+        }
         tailwind.config = {
             darkMode: 'class',
             theme: {
@@ -545,6 +550,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
 #saveTip{font-size:12px;line-height:1.5}
 @media(max-width:680px){#savedArt{max-width:320px;margin:auto}}
 </style><link rel="stylesheet" href="/space.css">
+<link rel="stylesheet" href="/central.css">
 </head>
 <body class="antialiased selection:bg-moon-petal selection:text-moon-deep">
 
@@ -736,7 +742,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
 
             <!-- ==================== ABA 1: INÍCIO (HOME) ==================== -->
             <section id="tab-home" class="space-y-4">
-<div id="helloLS"><div><h2 class="font-display font-bold" id="helloName"></h2><p id="dailyLine"></p></div>
+<div id="helloLS"><button type="button" class="team-tool" id="hubLaunch">Central da equipe</button><div><h2 class="font-display font-bold" id="helloName"></h2><p id="dailyLine"></p></div>
 <div class="flex gap-2 items-center"><button class="team-tool" onclick="studio.open()"><span id="seasonIcon">✦</span> Estúdio Lunar</button><select class="team-tool" id="season" aria-label="Aparência"></select></div><button type="button" class="installLS installMobileLS" hidden><span aria-hidden="true">↓</span> Instalar aplicativo</button></div>
                 <!-- Relógio Oficial Brasília com Círculo Orbital + Próximo Alarme -->
                 <div class="moon-card rounded-3xl p-5 text-center relative overflow-hidden">
@@ -1597,7 +1603,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
             input.type = isPwd ? 'text' : 'password';
             if (btnEl) {
                 btnEl.innerHTML = `<i data-lucide="${isPwd ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
-                if (window.lucide) lucide.createIcons();
+                refreshLunarIcons();
             }
         }
 
@@ -1779,7 +1785,7 @@ function leadershipRole(user,roles=[]){
                 </div>
             `;
             stack.prepend(card);
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
             setTimeout(() => {
                 card.style.opacity = '0';
                 card.style.transform = 'translateY(-10px)';
@@ -2310,7 +2316,7 @@ function leadershipRole(user,roles=[]){
             if (shell) shell.classList.add('hidden');
             if (pendingScreen) pendingScreen.classList.remove('hidden');
             if (titleEl && user) titleEl.textContent = `Olá, ${user.name}! Aguardando Aprovação`;
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         async function checkPendingAccountRelease(manual = false) {
@@ -2358,9 +2364,11 @@ function leadershipRole(user,roles=[]){
             switchTab(location.hash==='#agenda'?'agenda':'home');
             checkScheduledAlarms();
             syncPushSubscription();
+            window.teamHub?.check()
         }
 
         function logoutAndOpenLoginGate() {
+            window.teamHub?.clear()
             closeModal('player-view-modal')
             campo('deadline').value='';campo('repeatWeeks').value='1';campo('personalFields').closest('details').open=false;
             campo('mySong').replaceChildren();campo('otherSong').replaceChildren();studio.reset();lunarPlus.forget();campo('plusDialog').close();campo('pwdForm').reset();campo('personalFields').replaceChildren();campo('myCover').replaceChildren()
@@ -2662,7 +2670,7 @@ const ponto = (() => {
             if (tabName === 'home') renderHome();
 
             applyTryoutAccessLocks();
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         /* ==================== DATAS, HORÁRIOS & RELÓGIO BRASÍLIA ==================== */
@@ -3071,7 +3079,7 @@ const ponto = (() => {
                     confirmedList.innerHTML = `<span class="text-emerald-300 font-semibold">Confirmadas (${names.length}):</span> ${names.map(n => `<span class="px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-200">${escHtml(n)}</span>`).join(' ')}`;
                 }
             }
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         function toggleHeroCheckin() {
@@ -3267,7 +3275,7 @@ const ponto = (() => {
                 `;
             }).join('');
 
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         function openNativeAlarmById(id) {
@@ -3358,7 +3366,7 @@ const ponto = (() => {
                     <p class="text-[10px] text-moon-petal/70">${(f.comps || []).length} comp(s)</p>
                 </button>
             `).join('');
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         function openMapFolder(folderId) {
@@ -3440,7 +3448,7 @@ const ponto = (() => {
                     `).join('');
                 }
             }
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         function saveMapPlaybook() {
@@ -3753,7 +3761,7 @@ const ponto = (() => {
                     </div>
                 ` : ''}
             `;
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         function renderRosterViews() {
@@ -3832,7 +3840,7 @@ const ponto = (() => {
             if (currentRosterSubtab === 'approve') {
                 renderPendingAccountsList();
             }
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         function addTryoutPlayer() {
@@ -4303,7 +4311,7 @@ const ponto = (() => {
             applyTryoutAccessLocks();
             checkTryoutStatusNotifications();
             updateNotifStatusUI();
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
         /* ==================== WEB PUSH (APP FECHADO) ==================== */
@@ -4511,7 +4519,7 @@ const ponto = (() => {
                 }
             }, 30000);
 
-            if (window.lucide) lucide.createIcons();
+            refreshLunarIcons();
         }
 
 ;(()=>{
@@ -5019,6 +5027,20 @@ const lunarPlus=(()=>{
         const scale=(fit?Math.min:Math.max)(c.width/im.width,c.height/im.height)
         ctx.drawImage(im,(c.width-im.width*scale)/2,(c.height-im.height*scale)/2,im.width*scale,im.height*scale)
         for(const q of (fit?[.8,.62,.45,.28,.15]:[.88,.74,.6,.46])){
+          if(c.toBlob){
+            const encode=type=>new Promise(resolve=>c.toBlob(resolve,type,q))
+            let blob=await encode('image/webp')
+            if(!fit&&blob?.type!=='image/webp')blob=await encode('image/jpeg')
+            if(!blob||4*Math.ceil(blob.size/3)>=max)continue
+            const url=await new Promise((resolve,reject)=>{
+              const reader=new FileReader()
+              reader.onload=()=>resolve(reader.result)
+              reader.onerror=()=>reject(Error('Falha ao ler a imagem.'))
+              reader.readAsDataURL(blob)
+            })
+            if(url.length<max)return url
+            continue
+          }
           let output=c.toDataURL('image/webp',q)
           if(!fit&&!output.startsWith('data:image/webp'))output=c.toDataURL('image/jpeg',q)
           if(output.startsWith('data:image/')&&output.length<max)return output
@@ -5258,5 +5280,6 @@ const lunarPlus=(()=>{
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
 <script src="/space.js"></script>
-</body>
+<dialog id="teamHub" aria-label="Central da equipe"><div class="hub"><header><h2>Central da equipe</h2><button id="hubReload">Atualizar</button><button id="hubClose">Fechar</button></header><nav id="hubTabs"></nav><p id="hubStatus" role="status"></p><section id="hubBody"></section></div></dialog>
+<script src="/central.js"></script></body>
 </html>
