@@ -89,13 +89,14 @@ async function portraits(src,agents,boxes){
  box.people.push(b)
  if(box.people.length===5)break
  }
+ badges(data,w,h,left,top,s,box,atlas,agents)
  }
 }
 export async function detect(src,map,agents){
  let boxes=await frames(src,map,false)
  if(!boxes.length){boxes=await frames(src,map,true);boxes.forEach(b=>b.flip=true)}
  if(boxes.length)await portraits(src,agents,boxes)
- for(const b of boxes)if(b.flip)for(const p of b.people){p.x=1000-p.x;p.y=1000-p.y}
+ for(const b of boxes)if(b.flip)for(const p of [...b.people,...b.skills]){p.x=1000-p.x;p.y=1000-p.y}
  return boxes
 }
 // Only trace long continuous strokes and saturated area symbols.
@@ -133,4 +134,44 @@ function zones(data,w,h,left,top,s,flip){
 }
 if(typeof document==='undefined')self.onmessage=async({data:{src,map,agents}})=>{
  try{postMessage(await detect(src,map,agents))}catch{postMessage(null)}
+}
+
+// Match the light glyph inside a round ability badge to the team's atlas.
+function badges(data,w,h,left,top,s,box,atlas,agents){
+ const masks=[]
+ for(const {name} of box.people)for(let skill=0;skill<4;skill++){
+  const alpha=[]
+  for(let y=0;y<12;y++)for(let x=0;x<12;x++)alpha.push(atlas.data[4*((agents[name][0]*12+y)*60+12*(skill+1)+x)+3]/255)
+  masks.push({name,skill,alpha})
+ }
+ const hits=[]
+ for(const ratio of [.011,.013,.015]){
+  const r=ratio*s
+  const offsets=Array.from({length:16},(_,k)=>4*(Math.round(r*Math.cos(k*Math.PI/8))+w*Math.round(r*Math.sin(k*Math.PI/8))))
+  const inner=Array.from({length:144},(_,k)=>4*(Math.round((k%12-5.5)*r/7.6)+w*Math.round((Math.floor(k/12)-5.5)*r/7.6)))
+  for(let y=Math.ceil(Math.max(r+2,top));y<Math.min(h-r-2,top+s);y++)
+  for(let x=Math.ceil(Math.max(r+2,left));x<Math.min(w-r-2,left+s);x++){
+   const p=(y*w+x)*4
+   if(data[p+1]===255&&data[p]===255&&data[p+2]===255||data[p+1]<20||data[p+1]===data[p]&&data[p]===data[p+2]&&data[p]>100&&data[p]<180)continue
+   let rim=0
+   for(const k of offsets)if(data[p+k+1]>196)rim++
+   if(rim<12)continue
+   const a=inner.map(k=>Math.min(data[p+k],data[p+k+1],data[p+k+2]))
+   const lo=Math.min(...a),hi=Math.max(...a)
+   if(hi-lo<82||hi<180)continue
+   let best=.15,match
+   for(const m of masks){
+    let err=0
+    for(let i=0;i<a.length;i++)err+=((a[i]-lo)/(hi-lo)-m.alpha[i])**2
+    if(err/144<best){best=err/144;match=m}
+   }
+   if(match)hits.push({x:Math.round((x-left)*1000/s),y:Math.round((y-top)*1000/s),name:match.name,skill:match.skill,error:best})
+  }
+ }
+ box.skills=[]
+ for(const hit of hits.sort((a,b)=>a.error-b.error)){
+  if([...box.people,...box.skills].some(a=>Math.hypot(hit.x-a.x,hit.y-a.y)<24))continue
+  box.skills.push(hit)
+  if(box.skills.length>=12)break
+ }
 }

@@ -215,10 +215,17 @@ function extraction(doc,current,go,token){
  found.onchange=()=>{if(found.value!=='')go(+found.value)}
  const review=action(bar,'Revisar tática',()=>{if(cache[current()]?.length)check(doc,current(),map.value,cache[current()])})
  review.className='primary';review.id='extract62'
+ const all=action(bar,'Importar todas',async()=>{
+  const lib=await import('./lt-batch.mjs')
+  if(epoch===token)await lib.batch({studio,doc,cache,map:map.value,api,el,action,close})
+ })
+ all.id='all63';all.className='primary';review.className=''
  const info=el(bar,'small')
  let worker,cache={},last=-1,queue=[],running=-1,failed=false
  function refresh(){
   const i=current(),boxes=cache[i]
+  all.disabled=running>=0||found.length<2||failed
+  all.textContent=running>=0?'Lendo '+Object.keys(cache).length+'/'+doc.pages.length:'Importar todas ('+(found.length-1)+')'
   review.disabled=!boxes?.length
   found.value=boxes?.length?String(i):''
   info.textContent=failed?'Não foi possível analisar o PDF.':boxes?.length?boxes.length+' etapa(s) · confira os ícones':boxes?'Sem diagrama reconhecido nesta página. Confira o mapa.':'Lendo página '+(i+1)+'…'
