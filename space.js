@@ -16,9 +16,9 @@ window.spaceLS=(()=>{
    e.onclick=async()=>{if(e.disabled)return;e.disabled=true;try{await fn()}catch(err){showToast(err.message)}finally{e.disabled=false}}
    return e
  }
- function image(par,src,alt=''){
+ function image(par,src,alt='',lazy=false){
    if(!src)return
-   const im=node(par,'img');im.alt=alt;im.decoding="async";im.src=src;im.draggable=false;return im
+   const im=node(par,'img');if(lazy)im.loading="lazy";im.alt=alt;im.decoding="async";im.src=src;im.draggable=false;return im
  }
  function link(par,url,title){
    try{const u=new URL(url);if(u.protocol!=='https:')return
@@ -35,14 +35,16 @@ window.spaceLS=(()=>{
  let scrollTimer
  function stopScrolling(){
    clearTimeout(scrollTimer)
-   card.classList.remove('wallMoving')
+   card.removeAttribute('data-moving')
  }
- card.addEventListener('scroll',()=>{
-   if(!card.classList.contains('wallLS'))return
-   card.classList.add('wallMoving')
+ function scrolling(){
+   if(!card.matches('.wallLS,.editingSpace'))return
+   if(!card.hasAttribute('data-moving'))card.setAttribute('data-moving','')
    clearTimeout(scrollTimer)
    scrollTimer=setTimeout(stopScrolling,180)
- },{passive:true})
+ }
+ card.addEventListener('scroll',scrolling,{passive:true})
+ $('identityLS').addEventListener('scroll',scrolling,{passive:true})
  function close(){
    stopScrolling()
    card.classList.remove('wallLS')
@@ -105,6 +107,10 @@ window.spaceLS=(()=>{
      return
    }
    if(dirty&&[...dirty].every(k=>/^(seal|size|rotate|x|y)[23]?$/.test(k)))return paintStickers(s,dirty)
+   if(dirty&&dirty.size===1&&dirty.has('light')){
+     if(s.backdrop)s.backdrop.style.opacity=(.15+num(d.intensity,65)*.0036)*num(d.light,75)/100
+     return
+   }
    const color=d.a||s.p.tintMain||'#573589',end=d.b||s.p.tintAccent||'#201832'
    // Keep large encoded images out of inline styles and the CSS parser.
    const bg=d.usingBanner==='Sim'?cover.querySelector('img'):d.back
@@ -381,7 +387,7 @@ window.spaceLS=(()=>{
      empty.remove()
      const b=privateTab?node(frag,'details','','envelope'):box(frag)
      node(b,privateTab?'summary':'small',(privateTab?'💌 ':'')+names(t.sender)+' · '+kinds[t.kind]+' · '+new Date(t.stamp).toLocaleDateString('pt-BR'))
-     if(t.kind==='draw'){const im=image(b,t.body);im.loading='lazy';im.style.aspectRatio='340/146';im.style.background='white'}
+     if(t.kind==='draw'){const im=image(b,t.body,'',true);im.style.aspectRatio='340/146';im.style.background='white'}
      else if(t.kind==='song')songBox(node(b,'div','','songBox'),t.body)
      else node(b,'div',t.body)
      if(t.reply)node(b,'strong',t.reply)
@@ -510,10 +516,17 @@ window.spaceLS=(()=>{
      const show=()=>{
        preview.replaceChildren()
        if(d[k]){
-         const im=image(preview,d[k]);im.loading='lazy';im.decoding='async';im.style.maxHeight='100px'
+         const im=image(preview,d[k],'',true);im.style.maxHeight='100px'
          btn(preview,'Remover imagem',()=>{delete d[k];f.value='';show();queuePaint(s,k)})
        }
-     };show()
+     }
+     const section=preview.closest('details')
+     if(section&&d[k]){
+       section.addEventListener('toggle',()=>{
+         if(section.open)show()
+         else preview.replaceChildren()
+       })
+     }else show()
      f.onchange=async()=>{
        if(!f.files.length)return
        f.disabled=true

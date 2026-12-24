@@ -120,7 +120,18 @@ body:has(#player-view-modal:not(.hidden) .wallLS) #app-shell{visibility:hidden}
  content-visibility:auto;contain-intrinsic-block-size:auto 110px
 }
 .wallLS #spacePane>details:not([open]){contain-intrinsic-block-size:auto 24px}
-#player-view-modal .wallMoving :is(article,details,#otherStats,.moon-pill){
+#player-view-modal [data-moving] :is(article,details,fieldset,#otherStats,.moon-pill){
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
 }
-.wallMoving .spaceFX i,.wallMoving #view-player-name{animation-play-state:paused!important}
+[data-moving] .spaceFX i,[data-moving] #view-player-name{animation-play-state:paused!important}
+
+#player-view-modal :is(.wallLS,.editingSpace) .studioBgLS,
+#player-view-modal :is(.wallLS,.editingSpace) .saveLS{will-change:transform}
+#player-view-modal :is(.wallLS,.editingSpace) .spaceBackdrop{will-change:opacity}
+#player-view-modal .editingSpace #spacePane>details{contain:layout style}
+#tab-profile #my-profile-editor-box{contain:layout style}
+@media(max-width:800px){
+ #player-view-modal:has(.editingSpace){backdrop-filter:none;-webkit-backdrop-filter:none;background:#09080ef7}
+ #player-view-modal .editingSpace{backdrop-filter:none;-webkit-backdrop-filter:none}
+ body:has(#player-view-modal:not(.hidden) .editingSpace) #app-shell{visibility:hidden}
+}
