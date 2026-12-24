@@ -4,7 +4,7 @@ const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
 const xy=p=>p&&valid(p.x,0,1000)&&valid(p.y,0,1000)
 function validate(d){
  if(!d||typeof d.title!=='string'||!d.title.trim()||d.title.length>70||!Object.hasOwn(maps,d.map)||typeof d.map!=='string'||!['Ataque','Defesa'].includes(d.side)||JSON.stringify(d).length>100000)fail(400,'Confira o mapa e o nome da estratégia.')
- if(!Array.isArray(d.team)||![5,10].includes(d.team.length)||[0,5].some(i=>i<d.team.length&&new Set(d.team.slice(i,i+5).map(p=>p?.name)).size!==5)||!d.team.every(p=>typeof p?.name==='string'&&Object.hasOwn(agents,p.name)&&Array.isArray(p.path)&&p.path[0]?.t===0&&p.path.every((k,i)=>xy(k)&&valid(k.t,0,100)&&(!i||k.t>p.path[i-1].t))))fail(400,'Confira a composição e os tempos.')
+ if(!Array.isArray(d.team)||(d.team.length!==5&&d.team.length<10)||!d.team.every((p,i)=>typeof p?.name==='string'&&Object.hasOwn(agents,p.name)&&(i<10||typeof p.enemy==='boolean')&&Array.isArray(p.path)&&p.path[0]?.t===0&&p.path.every((k,i)=>xy(k)&&valid(k.t,0,100)&&(!i||k.t>p.path[i-1].t))))fail(400,'Confira a composição e os tempos.')
  if(!Array.isArray(d.marks)||d.marks.length>250||!d.marks.every(m=>xy(m)&&['skill','pen','text','arrow','circle','enemy','spike'].includes(m.type)&&valid(m.t,0,100)&&valid(m.end,m.t,150)&&Number.isInteger(m.slot)&&valid(m.slot,0,d.team.length-1)&&typeof m.color==='string'&&/^#[\da-f]{6}$/i.test(m.color)&&valid(m.angle,-10,10)&&valid(m.size,1,800)&&Array.isArray(m.points)&&m.points.every(xy)&&(m.type!=='skill'||Number.isInteger(m.skill)&&valid(m.skill,0,3))&&(m.type!=='text'||typeof m.label==='string'&&m.label.length<=90)))fail(400,'Confira as marcações. Limite de 250 por estratégia.')
 }
 module.exports=handler(async req=>{
@@ -105,7 +105,7 @@ module.exports=handler(async req=>{
    const pushed=await db.query("insert into lunar.tactic_live as l select id,$2,rev,$4::jsonb,now() from lunar.tactics where id=$1 and rev=$3 and mode<>'private' on conflict(id) do update set state=excluded.state,stamp=now(),host=excluded.host,rev=excluded.rev where l.host=$2 or l.stamp<now()-interval '20 seconds' returning id",[id,m.uid,rev,s])
    return pushed.rows[0]||fail(409,'Confira a versão e se outra pessoa já está apresentando.')
   }
-  if(op==='list')return (await db.query("select id,rev,owner=$1 as mine,mode,doc->>'title' as title,doc->>'map' as map,doc->>'side' as side,left(doc->>'category',25) as category,jsonb_path_exists(doc,'$.marks[*].lineup') as lineups,(select jsonb_agg(agent->>'name') from jsonb_array_elements(doc->'team') with ordinality as p(agent,n) where n<=5 and coalesce(agent->>'vacant','false')<>'true') as agents from lunar.tactics where owner=$1 or mode<>'private' order by changed desc limit 250",[m.uid])).rows
+  if(op==='list')return (await db.query("select id,rev,owner=$1 as mine,mode,doc->>'title' as title,doc->>'map' as map,doc->>'side' as side,left(doc->>'category',25) as category,jsonb_path_exists(doc,'$.marks[*].lineup') as lineups,(select jsonb_agg(agent->>'name') from jsonb_array_elements(doc->'team') with ordinality as p(agent,n) where (n<=5 or (n>10 and agent->>'enemy'='false')) and coalesce(agent->>'vacant','false')<>'true') as agents from lunar.tactics where owner=$1 or mode<>'private' order by changed desc limit 250",[m.uid])).rows
   if(op==='read'){
    const r=(await db.query("select id,rev,owner=$2 as mine,mode,case when rev<>$3 then doc end as doc from lunar.tactics where id=$1 and (owner=$2 or mode<>'private')",[id,m.uid,rev||0])).rows[0]
    return r||fail(404,'Estratégia indisponível.')
