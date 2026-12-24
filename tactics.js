@@ -38,10 +38,48 @@ const notes={
  'Omen0':['11-08','25 m a 20 m/s'],'Omen1':['11-08','recarga 40 s'],'Jett2':['7-04','duração 2,5 s'],
  'Viper0':['8-08','máximo isolado 12 s'],'Viper1':['8-08','máximo isolado 12 s'],'Yoru3':['10-08','duração 10 s'],'Veto1':['13-00','área de uso 30 m'],'Viper2':['8-08','duração 6,5 s'],'Yoru2':['13-01','marcador 20 s'],'Clove1':['12-05','14 s em vida, 6 s após morrer']
 }
-const widths={Breach1:8,Breach2:4,Breach3:18,Fade3:20,Deadlock0:8,Tejo2:12,Harbor3:20,Miks3:16,Sova3:4,Omen0:5,Iso0:4,Iso1:8,Waylay3:13.5,Sage2:1.2,Neon2:6}
+const widths={Viper1:.45,Phoenix0:.65,Breach1:8,Breach2:4,Breach3:18,Fade3:20,Deadlock0:8,Tejo2:12,Harbor3:20,Miks3:16,Sova3:4,Omen0:5,Iso0:4,Iso1:8,Waylay3:13.5,Sage2:1.2,Neon2:6}
 const cast={Tejo0:45,Cypher3:18,Sage2:15,Sage3:12,Sage1:30,Omen1:80,Omen2:15,Brimstone2:55,Clove1:55,Harbor2:60,Killjoy2:15,Cypher1:20,Chamber0:8,Killjoy1:15}
 const reloads={Viper0:5,Viper1:5,Veto0:20,Omen1:40,Harbor2:30,Astra0:60,Astra1:35,Astra2:60,Breach1:50,Skye1:50,Fade1:50,Sova1:50,'KAY/O2':50,Deadlock2:50,Killjoy2:45,Cypher1:45,Vyse1:45,Gekko0:15,Gekko1:15,Gekko3:15,Sage1:45,Clove1:30}
 const smokes=new Set(['Omen1','Brimstone2','Clove1','Harbor2','Viper0','Jett2','Astra1','Cypher0','Miks1'])
+// Plant-zone anchors in unrotated minimap pixels / 1000, based on the tinted site masks.
+const sites72={"Ascent":{"A":[312,160],"B":[252,764]},"Split":{"A":[281,88],"B":[320,816]},"Fracture":{"B":[106,504],"A":[879,521]},"Bind":{"A":[723,327],"B":[290,259]},"Breeze":{"B":[117,266],"A":[932,444]},"Abyss":{"A":[386,98],"B":[370,896]},"Lotus":{"A":[902,305],"B":[462,433],"C":[118,469]},"Sunset":{"B":[131,390],"A":[804,358]},"Pearl":{"A":[853,345],"B":[176,404]},"Summit":{"A":[930,419],"B":[122,300]},"Icebox":{"A":[719,807],"B":[615,216]},"Corrode":{"A":[403,190],"B":[401,769]},"Haven":{"A":[368,116],"B":[359,498],"C":[357,840]}}
+const effects72={
+ Gekko:'ffe668 70cbff b0ef45 f567a8',Fade:'bd6680 85536f 77648f 874960',Breach:'ffc544 ff813f ff6931 f69730',
+ Deadlock:'76d5ff 63caff 9de8ff 66deff',Tejo:'ff8136 ffc042 f34e1d efa33d',Raze:'ff9c34 ff692d f6ba33 ff4e38',
+ Chamber:'f5bd42 e3b15d efb143 f8d586','KAY/O':'bd68fb 65e4ff aa62ff 947aff',Skye:'9aca60 a1e258 5bed91 64deb7',
+ Cypher:'8dddfa 68d8eb 5cc8ff 8ce7ff',Sova:'57caff 44bafa 77dbff 30c3ff',Miks:'ffcb4c d8a638 fbe385 ff904c',
+ Killjoy:'eb4baa ffbc3d ffd752 b451ed',Harbor:'16c4bf 54dfec 21beb7 15b5b6',Vyse:'b291ed f593df 9752c8 ac79f2',
+ Viper:'66d92d 74ea34 b4ee42 56c934',Hush:'bb70e5 8961c9 daacff b662e6',Phoenix:'ff721c ff8633 ffaf39 ff6931',
+ Veto:'35d7cb 38bbc8 74efdf 2ec2bb',Astra:'d77dff b776ff 914af0 b077ec',Brimstone:'feb739 ff700e e29f68 ff581b',
+ Iso:'ab6cff 946bff a878ff 9962f9',Clove:'cf90ff f6b1ef f67bcf a65bee',Neon:'54dbff 5796ff 47a4ff 6adaff',
+ Yoru:'3474eb 438cfb 375ae7 235fd7',Waylay:'f7cc56 c68bff fde799 f2bb4b',Sage:'5bdfd6 65e0bd 40d9c5 68ffc8',
+ Reyna:'ca4afa 9b41dd e746b6 c152ef',Omen:'694cdc 705ab6 535ac6 54478e',Jett:'b0edff 8adcf6 9fdfee b5f2ff'
+}
+for(const name in effects72)effects72[name]=effects72[name].split(' ').map(hex=>'#'+hex)
+function effect72(name,index){return effects72[name]?.[index]||'#c5cdde'}
+function screen72(s,l,w,col){
+ const h=Math.max(3,w),toxic=s.key==='Viper1',fire=s.key==='Phoenix0'
+ const shade=c.createLinearGradient(0,-h/2,0,h/2)
+ shade.addColorStop(0,toxic?'#124422':fire?'#b72809':'#302150')
+ shade.addColorStop(.34,col);shade.addColorStop(.52,toxic?'#caff64':fire?'#ffea80':'#f7d5ff')
+ shade.addColorStop(.8,col);shade.addColorStop(1,toxic?'#16512c':fire?'#af2c10':'#42275f')
+ c.save();c.fillStyle=shade;c.fillRect(0,-h/2,l,h)
+ if(toxic){
+  const n=Math.max(1,Math.round(l/(unit()*S*2.5)))
+  for(let i=0;i<=n;i++)disc({x:l*i/n,y:0},Math.min(h*.34,2.7),'#243b25','#bcec55')
+ }
+ c.restore()
+}
+function rival72(i,doc=d){return i<10?i>=5:doc.team[i]?.enemy===true}
+function route72(i){return colors[(rival72(i)?5:0)+i%5]}
+function allies72(doc){return doc.team.filter((_,i)=>!rival72(i,doc))}
+function fresh72(map,side,team){
+ const next=fresh(map,side)
+ next.team=team.map((a,i)=>({...next.team[(rival72(i,{team})?5:0)+i%5],enemy:rival72(i,{team}),name:a.name,vacant:!!a.vacant}))
+ return next
+}
+
 function unit(){return maps[d.map][0]}
 function preset(name,i,map=d.map){
  const [geometry,seconds]=presets[name].split(' ')[i].split('/')
@@ -204,9 +242,9 @@ const smoke64={
  Miks:['#fff59d','#d8a638','#76512d']
 }
 function footprint64(m,s,name,r){
- const palette=smoke64[name],trap=s.key==='Chamber1'
- const enemy=m.slot>=5
- const edge=enemy?'#ff8394':s.smoke?palette[0]:trap?'#f2ce82':m.color
+ const tint=effect72(name,m.skill),palette=smoke64[name],trap=s.key==='Chamber1'
+ const enemy=rival72(m.slot)
+ const edge=enemy?'#ff8394':s.smoke?palette[0]:trap?'#f2ce82':tint
  c.save()
  c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.clip()
  if(s.smoke){
@@ -223,7 +261,11 @@ function footprint64(m,s,name,r){
   c.bezierCurveTo(.18,.2,-.38,1.32,-1,.54);c.fill()
   c.restore()
  }else{
-  c.fillStyle=trap?'#fbc56e16':m.color+'23';c.fillRect(-r,-r,2*r,2*r)
+  const gradient=c.createRadialGradient(0,0,0,0,0,r)
+  gradient.addColorStop(0,tint+(s.key==='Viper3'?'9e':'21'))
+  gradient.addColorStop(.83,tint+(s.key==='Viper3'?'bc':'50'))
+  gradient.addColorStop(1,tint+'94')
+  c.fillStyle=trap?'#fbc56e16':gradient;c.fillRect(-r,-r,2*r,2*r)
   if(trap)c.setLineDash([4,3])
  }
  // Stroke inside the clipped radius, even when zoomed out.
@@ -233,7 +275,7 @@ function footprint64(m,s,name,r){
 }
 
 function drawSkill(m,p,name){
- const s=specFor(m),l=m.size*S,w=s.width*unit()*S,col=m.color,ang=m.angle+rotation*Math.PI/2
+ const s=specFor(m),l=m.size*S,w=s.width*unit()*S,col=effect72(name,m.skill),ang=m.angle+rotation*Math.PI/2
  c.save();c.translate(p.x,p.y);c.rotate(ang)
  c.strokeStyle=col;c.fillStyle=col+'44';c.lineWidth=1.8
  if(s.shape==='f'||s.key==='Sova1'||s.key==='Fade1'){
@@ -247,6 +289,7 @@ function drawSkill(m,p,name){
  }else if(s.shape==='o'){
   footprint64(m,s,name,l)
  }else if(s.shape==='a')line([{x:0,y:0},{x:l,y:0}],col,true,true)
+ else if(s.shape==='w'){screen72(s,l,w,col)}
  else if(s.key==='Sage2'){
   const h=Math.max(5,w),step=l/4
   const ice=c.createLinearGradient(0,-h/2,0,h/2)
@@ -254,7 +297,7 @@ function drawSkill(m,p,name){
   for(let i=0;i<4;i++){
    if(m.broken&(1<<i))continue
    const x=i*step
-   c.fillStyle=ice;c.strokeStyle=m.slot>=5?'#f45b70':'#0f777a';c.lineWidth=1
+   c.fillStyle=ice;c.strokeStyle=rival72(m.slot)?'#f45b70':'#0f777a';c.lineWidth=1
    c.beginPath();c.roundRect(x,-h/2,step,h,Math.min(2,step/4));c.fill();c.stroke()
    c.fillStyle='#ffffff70';c.beginPath();c.moveTo(x,-h*.4);c.lineTo(x+step*.65,h*.3);c.lineTo(x+step*.85,-h*.4);c.fill()
   }
@@ -275,8 +318,8 @@ function drawSkill(m,p,name){
   c.save();c.lineWidth=clamp(unit()*S,3,15)
   const path=[p,...(m.points?.length?m.points:drag?.brush===m?[]:[tipOf(m)]).map(project)]
   c.lineJoin=c.lineCap='round'
-  line(path,m.slot>=5?'#ff8195':'#13afbf')
-  c.lineWidth*=.35;line(path,m.slot>=5?'#ffd1d8':'#97fff4');c.restore()
+  line(path,col)
+  c.lineWidth*=.35;line(path,'#97fff4');c.restore()
  }
  if(s.shape==='wire'){
   const ends=wire(m)
@@ -300,13 +343,13 @@ function drawSkill(m,p,name){
  if(!area){
   c.beginPath();c.roundRect(-badge,-badge,2*badge,2*badge,badge*.48)
   const tone=c.createLinearGradient(0,-badge,0,badge)
-  tone.addColorStop(0,m.slot>=5?'#89374c':s.key==='Sage2'?'#148776':'#36495d');tone.addColorStop(1,'#111926')
-  c.fillStyle=tone;c.fill();c.strokeStyle=m.slot>=5?'#ff92a3':'#c9fffa';c.lineWidth=1;c.stroke()
+  tone.addColorStop(0,col);tone.addColorStop(.6,'#17232f');tone.addColorStop(1,'#111926')
+  c.fillStyle=tone;c.fill();c.strokeStyle=rival72(m.slot)?'#ff92a3':col;c.lineWidth=1;c.stroke()
  }else{
   c.shadowColor='#030816';c.shadowBlur=4;c.shadowOffsetY=1
  }
  if(atlas.naturalWidth){
-  const r=badge*(area?.91:.8)
+  const r=area?Math.min(badge*.91,Math.max(4,l*.58)):badge*.8
   c.drawImage(atlas,(m.skill+1)*96,agents[name][0]*96,96,96,-r,-r,2*r,2*r)
  }
  c.restore()
@@ -330,7 +373,7 @@ function overlay(){
  }else if(tool==='skill'&&!drag&&hover&&!playing){
   const name=d.team[slot].name,a=preset(name,skill)
   c.save();c.globalAlpha=.65
-  drawSkill({...hover,slot,skill,size:a.size,color:colors[slot],points:[],t,end:t+a.duration,angle:-rotation*Math.PI/2},project(hover),name)
+  drawSkill({...hover,slot,skill,size:a.size,color:route72(slot),points:[],t,end:t+a.duration,angle:-rotation*Math.PI/2},project(hover),name)
   c.restore()
  }
  const m=selected?.type==='skill'?selected:null
@@ -418,7 +461,7 @@ function extras(){
 function initialAngle(map){
  return map==='Icebox'?3:['Ascent','Split','Abyss','Corrode','Haven'].includes(map)?1:0
 }
-const sideStart=(i=slot)=>i>=5?5:0
+const sideStart=(i=slot)=>rival72(i)?5:0
 const locate=(predicate,i=slot)=>d.team.findIndex((a,j)=>sideStart(j)===sideStart(i)&&predicate(a))
 function expandTeams(doc){
  if(doc.team.length===5)doc.team.push(...fresh(doc.map,doc.side).team.slice(5))
@@ -440,7 +483,7 @@ function sideInfo(){
  const base=sideStart()
  for(const [i,b] of Array.from($('teams58').children).entries()){
   b.ariaPressed=i*5===base
-  b.textContent=(i?'Inimigos':'Aliados')+' '+d.team.slice(i*5,i*5+5).filter(a=>!a.vacant).length+'/5'
+  b.textContent=(i?'Inimigos':'Aliados')+' '+d.team.filter((a,j)=>!a.vacant&&sideStart(j)===i*5).length
  }
  document.querySelector('aside h3').textContent=base?'Inimigos':'Aliados'
 }
@@ -760,7 +803,7 @@ function label(p,text,color='#fff',size=13){
 function portrait(p,name,r,j=0,i=slot){
  if(!atlas.naturalWidth)return
  c.save();c.beginPath();c.roundRect(p.x-r,p.y-r,r*2,r*2,r*.23)
- c.fillStyle=i<5?'#85dace':'#ffa2ab';c.fill()
+ c.fillStyle=!rival72(i)?'#85dace':'#ffa2ab';c.fill()
  if(i===slot&&!exporting){c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}
  c.clip()
  c.drawImage(atlas,j*96,agents[name][0]*96,96,96,p.x-r,p.y-r,2*r,2*r);c.restore()
@@ -785,13 +828,16 @@ function draw(){
   c.drawImage(classic||!blueprint?img:document.documentElement.classList.contains('night63')?blueprint:light70,-500*S,-500*S,1000*S,1000*S);c.restore()
  }
  for(const [n,area,x,y] of maps[d.map][1]){
-  if(n==='Ponto')label(project({x,y}),area,'#fff1bc',20)
+  if(n==='Ponto'){
+   const [sx,sy]=sites72[d.map]?.[area]||[x,y]
+   label(project({x:sx,y:sy}),area,'#fff1bc',clamp(S*26,12,20))
+  }
   else if(layers.Chamadas&&(zoom>=1.45||n==='Principal'||n==='Pátio'))label(project({x,y}),n,undefined,11)
  }
  if(layers.Rotas)d.team.forEach((p,i)=>{
   if(p.vacant||!studio69.allowed(i))return
-  const pts=p.path.map(project);line(pts,colors[i],true,true)
-  if(i===slot&&!playing&&pts.length>1)for(const q of pts)disc(q,4,colors[i],'#13111c')
+  const pts=p.path.map(project);line(pts,route72(i),true,true)
+  if(i===slot&&!playing&&pts.length>1)for(const q of pts)disc(q,4,route72(i),'#13111c')
  })
  d.marks.filter(visible).forEach(m=>{if(m!==drag?.target)mark(m)})
  if(drag?.brush)mark(drag.brush)
@@ -821,7 +867,7 @@ function snapshot(){
 function changed(){if(studio69.active())studio69.reset();dirty=true;version++;$('status').textContent='Alterações locais';request()}
 function restore(from,to){
  if(!from.length)return
- pause();to.push(JSON.stringify(d));d=JSON.parse(from.pop());selected=null;mode('select');changed();render()
+ pause();to.push(JSON.stringify(d));const base=sideStart();d=JSON.parse(from.pop());if(!d.team[slot])slot=base;selected=null;mode('select');changed();render()
 }
 function mode(key){
  aim66=null
@@ -984,12 +1030,11 @@ function controls(){
   }
  }
 }
-// Keep the five validated slots for compatibility. Older documents have no vacant flag.
+// Preserve original indices 0–9. Extra players carry an explicit team flag.
 let placement=null
 function roster(index=locate(p=>p.vacant)){
- if(index<0)index=slot
- const current=d.team[index]
- const list=dialog(current.vacant?'Biblioteca de agentes':'Trocar '+current.name,'Escolha um agente e toque no mapa para posicionar.')
+ const extra=index<0, current=extra?{vacant:true}:d.team[index]
+ const list=dialog(current.vacant?'Biblioteca de agentes':'Trocar '+current.name,current.vacant?'Escolha um agente e toque no mapa. Você pode repetir agentes.':'Escolha quem vai ocupar essa posição.')
  const panel=create(list,'div');panel.id='agents55'
  const search=create(panel,'input');search.type='search';search.placeholder='Buscar agente';search.ariaLabel='Buscar agente'
  const groups=[]
@@ -1000,16 +1045,16 @@ function roster(index=locate(p=>p.vacant)){
   for(const name of Object.keys(agents).filter(n=>agents[n][1]===role).sort()){
    const used=locate(a=>!a.vacant&&a.name===name,index)
    const el=button(grid,'',()=>{
-    if(d.team[index]!==current){$('modal').close();return tell('A estratégia mudou. Selecione novamente.')}
-    if(used>=0){slot=used;selected=null;mode('select');inspector();$('modal').close();showDrawer();return}
+    if(!extra&&d.team[index]!==current){$('modal').close();return tell('A estratégia mudou. Selecione novamente.')}
+    if(used===index&&!current.vacant){$('modal').close();return}
     if(!current.vacant&&d.marks.some(m=>m.slot===index&&m.type==='skill')&&!confirm('Trocar agente e remover as habilidades anteriores? A rota será mantida.'))return
-    $('modal').close();selected=null;slot=index
+    $('modal').close();selected=null;if(!extra)slot=index
     if(current.vacant){
      placement={name,index};mode('place');hideDrawer();inspector()
     }else{assignAgent(index,name);mode('select');render();showDrawer()}
    })
    el.ariaLabel=name;el.dataset.name=name;icon(el,name);create(el,'span',name)
-   if(used>=0){el.className='used';el.title='Selecionar na equipe'}
+   if(used>=0){el.className='used';el.title='Usar outra vez'}
   }
  }
  const empty=create(panel,'small','Nenhum agente encontrado.');empty.hidden=true
@@ -1025,8 +1070,12 @@ function roster(index=locate(p=>p.vacant)){
 }
 function assignAgent(i,name,point){
  snapshot()
- const a=d.team[i],other=locate(p=>p.name===name,i)
- if(other>=0&&other!==i)d.team[other].name=a.name
+ if(i<0){
+  i=d.team.length
+  d.team.push({name,enemy:rival72(slot),path:[{x:500,y:500,t:0}]})
+  slot=i
+ }
+ const a=d.team[i]
  a.name=name;delete a.vacant
  if(point)a.path=[{...point,t:0}]
  d.marks=d.marks.filter(m=>m.slot!==i||m.type!=='skill')
@@ -1066,7 +1115,7 @@ function inspector(){
   icon(el,person.name);create(el,'span',person.name);el.classList.toggle('on',slot===i)
  })
  const full=locate(a=>a.vacant)<0
- $('agentsOpen').textContent=full?'Trocar agente':'＋ Biblioteca de agentes'
+ $('agentsOpen').textContent=full?'＋ Adicionar agente':'＋ Biblioteca de agentes'
  $('guide54').style.display=p.vacant?'none':'flex'
  $('guide54').previousElementSibling.hidden=p.vacant
  if(p.vacant){
@@ -1086,7 +1135,7 @@ function inspector(){
  })
  a[2].forEach(([name,key,desc],i)=>{
   let el=button(list,'',()=>{skill=i;selected=null;mode('skill');inspector();hideDrawer()})
-  el.dataset.key70=key;icon(el,p.name,i+1);create(el,'small').dataset.cd=i;create(el,'span',name).className='grow';create(el,'small',key)
+  el.dataset.key70=key;icon(el,p.name,i+1).style.boxShadow='inset 0 -4px '+effect72(p.name,i);create(el,'small').dataset.cd=i;create(el,'span',name).className='grow';create(el,'small',key)
   el.title=desc;el.classList.toggle('on',tool==='skill'&&skill===i)
  })
  $('desc').textContent=tool==='skill'?a[2][skill][2].replace(/<[^>]+>/g,''):''
@@ -1098,12 +1147,12 @@ function tracks(){
  d.team.forEach((p,i)=>{
   if(p.vacant)return
   const row=create(root,'div');row.className='track'
-  const tag=create(row,'div');icon(tag,p.name);create(tag,'span',(i>=5?'− ':'+ ')+p.name).style.color=colors[i]
+  const tag=create(row,'div');icon(tag,p.name);create(tag,'span',(rival72(i)?'− ':'+ ')+p.name).style.color=route72(i)
   const rail=create(row,'div');rail.className='rail'
   rail.onclick=e=>{const r=rail.getBoundingClientRect();slot=i;seek((e.clientX-r.left)/r.width*100);selected=null;mode('select');inspector()}
   function clip(start,end,key,m){
    const el=create(rail,'span',key);el.className='clip'
-   el.style.cssText='left:'+start+'%;width:'+Math.min(100-start,end-start)+'%;background:'+colors[i]+(m?'88':'33')+';border:1px solid '+colors[i]
+   el.style.cssText='left:'+start+'%;width:'+Math.min(100-start,end-start)+'%;background:'+route72(i)+(m?'88':'33')+';border:1px solid '+route72(i)
    if(m){el.title=agents[p.name][2][m.skill][0];el.onclick=e=>{e.stopPropagation();slot=i;seek(start);selected=m;mode('select');inspector();showDrawer()}}
   }
   if(p.path.length>1)clip(0,p.path.at(-1).t,'→')
@@ -1244,7 +1293,7 @@ function pick(e){
   if(!target&&d.marks.length>=250){drag=null;return tell('Limite de marcações atingido.')}
   const s=preset('Harbor',0),start=Math.round(t*10)/10
   drag.target=target;drag.length=0;drag.limit=locked?s.size:800
-  drag.brush={...(target||{slot,type:'skill',skill:0,t:start,end:Math.min(150,start+s.duration),color:colors[slot]}),...pos(e),size:s.size,points:[],angle:0}
+  drag.brush={...(target||{slot,type:'skill',skill:0,t:start,end:Math.min(150,start+s.duration),color:effect72(d.team[slot].name,skill)}),...pos(e),size:s.size,points:[],angle:0}
   hover=null;request();return
  }
  if(tool==='place'&&placement){
@@ -1294,7 +1343,7 @@ function pick(e){
  }
  if(tool==='skill'){
   const spec=preset(d.team[slot].name,skill)
-  Object.assign(mark,{skill,size:spec.size,end:Math.min(150,t+spec.duration),color:colors[slot]})
+  Object.assign(mark,{skill,size:spec.size,end:Math.min(150,t+spec.duration),color:effect72(d.team[slot].name,skill)})
  }
  snapshot()
  if(tool==='spike')d.marks=d.marks.filter(m=>m.type!=='spike')
@@ -1500,14 +1549,14 @@ function workspace(){
    const card=create(cards,'div')
    const b=button(card,'',()=>{
     pause();close();selected=null
-    if(idx>=0){slot=idx;mode('select');inspector();showDrawer();aside.scrollTop=0;return}
+    if(idx>=0&&filter==='No mapa'){slot=idx;mode('select');inspector();showDrawer();aside.scrollTop=0;return}
     const index=locate(a=>a.vacant)
-    if(index<0){tell('Equipe completa. Selecione um agente e use Trocar.');showDrawer();return}
-    slot=index;placement={name,index};mode('place');inspector();hideDrawer()
+    if(index>=0)slot=index
+    placement={name,index};mode('place');inspector();hideDrawer()
    })
    b.ariaLabel='Selecionar '+name;b.title=name+' · '+agents[name][1];icon(b,name);create(b,'small',(idx>=0?'✓ ':'')+name)
    b.classList.toggle('active',idx===slot&&!placement||placement?.name===name)
-   if(idx>=0)b.style.borderBottomColor=colors[idx]
+   if(idx>=0)b.style.borderBottomColor=route72(idx)
    const star=button(card,favorites.has(name)?'★':'☆',()=>{
     if(favorites.has(name))favorites.delete(name);else favorites.add(name)
     try{localStorage.setItem('lt.favorites',JSON.stringify([...favorites]))}catch{}
@@ -1919,7 +1968,7 @@ function show61(i){
  const a=d.team[i],pos=project(at(a))
  popup61.replaceChildren()
  const head=create(popup61,'div')
- create(head,'strong',a.name+' · '+(i<5?'Aliado':'Inimigo'))
+ create(head,'strong',a.name+' · '+(!rival72(i)?'Aliado':'Inimigo'))
  button(head,'×',hide61).ariaLabel='Fechar habilidades'
  const row=create(popup61,'div')
  agents[a.name][2].forEach(([name,key],j)=>{
@@ -2068,7 +2117,7 @@ const studio69=(()=>{
   view=key;bar.hidden=false;create(bar,'span',title);button(bar,'Sair',reset);request()
  }
  function allowed(i){
-  if(i>=5&&count<5&&d.team.slice(5,i+1).filter(p=>!p.vacant).length>count)return false
+  if(rival72(i)&&count<5&&d.team.slice(0,i+1).filter((p,j)=>!p.vacant&&rival72(j)).length>count)return false
   return !(view==='single'&&focus!==i||view==='practice'&&focus===i&&!comparison)
  }
  function permits(m){return (!view||allowed(m.slot))&&!(count<5&&m.type==='enemy')}
@@ -2130,7 +2179,7 @@ const studio69=(()=>{
   const box=dialog('Escolha um agente','Use a linha do tempo para trocar o momento da jogada.')
   d.team.forEach((a,i)=>{
    if(a.vacant)return
-   action(box,(i<5?'Aliado · ':'Rival · ')+a.name,()=>{
+   action(box,(!rival72(i)?'Aliado · ':'Rival · ')+a.name,()=>{
     start(key,a.name+' · '+({vision:'Aponte a direção · visão 2D aproximada',single:'Visão individual',practice:'Marque sua posição'}[key]));focus=i
     if(key==='vision')target={x:at(a).x+1,y:at(a).y}
     if(key==='practice'){
@@ -2314,13 +2363,13 @@ const studio69=(()=>{
   }
   page('Playbook');docs.forEach((a,i)=>title((i+1)+'    '+a.map+'   /   '+a.title,310+60*i));await emit()
   for(const a of docs){
-   page(a.title);title(a.map+'   /   '+a.side+'     ·     '+a.team.slice(0,5).filter(p=>!p.vacant).map(p=>p.name).join('  +  '),245,30,'#9fe6db')
+   page(a.title);title(a.map+'   /   '+a.side+'     ·     '+allies72(a).filter(p=>!p.vacant).map(p=>p.name).join('  +  '),245,30,'#9fe6db')
    const im=new Image();im.src='/t-'+a.map+'.png';await im.decode()
    g.save();g.translate(595,780);g.rotate(initialAngle(a.map)*Math.PI/2);g.drawImage(im,-500,-500,1000,1000)
    a.team.forEach((p,i)=>{
     if(p.vacant)return
     g.beginPath();for(const q of p.path)g.lineTo(q.x-500,q.y-500)
-    g.lineWidth=5;g.strokeStyle=i<5?'#60ead0':'#fc8299';g.stroke()
+    g.lineWidth=5;g.strokeStyle=!rival72(i,a)?'#60ead0':'#fc8299';g.stroke()
     g.save();g.translate(p.path[0].x-500,p.path[0].y-500);g.rotate(-initialAngle(a.map)*Math.PI/2);g.drawImage(atlas,0,agents[p.name][0]*96,96,96,-23,-23,46,46);g.restore()
    });g.restore()
    let y=1340
@@ -2366,21 +2415,21 @@ const studio69=(()=>{
   const box=dialog('Biblioteca de setups','Guarde as posições e habilidades aliadas do mapa. Ao aplicar, as rotas desses agentes serão substituídas.')
   action(box,'Salvar setup privado',async()=>{
    const a=fresh(d.map,d.side);a.title=d.title;a.category='Setup'
-   if(d.team.slice(0,5).every(p=>p.vacant))throw Error('Coloque ao menos um aliado.')
-   a.team.splice(0,5,...structuredClone(d.team.slice(0,5)));a.marks=d.marks.filter(m=>m.slot<5&&m.type==='skill')
+   if(allies72(d).every(p=>p.vacant))throw Error('Coloque ao menos um aliado.')
+   a.team=d.team.map((p,i)=>rival72(i)?{name:'Jett',vacant:true,enemy:true,path:[{x:500,y:500,t:0}]}:structuredClone(p));a.marks=d.marks.filter(m=>!rival72(m.slot)&&m.type==='skill')
    await api({op:'save',mode:'private',doc:a});close();tell('Setup salvo em '+a.map)
   })
   for(const r of (await api({op:'list'})).filter(r=>r.category==='Setup'&&r.map===d.map)){
    action(box,'Aplicar · '+r.title,async()=>{
     const {doc}=await api({op:'read',id:r.id})
     if(d.map!==doc.map)return
-    const next=structuredClone(d),allies=next.team.slice(0,5)
-    for(const [i,p] of doc.team.slice(0,5).entries()){
-     if(p.vacant)continue
-     let k=allies.findIndex(a=>a.name===p.name)
-     if(k<0)k=allies.findIndex(a=>a.vacant)
-     if(k<0)throw Error('Libere uma vaga para '+p.name)
-     allies[k]=next.team[k]=p
+    const next=structuredClone(d),used=new Set()
+    for(const [i,p] of doc.team.entries()){
+     if(p.vacant||rival72(i,doc))continue
+     let k=next.team.findIndex((a,j)=>!rival72(j,next)&&!used.has(j)&&!a.vacant&&a.name===p.name)
+     if(k<0)k=next.team.findIndex((a,j)=>!rival72(j,next)&&a.vacant)
+     if(k<0)k=next.team.length
+     used.add(k);next.team[k]={...p,enemy:false}
      next.marks=next.marks.filter(m=>m.slot!==k||m.type!=='skill')
      next.marks.push(...doc.marks.filter(m=>m.type==='skill'&&m.slot===i).map(m=>({...m,slot:k})))
     }
@@ -2519,7 +2568,7 @@ async function gallery70(){
    create(card,'strong',r.title)
    create(card,'small',[r.map,r.side,r.category].filter(Boolean).join(' · '))
    const foot=create(card,'div');foot.className='row'
-   for(const name of r.agents||[])if(Object.hasOwn(agents,name))icon(foot,name)
+   for(const name of (r.agents||[]).slice(0,5))if(Object.hasOwn(agents,name))icon(foot,name)
    create(foot,'small',r.doc?(r.doc===d?'Atual':'Local'):r.mine?'Minha':r.mode==='edit'?'Equipe':'Leitura')
    create(foot,'b','↗')
    if(r.mine&&r.id){
@@ -2555,12 +2604,12 @@ async function gallery70(){
  if(window.frameElement?.connect)button(filters,'Lixeira',()=>{box.close();trash71()})
  button(filters,'Lista compacta',()=>{box.close();library()})
  box.showModal();box.focus()
- for(const doc of local63)data.push({doc,title:doc.title,map:doc.map,side:doc.side,mine:true,agents:doc.team.slice(0,5).filter(a=>!a.vacant).map(a=>a.name)})
+ for(const doc of local63)data.push({doc,title:doc.title,map:doc.map,side:doc.side,mine:true,agents:allies72(doc).filter(a=>!a.vacant).map(a=>a.name)})
  try{
   if(window.frameElement?.connect){data.push(...await api({op:'list'}));state.textContent=''}
   else state.textContent='Abra em Comps para acessar as estratégias da equipe.'
  }catch(e){state.textContent=e.message}
- if((dirty||d.marks.length||d.team.some(a=>!a.vacant))&&(!meta.id||dirty||!data.some(r=>r.id===meta.id)))data.unshift({doc:d,title:d.title,map:d.map,side:d.side,category:d.category,mine:true,agents:d.team.slice(0,5).filter(a=>!a.vacant).map(a=>a.name)})
+ if((dirty||d.marks.length||d.team.some(a=>!a.vacant))&&(!meta.id||dirty||!data.some(r=>r.id===meta.id)))data.unshift({doc:d,title:d.title,map:d.map,side:d.side,category:d.category,mine:true,agents:allies72(d).filter(a=>!a.vacant).map(a=>a.name)})
  paint()
 }
 function design70(){
@@ -2589,14 +2638,16 @@ function design70(){
   const base=sideStart()
   const toggle=button(lineup,base?'Inimigos ⇄':'Aliados ⇄',()=>$('teams58').children[base?0:1].click())
   toggle.className='solid70'
-  for(let i=base;i<base+5;i++){
-   const a=d.team[i],b=button(lineup,a.vacant?'+':'',()=>{if(a.vacant)roster(i);else $('team').children[i-base].click()})
+  const indices=d.team.map((_,i)=>i).filter(i=>sideStart(i)===base)
+  const first=Math.max(0,Math.min(indices.length-5,indices.indexOf(slot)-2))
+  for(const i of indices.slice(first,first+5)){
+   const a=d.team[i],b=button(lineup,a.vacant?'+':'',()=>{if(a.vacant)roster(i);else $('team').children[indices.indexOf(i)].click()})
    if(!a.vacant)icon(b,a.name)
    b.ariaLabel=a.vacant?'Adicionar à equipe':a.name+' · painel';b.classList.toggle('picked70',slot===i)
   }
   if(d.team[slot].vacant){button(skills,'Escolher agente',()=>roster(slot));return}
   agents[d.team[slot].name][2].forEach(([name,key],i)=>{
-   const b=button(skills,'',()=>$('skills').children[i].click());b.dataset.key70=key;b.ariaLabel=name+' · painel';icon(b,d.team[slot].name,i+1);create(b,'small',key);b.classList.toggle('picked70',tool==='skill'&&skill===i)
+   const b=button(skills,'',()=>$('skills').children[i].click());b.dataset.key70=key;b.ariaLabel=name+' · painel';icon(b,d.team[slot].name,i+1).style.boxShadow='inset 0 -3px '+effect72(d.team[slot].name,i);create(b,'small',key);b.classList.toggle('picked70',tool==='skill'&&skill===i)
   })
  }
  new MutationObserver(sync).observe($('team'),{childList:true})
@@ -2618,7 +2669,7 @@ function design70(){
   pinch={span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,zoom}
   drag=null
   if(prior&&prior.version!==version&&undo.length&&undo.at(-1)===prior.doc){
-   d=JSON.parse(undo.pop());dirty=prior.dirty;redo=prior.redo;selected=null;render();$('status').textContent=prior.status
+   const base=sideStart();d=JSON.parse(undo.pop());if(!d.team[slot])slot=base;dirty=prior.dirty;redo=prior.redo;selected=null;render();$('status').textContent=prior.status
   }
  },{passive:true})
  board.addEventListener('pointerdown',e=>{
@@ -2947,6 +2998,7 @@ function maps71(){
  }
 }
 function init71(){
+ create(document.head,'style').textContent='#team{max-height:180px;overflow-y:auto;overflow-x:hidden;grid-auto-rows:minmax(64px,auto)} #team button{min-width:0}'
  const head=document.querySelector('header')
  const room=button(head,'Sala',()=>rooms71());room.id='open71';$('status').before(room)
  $('tab70').onclick=()=>room71?tell('Você está em uma sala.'):gallery70()
@@ -3138,14 +3190,14 @@ body #bar69 span{max-width:125px;line-height:1.1}
  bind('add',()=>{if(d.team[slot].vacant)return roster(slot);pause();mode('route');selected=null;inspector()})
  $('map').onchange=e=>{
   if((d.marks.length||d.team.some(a=>a.path.length>1))&&!confirm('Limpar rotas e marcações para trocar de mapa?'))return e.target.value=d.map
-  snapshot();const next=fresh(e.target.value,d.side);next.team.forEach((a,i)=>Object.assign(a,{name:d.team[i].name,vacant:!!d.team[i].vacant}))
+  snapshot();const next=fresh72(e.target.value,d.side,d.team)
   d={...next,title:d.title};selected=null;rotation=initialAngle(d.map);seek(0);resetView();render()
  }
  $('side').onchange=e=>{
   snapshot()
-  const clean=JSON.stringify(d.team.map(a=>a.path))===JSON.stringify(fresh(d.map,d.side).team.map(a=>a.path))
+  const clean=JSON.stringify(d.team.map(a=>a.path))===JSON.stringify(fresh72(d.map,d.side,d.team).team.map(a=>a.path))
   d.side=e.target.value
-  if(clean){const next=fresh(d.map,d.side);d.team.forEach((p,i)=>p.path=next.team[i].path)}
+  if(clean){const next=fresh72(d.map,d.side,d.team);d.team.forEach((p,i)=>p.path=next.team[i].path)}
   render()
  }
  $('title').oninput=e=>{d.title=e.target.value;changed()}
