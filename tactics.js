@@ -1071,39 +1071,72 @@ function grab65(p,touch){
 }
 
 let aim66=null
-const iso66=m=>m?.type==='skill'&&specFor(m).key==='Iso1'
+const directional=m=>m?.type==='skill'&&(linear61(specFor(m))||['curve','wire'].includes(specFor(m).shape))
+function endpoint(m){
+ if(isWire(m))return wire(m)?.[1]||tipOf(m)
+ if(specFor(m).shape==='curve'&&m.points.length)return m.points.at(-1)
+ return tipOf(m)
+}
+// Keep all vertices together when a curved wall or wire hits a board edge.
+function shiftSkill(m,orig,dx,dy){
+ const vertices=[orig,...orig.points]
+ for(const q of vertices){
+  dx=clamp(dx,-q.x,1000-q.x);dy=clamp(dy,-q.y,1000-q.y)
+ }
+ const shift=q=>({x:clamp(q.x+dx),y:clamp(q.y+dy)})
+ Object.assign(m,shift(orig),{points:orig.points.map(shift)})
+}
+
 function action66(key){
- if(!iso66(selected)||!visible(selected))return
+ if(!directional(selected)||!visible(selected))return
  hide61()
  aim66=aim66===key?null:key
  board.style.cursor=aim66?'crosshair':''
  request()
 }
 function refresh66(){
- const on=iso66(selected)&&tool==='select'&&!playing&&visible(selected)
+ const on=directional(selected)&&tool==='select'&&!playing&&visible(selected)
  const tray=$('tray59')
  if(!on)aim66=null
- tray.classList.toggle('iso66',on)
+ tray.classList.toggle('directional',on)
  for(const key of ['move66','end66'])$(key).ariaPressed=String(aim66===key)
  if(!on){tray.classList.remove('low66');return}
- const a=project(selected),b=project(tipOf(selected))
+ const a=project(selected),b=project(endpoint(selected))
  tray.classList.toggle('low66',Math.min(a.y,b.y)<65&&Math.max(a.x,b.x)>W-330)
- $('tip').textContent=aim66?(aim66==='move66'?'Toque onde o X deve começar.':'Toque onde o X deve terminar.')+' Toque no botão novamente para cancelar.':'Arraste a faixa para mover ou a ponta para girar e ajustar o alcance.'
+ const wireMode=isWire(selected)
+ $('tip').textContent=aim66?(aim66==='move66'?(wireMode?'Toque onde quer o centro do fio.':'Toque onde a habilidade deve começar.'):'Toque onde a habilidade deve terminar.')+' Repita o botão para cancelar.':wireMode?'Arraste cada ponta ou mova o fio pelo centro.':specFor(selected).shape==='curve'?'Mova a parede pelo ícone. Arraste os pontos brancos para fazer curvas.':'Arraste para mover ou use a ponta para girar e ajustar o alcance.'
 }
-function grabIso66(point,e){
+function grabDirection(point,e){
  const m=selected
- if(!iso66(m)||!visible(m))return false
- const start=dist(m,point)*S,end=dist(tipOf(m),point)*S
+ if(!directional(m)||!visible(m))return false
+ const start=dist(m,point)*S,end=dist(endpoint(m),point)*S
  const action=aim66
+ if(isWire(m)){
+  if(!action)return false
+  const ends=wire(m)
+  if(!ends)return false
+  aim66=null;snapshot()
+  if(!m.points.length)setWire(m,...ends)
+  if(action==='move66'){
+   shiftSkill(m,m,point.x-m.x,point.y-m.y)
+   drag.hit=m;drag.orig=structuredClone(m)
+  }else{
+   drag.wire=m;drag.other=ends[0];drag.first=false
+   setWire(m,ends[0],{x:clamp(point.x),y:clamp(point.y)})
+  }
+  drag.moved=true;request();return true
+ }
+ const knots=handles61(m)
+ if(!action&&knots.slice(0,-1).some(q=>dist(point,q)*S<Math.min(end,start,15)))return false
  const isEnd=action? action==='end66':end<start&&end<=(e.pointerType==='mouse'?16:23)
  if(!action&&!isEnd&&start>Math.min(18,m.size*S*.36))return false
  aim66=null
- if(isEnd)drag.handle={m,index:0,knots:[tipOf(m)],original:[]}
+ if(isEnd)drag.handle={m,index:knots.length-1,knots,original:structuredClone(m.points)}
  else{drag.hit=m;drag.orig=structuredClone(m)}
  if(action){
   snapshot()
   if(isEnd)edit61(drag.handle,point)
-  else{m.x=point.x;m.y=point.y;drag.orig=structuredClone(m)}
+  else{shiftSkill(m,m,point.x-m.x,point.y-m.y);drag.orig=structuredClone(m)}
   drag.moved=true
  }
  board.style.cursor=isEnd?'crosshair':'grabbing'
@@ -1114,14 +1147,14 @@ function grabIso66(point,e){
 function pick(e){
  if(drag||!d||e.button!==0)return
  pause();board.setPointerCapture(e.pointerId)
- let point=pos(e,tool==='select'&&iso66(selected)&&aim66!=='move66'),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
+ let point=pos(e,tool==='select'&&directional(selected)&&aim66!=='move66'),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
  if(tool==='place'&&placement){
   assignAgent(placement.index,placement.name,point);drag=null;mode('select');render();return
  }
  if(tool==='pan')return
  if(tool==='select'){
-  if(grabIso66(point,e))return
+  if(grabDirection(point,e))return
   const knots=handles61(selected)
   const index=knots.map((q,i)=>[dist(point,q)*S,i]).sort((a,b)=>a[0]-b[0])[0]
   if(index&&index[0]<(e.pointerType==='mouse'?10:15)&&index[0]<dist(point,selected)*S&&!(hit?.type==='skill'&&hit!==selected&&dist(point,hit)*S<=skillRadius(hit))){
@@ -1129,10 +1162,11 @@ function pick(e){
    return
   }
  }
- if(tool==='select'&&iso66(hit)&&dist(point,tipOf(hit))*S<12&&dist(point,tipOf(hit))<dist(point,hit)){
-  selected=hit;slot=hit.slot;grabIso66(point,e);return
+ if(tool==='select'&&directional(hit)&&!isWire(hit)&&dist(point,endpoint(hit))*S<12&&dist(point,endpoint(hit))<dist(point,hit)){
+  selected=hit;slot=hit.slot;if(grabDirection(point,e))return
  }
  if(tool==='select'&&isWire(hit)&&visible(hit)){
+  point={x:clamp(point.x),y:clamp(point.y)};drag.point=point
   const ends=wire(hit)||[hit,tipOf(hit)]
   const delta=ends.map(q=>dist(point,q)*S),k=delta[0]<=delta[1]?0:1
   if(delta[k]<15&&delta[k]<dist(hit,point)*S){
@@ -1174,7 +1208,7 @@ function pick(e){
 function move(e){
  if(!drag&&d&&(tool==='place'||tool==='skill'||tool==='erase')){hover=pos(e);request();return}
  if(!drag||drag.id!==e.pointerId)return
- const p=pos(e,iso66(drag.handle?.m)||iso66(drag.hit)),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
+ const p=pos(e,directional(drag.handle?.m)||directional(drag.hit)),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
  if(drag.kind==='erase'){wipe(p);return}
  if(drag.kind==='measure'){ruler[1]=p;request();return}
  if(!drag.moved&&Math.hypot(x,y)<3)return
@@ -1192,6 +1226,7 @@ function move(e){
  }else if(drag.person||drag.hit){
   if(!drag.moved){t=Math.round(t*10)/10;snapshot()}
   if(drag.person)keyframe(drag.person,p)
+  else if(directional(drag.hit))shiftSkill(drag.hit,drag.orig,p.x-a.x,p.y-a.y)
   else{
    const translate=q=>({x:clamp(q.x+p.x-a.x),y:clamp(q.y+p.y-a.y)})
    Object.assign(drag.hit,translate(drag.orig),{points:drag.orig.points.map(translate)})
@@ -1613,12 +1648,12 @@ function studio59(){
   const b=button(tray,title,()=>action66(id));b.id=id
  }
  create(document.head,'style').textContent=`
- #tray59:not(.iso66) #move66,#tray59:not(.iso66) #end66{display:none}
+ #tray59:not(.directional) #move66,#tray59:not(.directional) #end66{display:none}
  @media(max-width:520px){body #desk #tip{height:36px;flex:none;line-height:15px}}
- #tray59.iso66.low66{top:auto;bottom:54px}
- #tray59.iso66 button[aria-pressed=true]{background:#6745cc!important;color:white!important}
- #tray59.iso66 button{min-height:35px;padding:6px 10px}
- @media(max-width:520px){#tray59.iso66 button:last-child{font-size:0;gap:0}#tray59.iso66 button{padding:6px 9px}}
+ #tray59.directional.low66{top:auto;bottom:54px}
+ #tray59.directional button[aria-pressed=true]{background:#6745cc!important;color:white!important}
+ #tray59.directional button{min-height:35px;padding:6px 10px}
+ @media(max-width:520px){#tray59.directional button:last-child{font-size:0;gap:0}#tray59.directional button{padding:6px 9px}}
  `
  const edit=button(tray,'Ajustar',()=>{showDrawer();$('props').scrollIntoView({block:'nearest'})})
  const del=button(tray,'',()=>remove59())
@@ -1887,11 +1922,11 @@ function draw61(){
  const knots=handles61(selected)
  if(!knots.length)return
  c.save();c.lineWidth=2
- for(const q of knots)disc(project(q),iso66(selected)?9:6,'#ffffff','#514486')
- if(iso66(selected)){
-  const a=project(selected),b=project(knots[0])
+ for(const q of knots)disc(project(q),q===knots.at(-1)?9:6,'#ffffff','#514486')
+ if(directional(selected)){
+  const a=project(selected),b=project(knots.at(-1))
   disc(b,3,'#514486')
-  if(dist(a,b)>64){
+  if(knots.length===1&&dist(a,b)>64){
    const x=(a.x+b.x)/2,y=(a.y+b.y)/2
    c.translate(x,y);c.strokeStyle='#fff';c.shadowColor='#08182a';c.shadowBlur=3
    c.stroke(new Path2D('M-9 0H9M0 -9V9M-6 -3L-9 0 -6 3M6 -3L9 0 6 3M-3 -6L0 -9 3 -6M-3 6L0 9 3 6'))
