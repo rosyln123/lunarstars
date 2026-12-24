@@ -90,32 +90,7 @@ module.exports=handler(async req=>{
    return (await db.query("update lunar.board_rooms set stamp=now(),state=$3,doc=coalesce($4::jsonb,doc),seq=seq+case when $4::jsonb is null then 0 else 1 end where id=$1 and host=$2 and stamp>now()-interval '25 seconds' returning seq",[id,m.uid,v,doc||null])).rows[0]||fail(404,'Sala encerrada.')
   }
   if(['broadcast','watch','stop','rooms'].includes(op)){
-   if(['archive','trash','restore'].includes(op)){
-   await db.query("create table if not exists lunar.tactic_trash(id text primary key,owner uuid,rev int,doc jsonb,removed timestamptz default now())")
-   if(op==='trash')return (await db.query("select id,doc->>'title' as title,doc->>'map' as map from lunar.tactic_trash where owner=$1 order by removed desc",[m.uid])).rows
-   const result=op==='archive'
-    ?await db.query("with moved as (delete from lunar.tactics where owner=$1 and id=$2 and rev=$3 returning id,owner,rev,doc) insert into lunar.tactic_trash(id,owner,rev,doc) select * from moved returning id",[m.uid,id,rev])
-    :await db.query("with moved as (delete from lunar.tactic_trash where owner=$1 and id=$2 returning id,owner,rev,doc) insert into lunar.tactics(id,owner,rev,doc,mode) select id,owner,rev+1,doc,'private' from moved returning id",[m.uid,id])
-   return result.rows[0]||fail(409,'Reabra a biblioteca e confira a versão e a autoria.')
-  }
-  if(['room.list','room.open','room.send','room.get','room.end'].includes(op)){
-   if(['room.open','room.send'].includes(op)&&!m.admin){
-    const {player,roles,confirmed}=(await db.query("select p as player,s.data->'customRoles' as roles,a.email_confirmed_at as confirmed from moonval_state s join lunar.accounts a on a.id=$1,lateral jsonb_array_elements(s.data->'roster') p where s.id='main' and p->>'id'=$2",[m.uid,m.perfil])).rows[0]||{}
-    const coach=v=>['coach','treinador','treinadora','tecnico','tecnica','headcoach'].includes(String(v).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,''))
-    if(!confirmed||!(coach(player.hierarchy)||(roles||[]).some(r=>r.id!=null&&(player.roleIds||[]).includes(r.id)&&coach(r.name))))fail(403,'Só o coach ou a liderança pode criar salas.')
-   }
-   await db.query('create table if not exists lunar.board_rooms(id text primary key,host uuid unique,doc jsonb,state jsonb,seq int default 1,stamp timestamptz default now())')
-   if(op==='room.list'||op==='room.open')await db.query("delete from lunar.board_rooms where stamp<now()-interval '40 seconds'")
-   if(op==='room.list')return (await db.query("select id,doc->>'title' as title,doc->>'map' as map from lunar.board_rooms where stamp>now()-interval '25 seconds' order by stamp desc")).rows
-   if(op==='room.end'){await db.query('delete from lunar.board_rooms where host=$1 and id=$2',[m.uid,id]);return {ok:true}}
-   if(op==='room.get')return (await db.query("select seq,state,case when seq<>$2 then doc end as doc,extract(epoch from now()-stamp)::float as age from lunar.board_rooms where id=$1 and stamp>now()-interval '25 seconds'",[id,rev||0])).rows[0]||fail(404,'Sala encerrada.')
-   const v=req.body.state
-   if(!v||!valid(v.t,0,100)||!valid(v.zoom,.7,4)||!Number.isInteger(v.rotation)||!valid(v.rotation,0,3)||!valid(v.speed,.1,10)||!valid(v.x,-5000,5000)||!valid(v.y,-5000,5000)||typeof v.run!=='boolean'||v.dot&&!xy(v.dot)||JSON.stringify(v).length>500)fail(400,'Confira a posição da câmera.')
-   if(doc||op==='room.open')validate(doc)
-   if(op==='room.open')return (await db.query('insert into lunar.board_rooms(id,host,doc,state) values($1,$2,$3,$4) on conflict(host) do update set id=excluded.id,doc=excluded.doc,state=excluded.state,stamp=now(),seq=1 returning id',[randomBytes(16).toString('hex'),m.uid,doc,v])).rows[0]
-   return (await db.query("update lunar.board_rooms set stamp=now(),state=$3,doc=coalesce($4::jsonb,doc),seq=seq+case when $4::jsonb is null then 0 else 1 end where id=$1 and host=$2 and stamp>now()-interval '25 seconds' returning seq",[id,m.uid,v,doc||null])).rows[0]||fail(404,'Sala encerrada.')
-  }
-  if(['broadcast','stop'].includes(op)&&!m.admin)fail(403,'Só a liderança pode apresentar.')
+   if(['broadcast','stop'].includes(op)&&!m.admin)fail(403,'Só a liderança pode apresentar.')
    await db.query('create table if not exists lunar.tactic_live(id text primary key,host uuid,rev int,state jsonb,stamp timestamptz)')
    if(op==='rooms')return (await db.query("select id,rev,a.doc->>'map' as map,a.doc->>'title' as title from lunar.tactic_live l join lunar.tactics a using(id,rev) where a.mode<>'private' and stamp>now()-interval '20 seconds' order by stamp desc")).rows
    if(op==='stop'){
