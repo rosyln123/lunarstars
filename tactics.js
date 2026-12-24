@@ -103,7 +103,7 @@ function segment(p,a,b){
 }
 function proximity(p,m){
  const r=dist(p,m)
- let best=r*S-9
+ let best=r*S-(m.type==='skill'?skillRadius(m):9)
  if(m.type==='text')return Math.hypot(Math.max(0,Math.abs(p.x-m.x)*S-4.5*m.label.length),Math.max(0,Math.abs(p.y-m.y)*S-8))
  const s=m.type==='skill'?specFor(m):null
  if(s?.shape==='o'||m.type==='circle')best=Math.min(best,Math.abs(r-m.size)*S)
@@ -203,7 +203,7 @@ function drawSkill(m,p,name){
   }
  }
  if(s.shape==='b'&&m===selected&&!playing)disc(project(tipOf(m)),7,'#201933','#fff')
- const badge=s.shape==='o'?clamp(l*.5,5,11):11
+ const badge=skillRadius(m)
  disc(p,badge,'#17151f',col);portrait(p,name,badge-1,m.skill+1)
  if(s.smoke)label({x:p.x,y:p.y+badge+9},Math.ceil(m.end-t)+'s',undefined,11)
  if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
@@ -246,7 +246,7 @@ function overlay(){
    label({x:(x.x+y.x)/2,y:(x.y+y.y)/2-16},gap>0?'Vão '+metres(gap):'Sobreposição '+metres(Math.min(-gap,2*a.size,2*b.size)),color,11)
   }
  }
- if(placement&&hover&&!playing){c.save();c.globalAlpha=.78;portrait(project(hover),placement.name,18);c.restore()}
+ if(placement&&hover&&!playing){c.save();c.globalAlpha=.78;portrait(project(hover),placement.name,agentRadius());c.restore()}
  const stamp=[version,slot,Math.floor(t*4),meta.rev,d.team[slot].name].join('/')
  if(lastClock!==stamp){
   lastClock=stamp
@@ -285,13 +285,14 @@ function detailsFor(host,s){
  if(cdPatch){const a=create(host,'a','Riot '+cdPatch.replace('-','.')+' · recarga '+s.cd+' s');a.href='https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-'+cdPatch+'/';a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='font-size:12px;color:#cdb6ff'}
  create(host,'small',note||cdPatch?'Demais medidas estimadas.':'Valores estimados para planejamento.')
 }
+let updateLock
 function extras(){
  const style=create(document.head,'style')
  style.textContent='#skills [data-cd]{font-size:10px;color:#b0ffdc}#props small{line-height:1.35}#guide54{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#guide54 button{font-size:12px;padding:6px}#tools{scrollbar-width:thin}#tools button{flex-shrink:0}@media(max-width:520px){#tools{gap:1px;padding:2px}#tools button,#color{min-width:24px;padding:0;flex:1}#tools svg{max-width:17px}#tip{max-height:45px;overflow:auto}}'
  const options=document.createElement('div');options.id='guide54';$('skills').before(options)
  function lock(){toggle.textContent=locked?'Realista · fixo':'Livre · ajustar';toggle.classList.toggle('on',locked)}
  const toggle=button(options,'',()=>{locked=!locked;lock();controls();mode(tool)})
- lock()
+ updateLock=lock;lock()
  button(options,'Régua',()=>{selected=null;mode('measure');hideDrawer()})
  const opt=create($('layers'),'label'),check=create(opt,'input');check.type='checkbox';check.checked=true
  create(opt,'span','Obstáculos 2D · visão e reconhecimento')
@@ -381,7 +382,7 @@ function mark(m){
  else if(m.type==='text')label(p,m.label,col,15)
  else if(['spike','enemy'].includes(m.type)){disc(p,12,m.type==='spike'?'#ffd285':'#ff687d','#211b24');label(p,m.type==='spike'?'◆':'×')}
  else line([p,...m.points.map(project)],col,m.type==='arrow')
- if(m===selected&&!playing){c.setLineDash([3,3]);disc(p,17,'transparent','#fff');c.setLineDash([])}
+ if(m===selected&&!playing){c.setLineDash([3,3]);disc(p,m.type==='skill'?skillRadius(m)+5:17,'transparent','#fff');c.setLineDash([])}
 }
 function draw(){
  if(!d||!W)return
@@ -403,7 +404,7 @@ function draw(){
  d.marks.filter(visible).forEach(mark)
  d.team.forEach((a,i)=>{
   if(a.vacant)return
-  const p=project(at(a)),r=W<520?clamp(39*S,9,13):17
+  const p=project(at(a)),r=agentRadius()
   if(i===slot)disc(p,r+4,'#ffffff35','#fff')
   disc(p,r,'#1b1529',colors[i]);portrait(p,a.name,r-1)
  })
@@ -444,26 +445,102 @@ function keyframe(p,point){
  const time=Math.round(t*10)/10
  p.path=p.path.filter(k=>k.t!==time);p.path.push({...point,t:time});p.path.sort((a,b)=>a.t-b.t)
 }
+const scales={agents:100,skills:100}
+function agentRadius(){return (W<520?clamp(39*S,9,13):17)*scales.agents/100}
+function skillRadius(m){return Math.max(4,(specFor(m).shape==='o'?clamp(m.size*S*.5,5,11):11)*scales.skills/100)}
+function sizeControls(){
+ const box=create(document.querySelector('aside'),'details')
+ $('team').before(box)
+ box.id='sizes56';create(box,'summary','Tamanho dos ícones')
+ create(document.head,'style').textContent=`
+ #sizes56{border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin:4px 0;font-size:13px}
+ #sizes56 summary{cursor:pointer;color:var(--accent)}
+ .size56{display:grid;gap:3px;margin:7px 0;font-size:12px}
+ .size56 div{display:flex;gap:6px;align-items:center}
+ .size56 input[type=range]{width:0;min-width:0;flex:1;padding:0;accent-color:var(--accent);height:32px}
+ .size56 button{width:33px;height:33px;padding:0;font-size:18px}
+ `
+ for(const [key,label] of [['agents','Agentes'],['skills','Habilidades']]){
+  try{const v=Number(localStorage.getItem('lt.scale.'+key));if(v>=50&&v<=250)scales[key]=v}catch{}
+  const row=create(box,'div');row.className='size56'
+  const title=create(row,'span'),bar=create(row,'div')
+  const minus=button(bar,'−',()=>set(scales[key]-10))
+  const input=create(bar,'input');Object.assign(input,{type:'range',min:50,max:250,step:10,ariaLabel:label})
+  const plusBtn=button(bar,'+',()=>set(scales[key]+10))
+  minus.ariaLabel='Diminuir '+label;plusBtn.ariaLabel='Aumentar '+label
+  function set(v,save=true){
+   const n=scales[key]=clamp(v,50,250);title.textContent=label+' · '+n+'%';input.value=n
+   minus.disabled=n<=50;plusBtn.disabled=n>=250
+   if(save){try{localStorage.setItem('lt.scale.'+key,n)}catch{}request()}
+  }
+  input.oninput=()=>set(+input.value);set(scales[key],false)
+ }
+}
+function skillSize(host,m,s){
+ const row=create(host,'div');row.className='size56'
+ const curve=s.shape==='curve'&&m.points.length&&polyLength(m)>0
+ const current=()=>curve?polyLength(m):m.size
+ const title=create(row,'span'),bar=create(row,'div')
+ const minus=button(bar,'−',()=>set(current()*.9)),input=create(bar,'input')
+ const up=button(bar,'+',()=>set(current()*1.1))
+ minus.ariaLabel='Diminuir alcance';up.ariaLabel='Aumentar alcance'
+ let max=800
+ if(curve)for(const p of m.points)for(const k of ['x','y']){
+  const delta=p[k]-m[k]
+  if(delta)max=Math.min(max,current()*(delta>0?1000-m[k]:-m[k])/delta)
+ }
+ const min=Math.min(max,unit()*.2)
+ Object.assign(input,{type:'range',min,max,step:'any',ariaLabel:'Alcance em metros'})
+ function refresh(){
+  input.value=current()
+  title.textContent=(curve?'Curva':s.shape==='o'?'Raio':s.shape==='wire'?'Vão máximo':'Extensão')+' · '+metres(current())
+  input.setAttribute('aria-valuetext',metres(current()))
+  minus.disabled=current()<=min+.001;up.disabled=current()>=max-.001
+ }
+ let editing=false
+ function set(n,continuous=false){
+  if(selected!==m)return
+  if(!editing)snapshot()
+  editing=continuous
+  if(locked){locked=false;updateLock()}
+  const value=clamp(n,min,max)
+  if(curve){
+   const ratio=value/current()
+   for(const p of m.points)for(const k of ['x','y'])p[k]=clamp(m[k]+(p[k]-m[k])*ratio)
+  }
+  m.size=Math.max(1,value)
+  const field=host.querySelector('input[data-size]')
+  if(field)field.value=+(m.size/unit()).toFixed(1)
+  refresh();request()
+ }
+ input.oninput=()=>set(+input.value,true);input.onchange=()=>{editing=false}
+ refresh()
+}
+
 function controls(){
  const host=$('props');host.replaceChildren()
  const m=selected
  if(m){
   const field=(key,label,min,max,step=1)=>{
    let row=create(host,'label',label),el=create(row,'input')
+   if(key==='size')el.dataset.size='true'
    el.type='number';el.min=min;el.max=max;el.step=step
    const factor=key==='size'?maps[d.map][0]:key==='angle'?Math.PI/180:1
    el.value=+(m[key]/factor).toFixed(1)
-   el.onchange=()=>{snapshot();m[key]=clamp(+el.value,min,max)*factor;if(m.end<m.t)m.end=m.t;controls();tracks()}
+   el.onchange=()=>{snapshot();if(key==='size'&&m.type==='skill'){locked=false;updateLock()}m[key]=clamp(+el.value,min,max)*factor;if(m.end<m.t)m.end=m.t;controls();tracks()}
   }
   create(host,'strong',m.type==='skill'?agents[d.team[m.slot].name][2][m.skill][0]:'Marcação')
   field('t','Início (s)',0,100,.1);field('end','Fim (s)',m.t,150,.1)
   const s=m.type==='skill'?specFor(m):null
   if(s){
+   if(s.shape!=='p'){
+    skillSize(host,m,s)
+    create(host,'small','Ajustar a medida ativa o modo Livre.')
+   }else create(host,'small','Ajuste este marcador em Tamanho dos ícones → Habilidades.')
    detailsFor(host,s)
-   if(s.shape!=='p')create(host,'small','Nesta jogada · '+metres(s.shape==='curve'&&m.points?.length?polyLength(m):m.size))
    button(host,'Restaurar padrão',()=>{snapshot();m.size=s.size;m.end=Math.min(150,m.t+s.duration);m.points=[];controls();tracks()})
   }
-  if(m.type==='circle'||(s&&!locked&&!['p','curve'].includes(s.shape)))field('size','Raio ou extensão (m)',.2,Math.floor(800/maps[d.map][0]),.1)
+  if(m.type==='circle'||(s&&!['p','curve'].includes(s.shape)))field('size','Raio ou extensão (m)',.2,Math.floor(800/maps[d.map][0]),.1)
   if(s&&!['p','o'].includes(s.shape)&&!m.points.length)field('angle','Direção (°)',-180,180)
   button(host,'Excluir marcação',()=>{snapshot();d.marks.splice(d.marks.indexOf(m),1);selected=null;render()})
   create(host,'hr')
@@ -626,8 +703,8 @@ function pick(e){
  if(tool==='erase'){wipe(point);return}
  if(tool==='measure'){ruler=[point,point];request();return}
  if(tool==='select'){
-  const near=d.team.map(p=>p.vacant?Infinity:dist(at(p),point)*S),min=Math.min(...near),i=min<=21?near.indexOf(min):-1
-  if(i>=0){slot=i;drag.person=d.team[i]}
+  const near=d.team.map(p=>p.vacant?Infinity:dist(at(p),point)*S),min=Math.min(...near),i=min<=Math.max(18,agentRadius()+3)?near.indexOf(min):-1
+  if(i>=0&&!(hit?.type==='skill'&&dist(hit,point)*S<min)){slot=i;drag.person=d.team[i]}
   else if(hit){selected=hit;slot=hit.slot;drag.hit=hit;drag.orig=structuredClone(hit)}
   else drag.kind='pan'
   inspector();request();return
@@ -681,6 +758,7 @@ function move(e){
 function finish(e){
  if(!drag||drag.id!==e.pointerId)return
  if(drag.hit&&!drag.moved){showDrawer();$('props').scrollIntoView({block:'nearest'})}
+ if(drag.person&&!drag.moved&&mobile.matches){showDrawer();$('sizes56').open=true;document.querySelector('aside').scrollTop=0}
  if(drag.fresh&&tool!=='pen')mode('select')
  drag=null;tracks();inspector()
 }
@@ -749,7 +827,7 @@ async function init(){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
   el.onchange=()=>{layers[k]=el.checked;request()}
  }
- extras();initRoster()
+ extras();initRoster();sizeControls()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
