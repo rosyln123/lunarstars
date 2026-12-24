@@ -170,7 +170,8 @@ function drawSkill(m,p,name){
   let fill=col+'50'
   if(s.smoke){
    fill=c.createRadialGradient(0,0,0,0,0,l)
-   fill.addColorStop(0,col+'44');fill.addColorStop(1,col+'bc')
+   fill.addColorStop(0,col+'44');fill.addColorStop(.8,col+'80');fill.addColorStop(1,col+'bc')
+   c.save();c.beginPath();c.arc(0,0,l+2,-Math.PI/2,-Math.PI/2+2*Math.PI*(m.end-t)/Math.max(.01,m.end-m.t));c.lineWidth=2.5;c.strokeStyle=m.end-t<=3?'#ffbb78':'#fff';c.stroke();c.restore()
   }
   disc({x:0,y:0},l,fill,col)
  }else if(s.shape==='a')line([{x:0,y:0},{x:l,y:0}],col,true,true)
@@ -215,6 +216,12 @@ function overlay(){
   label({x:(a.x+b.x)/2,y:(a.y+b.y)/2-14},metres(dist(...ruler)))
  }
  if(tool==='erase'&&hover)disc(project(hover),eraseRadius,'#ff70883d','#ffa2b7')
+ if(tool==='skill'&&!drag&&hover&&!playing){
+  const name=d.team[slot].name,a=preset(name,skill)
+  c.save();c.globalAlpha=.65
+  drawSkill({...hover,slot,skill,size:a.size,color:colors[slot],points:[],t,end:t+a.duration,angle:-rotation*Math.PI/2},project(hover),name)
+  c.restore()
+ }
  const m=selected?.type==='skill'?selected:null
  const s=tool==='skill'?preset(d.team[slot].name,skill):m?specFor(m):null
  if(s?.cast&&(!playing||tool==='skill')){
@@ -239,6 +246,7 @@ function overlay(){
    label({x:(x.x+y.x)/2,y:(x.y+y.y)/2-16},gap>0?'Vão '+metres(gap):'Sobreposição '+metres(Math.min(-gap,2*a.size,2*b.size)),color,11)
   }
  }
+ if(placement&&hover&&!playing){c.save();c.globalAlpha=.78;portrait(project(hover),placement.name,18);c.restore()}
  const stamp=[version,slot,Math.floor(t*4),meta.rev,d.team[slot].name].join('/')
  if(lastClock!==stamp){
   lastClock=stamp
@@ -303,7 +311,7 @@ function fresh(map='Ascent',side='Ataque'){
  const spawn=maps[map][1].find(p=>p[1]?.includes(side==='Ataque'?'Atacante':'Defensor')||p[0].includes(side==='Ataque'?'Atacante':'Defensor'))
  const vertical=initialAngle(map)%2===0
  let x=spawn?.[2]??(vertical?500:side==='Ataque'?800:200),y=spawn?.[3]??(vertical?side==='Ataque'?850:150:500)
- return {map,side,title:'Nova estratégia',team:['Jett','Sova','Omen','Killjoy','KAY/O'].map((name,i)=>({name,path:[{x:vertical?clamp(x,190,810)+(i-2)*86:clamp(x,60,940),y:vertical?clamp(y,60,940):clamp(y,190,810)+(i-2)*86,t:0}]})),marks:[]}
+ return {map,side,title:'Nova estratégia',team:['Jett','Sova','Omen','Killjoy','KAY/O'].map((name,i)=>({name,vacant:true,path:[{x:vertical?clamp(x,190,810)+(i-2)*86:clamp(x,60,940),y:vertical?clamp(y,60,940):clamp(y,190,810)+(i-2)*86,t:0}]})),marks:[]}
 }
 function icon(parent,name,j=0){
  const n=create(parent,'span');n.className='icon'
@@ -388,11 +396,13 @@ function draw(){
   else if(layers.Chamadas&&(zoom>=1.45||n==='Principal'||n==='Pátio'))label(project({x,y}),n,undefined,11)
  }
  if(layers.Rotas)d.team.forEach((p,i)=>{
+  if(p.vacant)return
   const pts=p.path.map(project);line(pts,colors[i],true,true)
   if(i===slot&&!playing)for(const q of pts)disc(q,4,colors[i],'#13111c')
  })
  d.marks.filter(visible).forEach(mark)
  d.team.forEach((a,i)=>{
+  if(a.vacant)return
   const p=project(at(a)),r=W<520?clamp(39*S,9,13):17
   if(i===slot)disc(p,r+4,'#ffffff35','#fff')
   disc(p,r,'#1b1529',colors[i]);portrait(p,a.name,r-1)
@@ -417,13 +427,17 @@ function snapshot(){
 function changed(){dirty=true;version++;$('status').textContent='Alterações locais';request()}
 function restore(from,to){
  if(!from.length)return
- pause();to.push(JSON.stringify(d));d=JSON.parse(from.pop());selected=null;changed();render()
+ pause();to.push(JSON.stringify(d));d=JSON.parse(from.pop());selected=null;mode('select');changed();render()
 }
 function mode(key){
  hover=null;if(key!=='measure')ruler=null
+ if(key!=='place')placement=null
+ if(d.team[slot].vacant&&['route','skill'].includes(key))key='select'
+ $('place55').hidden=!placement
+ if(placement)$('place55').textContent='Posicione '+placement.name+' · Cancelar ×'
  tool=key
  for(const k in tools)tools[k].classList.toggle('on',k===key)
- $('tip').textContent=({select:'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
+ $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Abra Agentes, escolha um retrato e toque no mapa.': 'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
  request()
 }
 function keyframe(p,point){
@@ -466,23 +480,104 @@ function controls(){
   }
  }
 }
+// Keep the five validated slots for compatibility. Older documents have no vacant flag.
+let placement=null
+function roster(index=d.team.findIndex(p=>p.vacant)){
+ if(index<0)index=slot
+ const current=d.team[index]
+ const list=dialog(current.vacant?'Biblioteca de agentes':'Trocar '+current.name,'Escolha um agente e toque no mapa para posicionar.')
+ const panel=create(list,'div');panel.id='agents55'
+ const search=create(panel,'input');search.type='search';search.placeholder='Buscar agente';search.ariaLabel='Buscar agente'
+ const groups=[]
+ for(const role of ['Iniciador','Duelista','Sentinela','Controlador']){
+  const group=create(panel,'div');groups.push(group)
+  create(group,'h3',role==='Sentinela'?'Sentinelas':role==='Duelista'?'Duelistas':role+'es')
+  const grid=create(group,'div');grid.className='portraits55'
+  for(const name of Object.keys(agents).filter(n=>agents[n][1]===role).sort()){
+   const used=d.team.findIndex(a=>!a.vacant&&a.name===name)
+   const el=button(grid,'',()=>{
+    if(d.team[index]!==current){$('modal').close();return tell('A estratégia mudou. Selecione novamente.')}
+    if(used>=0){slot=used;selected=null;mode('select');inspector();$('modal').close();showDrawer();return}
+    if(!current.vacant&&d.marks.some(m=>m.slot===index&&m.type==='skill')&&!confirm('Trocar agente e remover as habilidades anteriores? A rota será mantida.'))return
+    $('modal').close();selected=null;slot=index
+    if(current.vacant){
+     placement={name,index};mode('place');hideDrawer();inspector()
+    }else{assignAgent(index,name);mode('select');render();showDrawer()}
+   })
+   el.ariaLabel=name;el.dataset.name=name;icon(el,name);create(el,'span',name)
+   if(used>=0){el.className='used';el.title='Selecionar na equipe'}
+  }
+ }
+ const empty=create(panel,'small','Nenhum agente encontrado.');empty.hidden=true
+ search.oninput=()=>{
+  const norm=v=>v.toLowerCase().replace(/[^a-z0-9]/g,'')
+  for(const group of groups){
+   for(const b of group.querySelectorAll('button'))b.hidden=!norm(b.dataset.name).includes(norm(search.value))
+   group.hidden=!group.querySelector('button:not([hidden])')
+  }
+  empty.hidden=groups.some(g=>!g.hidden)
+ }
+ $('modal').scrollTop=0
+}
+function assignAgent(i,name,point){
+ snapshot()
+ const a=d.team[i],other=d.team.findIndex(p=>p.name===name)
+ if(other>=0&&other!==i)d.team[other].name=a.name
+ a.name=name;delete a.vacant
+ if(point)a.path=[{...point,t:0}]
+ d.marks=d.marks.filter(m=>m.slot!==i||m.type!=='skill')
+}
+function initRoster(){
+ create(document.head,'style').textContent=`
+ #agents55 input{width:100%;position:sticky;top:0;z-index:1;background:#211d30}
+ #agents55 h3{margin:15px 0 7px;font-size:12px;color:#cbb2ff;letter-spacing:.06em}
+ .portraits55{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:5px}
+ #agents55 button{position:relative;text-align:center;font-size:11px;padding:6px 0;border-radius:12px}
+ #agents55 button:hover,#agents55 button:focus-visible{border-color:var(--accent);background:#392954}
+ #agents55 .icon{display:block;margin:0 auto 4px;width:44px;height:44px;border-radius:10px}
+ #agents55 .used:after{content:'✓';position:absolute;top:2px;right:2px;background:#9af1d4;color:#111;border-radius:50%;width:16px}
+ #team .vacant{border:1px dashed #655878;border-radius:12px;min-height:52px;font-size:20px;color:#c6acf9}
+ #team button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #who{flex-wrap:wrap}#who button{font-size:12px;flex:auto}
+ #agentsOpen{width:100%;font-size:13px;margin-bottom:9px}
+ #place55{position:absolute;left:50%;transform:translateX(-50%);bottom:49px;z-index:2;background:#241935;border:1px solid #ac89fe;border-radius:18px;padding:6px 10px;font-size:12px;white-space:nowrap}
+ #skills button .icon{background-color:#33294b;border-radius:9px}
+ #props small,#props a{display:block;margin:4px 0}
+ `
+ const open=button($('team').parentNode,'＋ Biblioteca de agentes',()=>roster());open.id='agentsOpen';$('who').before(open)
+ const place=button($('stage'),'',()=>{mode('select');inspector()});place.id='place55';place.hidden=true
+}
+
 function inspector(){
  lastClock=''
  const p=d.team[slot],a=agents[p.name],team=$('team'),who=$('who'),list=$('skills')
  team.replaceChildren();who.replaceChildren();list.replaceChildren()
  d.team.forEach((person,i)=>{
+  if(person.vacant){
+   const add=button(team,'+',()=>roster(i));add.className='vacant';add.ariaLabel='Adicionar agente '+(i+1);return
+  }
   let el=button(team,'',()=>{slot=i;selected=null;mode('select');inspector()})
   icon(el,person.name);create(el,'span',person.name);el.classList.toggle('on',slot===i)
  })
+ const full=d.team.every(a=>!a.vacant)
+ $('agentsOpen').textContent=full?'Trocar agente':'＋ Biblioteca de agentes'
+ $('guide54').style.display=p.vacant?'none':'flex'
+ $('guide54').previousElementSibling.hidden=p.vacant
+ if(p.vacant){
+  create(who,'small','Escolha um agente e toque no mapa para definir a posição inicial.')
+  $('desc').textContent='';controls();return
+ }
  icon(who,p.name)
  const col=create(who,'div');col.className='grow'
- const select=create(col,'select');select.ariaLabel='Trocar agente'
- for(const n of Object.keys(agents).sort())if(n===p.name||!d.team.some(o=>o.name===n))select.add(new Option(n,n,false,n===p.name))
- create(col,'small',a[1])
- select.onchange=()=>{
-  if(d.marks.some(m=>m.slot===slot&&m.type==='skill')&&!confirm('Remover as habilidades deste agente e manter a rota?')){select.value=p.name;return}
-  snapshot();p.name=select.value;d.marks=d.marks.filter(m=>m.slot!==slot||m.type!=='skill');selected=null;mode('select');render()
- }
+ create(col,'strong',p.name);create(col,'br');create(col,'small',a[1])
+ const actions=create(who,'div');actions.className='row';actions.style.width='100%'
+ button(actions,'Trocar',()=>roster(slot))
+ button(actions,'Remover',()=>{
+  if(!confirm('Remover '+p.name+', a rota e as habilidades desse agente?'))return
+  snapshot();p.vacant=true;p.path=p.path.slice(0,1)
+  d.marks=d.marks.filter(m=>m.slot!==slot||m.type!=='skill')
+  selected=null;slot=Math.max(0,d.team.findIndex(a=>!a.vacant));mode('select');render()
+ })
  a[2].forEach(([name,key,desc],i)=>{
   let el=button(list,'',()=>{skill=i;selected=null;mode('skill');inspector();hideDrawer()})
   icon(el,p.name,i+1);create(el,'small').dataset.cd=i;create(el,'span',name).className='grow';create(el,'small',key)
@@ -495,6 +590,7 @@ function inspector(){
 function tracks(){
  const root=$('tracks');root.replaceChildren()
  d.team.forEach((p,i)=>{
+  if(p.vacant)return
   const row=create(root,'div');row.className='track'
   const tag=create(row,'div');icon(tag,p.name);create(tag,'span',p.name)
   const rail=create(row,'div');rail.className='rail'
@@ -521,13 +617,16 @@ function pick(e){
  pause();board.setPointerCapture(e.pointerId)
  let point=pos(e),hit=findMark(point,12)
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
+ if(tool==='place'&&placement){
+  assignAgent(placement.index,placement.name,point);drag=null;mode('select');render();return
+ }
  if(tool==='pan')return
  if(tool==='select'&&selected?.type==='skill'&&visible(selected)&&specFor(selected).shape==='b'&&dist(point,tipOf(selected))*S<16){drag.rotate=selected;return}
  selected=null
  if(tool==='erase'){wipe(point);return}
  if(tool==='measure'){ruler=[point,point];request();return}
  if(tool==='select'){
-  const near=d.team.map(p=>dist(at(p),point)*S),min=Math.min(...near),i=min<=21?near.indexOf(min):-1
+  const near=d.team.map(p=>p.vacant?Infinity:dist(at(p),point)*S),min=Math.min(...near),i=min<=21?near.indexOf(min):-1
   if(i>=0){slot=i;drag.person=d.team[i]}
   else if(hit){selected=hit;slot=hit.slot;drag.hit=hit;drag.orig=structuredClone(hit)}
   else drag.kind='pan'
@@ -552,7 +651,7 @@ function pick(e){
  if(tool==='text'){drag=null;mode('select');render()}
 }
 function move(e){
- if(!drag&&d&&(tool==='skill'||tool==='erase')){hover=pos(e);request();return}
+ if(!drag&&d&&(tool==='place'||tool==='skill'||tool==='erase')){hover=pos(e);request();return}
  if(!drag||drag.id!==e.pointerId)return
  const p=pos(e),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
  if(drag.kind==='erase'){wipe(p);return}
@@ -588,7 +687,7 @@ function finish(e){
 function resetView(){pan={x:0,y:0};setZoom(1)}
 function setZoom(z){zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
 function replace(doc,record={}){
- ruler=hover=null;pause();d=doc;meta=record;dirty=false;version++;undo=[];redo=[];slot=2;selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
+ ruler=hover=null;pause();d=doc;meta=record;dirty=false;version++;undo=[];redo=[];slot=Math.max(0,d.team.findIndex(a=>!a.vacant));selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
  $('status').textContent=meta.id?(meta.mine?'Salva':'Da equipe'):'Rascunho'
  render()
 }
@@ -650,7 +749,7 @@ async function init(){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
   el.onchange=()=>{layers[k]=el.checked;request()}
  }
- extras()
+ extras();initRoster()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
@@ -672,10 +771,10 @@ async function init(){
  })
  $('scrub').oninput=e=>seek(+e.target.value)
  bind('stamp',()=>$('time').classList.toggle('expand'))
- bind('add',()=>{pause();mode('route');selected=null;inspector()})
+ bind('add',()=>{if(d.team[slot].vacant)return roster(slot);pause();mode('route');selected=null;inspector()})
  $('map').onchange=e=>{
   if((d.marks.length||d.team.some(a=>a.path.length>1))&&!confirm('Limpar rotas e marcações para trocar de mapa?'))return e.target.value=d.map
-  snapshot();const next=fresh(e.target.value,d.side);next.team.forEach((a,i)=>a.name=d.team[i].name)
+  snapshot();const next=fresh(e.target.value,d.side);next.team.forEach((a,i)=>Object.assign(a,{name:d.team[i].name,vacant:!!d.team[i].vacant}))
   d={...next,title:d.title};selected=null;rotation=initialAngle(d.map);seek(0);resetView();render()
  }
  $('side').onchange=e=>{
