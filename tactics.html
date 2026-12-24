@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Lunar Tactics</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;--line:#34313f;--muted:#bcb7cd;--accent:#b897ff;background:#0a090f;color:#f6f4ff;font:14px system-ui,sans-serif}body{margin:auto;max-width:2000px;padding:12px 18px;height:100dvh;display:flex;flex-direction:column;gap:10px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:#1b1923;min-width:0;padding:8px 12px;outline-offset:2px}
+button,select,summary{cursor:pointer}button{font-weight:560;white-space:nowrap}button:hover,select:hover{border-color:var(--accent)}button:disabled{opacity:.46;cursor:default}
+.primary,button.on{background:var(--accent);color:#160f25;border-color:transparent}
+header,.row,.bar,.who,.foot{display:flex;gap:8px;align-items:center}header{gap:12px}header img{width:42px;border-radius:14px}h1,h3,p{margin:0}h1{font-size:24px;letter-spacing:-.8px}small,.muted,.foot{color:var(--muted);font-size:12px}h3{font-size:15px}hr{border:0;border-top:1px solid var(--line);margin:12px 0}.grow{flex:1;min-width:0}main{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:10px;min-height:0;flex:1}
+section,aside,dialog{border:1px solid var(--line);border-radius:18px;background:#121119;min-width:0}
+#desk{display:flex;flex-direction:column;overflow:hidden}.bar{padding:10px;flex-wrap:wrap}.bar button{font-size:18px;padding:5px 10px}.bar input{min-width:95px}
+#stage{flex:1;min-height:0;position:relative;background:radial-gradient(#ffffff15 .8px,transparent 1px) 0 0/17px 17px,radial-gradient(ellipse,#201d2c,#0e0d15)}
+canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:crosshair}
+#tools,.zoom{position:absolute;display:flex;gap:3px;background:#12101cf2;border:1px solid var(--line);border-radius:13px;padding:4px;left:10px}
+#tools{top:10px;flex-direction:column;max-height:calc(100% - 68px);overflow:auto;scrollbar-width:thin}
+#tools button,.zoom button,#color{border:0;width:36px;min-height:34px;font-size:19px;padding:4px;background-color:transparent}
+#tools .on,.zoom button:hover,#tools button:hover{background:var(--accent);color:#151022}.zoom{bottom:10px;align-items:center;font-size:12px}
+#tip{font-size:12px;padding:8px 14px;background:#1c1927;color:#e1d4ff;line-height:1.45}
+aside{padding:14px;overflow:auto;scrollbar-width:thin}
+#team{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 0;gap:4px}
+#team button{padding:0;font-size:11px;border:0;background:none;color:var(--muted)}
+.icon{display:inline-block;border-radius:50%;width:38px;height:38px;background-color:#282331;vertical-align:middle;background-size:500% 3000%;flex:none}
+#team .icon{display:block;margin:3px auto 6px}#team .on .icon{outline:2px solid var(--accent);outline-offset:1px}#team .on{color:white}
+#skills button{display:flex;width:100%;align-items:center;text-align:left;padding:5px 8px;gap:10px;margin-top:6px;font-size:13px;white-space:normal}#skills .icon{width:29px;height:29px;background-color:transparent}#skills .on{background:#483360;border-color:var(--accent);color:white}
+.who select{font-weight:700;width:100%}.who .icon{width:48px;height:48px}
+label{display:flex;align-items:center;gap:5px;font-size:13px}input{accent-color:var(--accent)}input[type=range]{padding:0;flex:1}
+#props{display:grid;gap:7px}#props input[type=number]{width:74px;padding:5px}#props:empty{display:none}
+#time{padding:10px 14px}.track{display:grid;grid-template-columns:98px 1fr;align-items:center;min-height:23px;font-size:12px}
+.track .icon{width:20px;height:20px;margin-right:8px}.rail{position:relative;height:18px;background:repeating-linear-gradient(to right,#ffffff12 0 1px,transparent 1px 10%);border-bottom:1px solid #ffffff0c;cursor:pointer}
+.clip{height:13px;top:2px;position:absolute;min-width:4px;border-radius:4px;font-size:10px;line-height:12px;overflow:hidden;text-align:center;color:white}
+#tracks{position:relative;margin-top:5px}#needle{pointer-events:none;position:absolute;top:0;bottom:0;width:2px;background:#e5caff;box-shadow:0 0 7px #c492ff}
+#scrub{width:100%}#stamp{font-variant-numeric:tabular-nums;font-size:13px}.foot{justify-content:space-between;flex-wrap:wrap;font-size:11px}.foot a{color:inherit}
+dialog{color:inherit;padding:20px;width:min(94vw,460px);max-height:85dvh}dialog::backdrop{background:#05040aca}dialog button{white-space:normal}#list{display:grid;gap:6px;margin:14px 0}#list button{text-align:left}#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:13px 18px;border-radius:18px;background:#eee7ff;color:#21182c;z-index:10;max-width:95vw}
+#drawer{display:none}#notice{bottom:auto;top:55px;pointer-events:none}#props{scroll-margin:14px}#props:not(:empty){margin-bottom:15px}aside>.row:first-child{position:sticky;top:-14px;z-index:2;background:#121119;padding:6px 0}body.focus #time,body.focus aside,body.focus .foot{display:none}body.focus main{grid-template-columns:1fr}
+@media(max-width:850px),(max-height:650px){
+body{padding:7px;gap:6px;min-height:490px}header{gap:5px}header img,header small,#status,.foot{display:none}h1{font-size:17px}header button,.bar select,.bar input,#time button,#time select{font-size:12px;padding:7px}
+main{display:flex;position:relative}#desk{flex:1}aside{display:none;position:absolute;right:0;top:0;bottom:0;width:min(295px,92%);z-index:3;box-shadow:-12px 0 24px #0007}
+aside.open{display:block}#drawer{display:block}.bar{padding:6px;gap:4px}.bar input{order:5;flex-basis:50%}.bar button{font-size:15px}.bar select{max-width:26vw}
+#tools{flex-direction:row;top:3px;left:4px;right:4px;overflow-x:auto;max-height:none;scrollbar-width:none}#tools button,#color,.zoom button{flex:1;min-width:29px;font-size:16px;padding:2px;min-height:30px}
+.zoom{bottom:4px;left:4px;padding:1px}#time{padding:6px}#time .row{gap:4px}#tip{padding:5px 9px;font-size:11px}#stamp{font-size:11px}.track{min-height:18px}.track .icon{width:16px;height:16px}
+}
+@media(max-width:520px){header h1{font-size:0}header h1:after{content:'Tático';font-size:16px}header button{padding:7px 6px}#tracks{display:none}#time.expand #tracks{display:block}.bar input{flex-basis:100%}#stage{min-height:210px}body{min-height:530px}body:has(#time.expand){min-height:645px}}
+@media(max-height:520px) and (orientation:landscape){body{min-height:350px}#tracks,#tip{display:none}.bar input{order:0;flex-basis:10%}#tools{right:auto;flex-wrap:wrap;width:82px;max-height:calc(100% - 43px)}}
+@media(max-width:365px){
+ #tools{gap:1px;padding:3px}#tools button,#color{min-width:24px}
+ #drawer{font-size:12px;padding:6px}.bar button{padding:5px}.bar select{max-width:24vw;padding:7px 2px}
+ #time .row{gap:2px}#time button,#time select{padding:6px 4px}
+}
+#play{display:grid;place-items:center;width:35px;height:34px;padding:0}
+#play:before{content:"";border:7px solid transparent;border-left:11px solid #181125;margin-left:9px}
+#play.running:before{border:0;border-left:4px solid;border-right:4px solid;width:4px;height:13px;margin:0}
+</style>
+<header><button id="exit" title="Voltar para Comps">←</button><img src="/icon-192.png" alt=""><div class="grow"><small>Lunar Stars　/　Comps</small><h1>Lunar Tactics</h1></div><small id="status">Rascunho</small><button id="library">Biblioteca</button><button id="share">Compartilhar</button><button id="save" class="primary">Salvar</button></header>
+<main><section id="desk"><div class="bar"><select id="map" aria-label="Mapa"></select><select id="side" aria-label="Lado"><option>Ataque</option><option>Defesa</option></select><input id="title" class="grow" maxlength="70" placeholder="Nome da estratégia"><button id="undo" title="Desfazer">↶</button><button id="redo" title="Refazer">↷</button><button id="drawer" class="primary">Agentes</button></div>
+<div id="stage"><canvas id="board" aria-label="Prancheta tática"></canvas><div id="tools"></div><div class="zoom"><button id="less">−</button><span id="scale">100%</span><button id="more">+</button><button id="fit" title="Centralizar">◎</button><button id="rotate" title="Girar mapa">⟳</button><button id="focus" title="Ampliar prancheta"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></svg></button></div></div><div id="tip">Carregando prancheta…</div></section>
+<aside><div class="row"><h3 class="grow">Agentes</h3><button id="close" hidden>Fechar</button></div><div id="team"></div><div class="who" id="who"></div><hr><h3>Habilidades</h3><div id="skills"></div><p id="desc" class="muted"></p><hr><div id="props"></div><h3>Camadas</h3><div id="layers"></div><hr><small>Áreas e tempos aproximados. Sem colisões ou ricochetes.</small><button id="export" style="width:100%;margin-top:10px">↓ Exportar PNG</button></aside></main>
+<section id="time"><div class="row"><button id="play" class="primary" title="Reproduzir"></button><button id="start" title="Início">0s</button><button style="padding:3px;border:none;background:none" title="Mostrar trilhas" id="stamp"></button><input id="scrub" aria-label="Tempo" type="range" min="0" max="100" step=".1" value="0"><select id="speed" aria-label="Velocidade"><option>0.5x</option><option selected>1x</option><option>2x</option></select><button id="add" title="Adicionar posição no tempo atual">+ Rota</button></div><div id="tracks"></div></section>
+<div class="foot"><span>Simulação tática aproximada · sem colisões ou ricochetes</span><span>Materiais da Riot Games via <a href="https://valorant-api.com/" target="_blank" rel="noopener">Valorant-API</a> · Projeto independente, sem endosso da Riot Games.</span></div>
+<dialog id="modal"><div class="row"><h3 class="grow">Biblioteca</h3><button id="dismiss">✕</button></div><div id="list"></div><small id="info"></small></dialog><div id="notice" hidden></div>
+<script src="tactics.js"></script></html>
