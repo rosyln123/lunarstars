@@ -98,10 +98,45 @@ function polyLength(m){
  for(const b of m.points){total+=dist(a,b);a=b}
  return total
 }
-function curveTo(m,p){
- const a=m.points.at(-1)||m,l=dist(a,p),remaining=m.size-polyLength(m)
- if(remaining<.1||m.points.length>=300||l*S<2)return
- m.points.push(l>remaining?plus(a,Math.atan2(p.y-a.y,p.x-a.x),remaining):p)
+function waterBrush(){
+ return tool==='skill'&&d.team[slot].name==='Harbor'&&skill===0
+}
+function paintWater(e,last=false){
+ const m=drag.brush
+ const samples=e.getCoalescedEvents?.()||[]
+ for(const event of [...samples,e]){
+  const p=pos(event),a=m.points.at(-1)||m,len=dist(a,p)
+  const remaining=drag.limit-drag.length
+  if(remaining<.01||m.points.length>=398)break
+  if(len<.01||len*S<(last ? .2 : 1.5))continue
+  const ratio=Math.min(1,remaining/len)
+  m.points.push({x:a.x+(p.x-a.x)*ratio,y:a.y+(p.y-a.y)*ratio})
+  drag.length+=len*ratio
+ }
+ request()
+}
+function finishWater(e){
+ if(e.type==='pointerup')paintWater(e,true)
+ const {brush:m,length,target,limit}=drag
+ drag=null
+ if(e.type!=='pointerup'||length*S<3){
+  request()
+  if(e.type==='pointerup')$('tip').textContent='Segure e arraste para desenhar a parede.'
+  return
+ }
+ // Round corners without moving the endpoints or extending the stroke.
+ const pts=[m,...m.points]
+ m.points=m.points.map((p,i)=>i===m.points.length-1?p:{
+  x:(pts[i].x+6*p.x+pts[i+2].x)/8,y:(pts[i].y+6*p.y+pts[i+2].y)/8
+ })
+ m.angle=Math.atan2(m.points[0].y-m.y,m.points[0].x-m.x)
+ m.size=clamp(polyLength(m),1,800)
+ snapshot()
+ if(target)Object.assign(target,m)
+ else d.marks.push(m)
+ selected=target||m
+ mode('select');render()
+ if(limit-length<.01)$('tip').textContent='Parede no limite de alcance.'
 }
 function segment(p,a,b){
  const x=b.x-a.x,y=b.y-a.y,u=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1)
@@ -227,7 +262,10 @@ function drawSkill(m,p,name){
  c.restore()
  if(s.shape==='curve') {
   c.save();c.lineWidth=clamp(unit()*S,3,15)
-  line([p,...(m.points?.length?m.points:[tipOf(m)]).map(project)],col);c.restore()
+  const path=[p,...(m.points?.length?m.points:drag?.brush===m?[]:[tipOf(m)]).map(project)]
+  c.lineJoin=c.lineCap='round'
+  line(path,m.slot>=5?'#ff8195':'#13afbf')
+  c.lineWidth*=.35;line(path,m.slot>=5?'#ffd1d8':'#97fff4');c.restore()
  }
  if(s.shape==='wire'){
   const ends=wire(m)
@@ -266,7 +304,13 @@ function overlay(){
   label({x:(a.x+b.x)/2,y:(a.y+b.y)/2-14},metres(dist(...ruler)))
  }
  if(tool==='erase'&&hover)disc(project(hover),eraseRadius,'#ff70883d','#ffa2b7')
- if(tool==='skill'&&!drag&&hover&&!playing){
+ if(!exporting&&(drag?.brush||((waterBrush()||aim66==='brush68')&&hover&&!playing))){
+  const m=drag?.brush
+  const p=project(m?(m.points.at(-1)||m):hover)
+  c.save();c.lineWidth=1.5;disc(p,clamp(unit()*S*.5,4,9),'#4ce8e8aa','#fff')
+  if(m)label({x:p.x,y:p.y-18},metres(drag.length)+' / '+metres(drag.limit),drag.length>=drag.limit-.01?'#ffcb8a':'#fff',11)
+  c.restore()
+ }else if(tool==='skill'&&!drag&&hover&&!playing){
   const name=d.team[slot].name,a=preset(name,skill)
   c.save();c.globalAlpha=.65
   drawSkill({...hover,slot,skill,size:a.size,color:colors[slot],points:[],t,end:t+a.duration,angle:-rotation*Math.PI/2},project(hover),name)
@@ -725,7 +769,8 @@ function draw(){
   const pts=p.path.map(project);line(pts,colors[i],true,true)
   if(i===slot&&!playing&&pts.length>1)for(const q of pts)disc(q,4,colors[i],'#13111c')
  })
- d.marks.filter(visible).forEach(mark)
+ d.marks.filter(visible).forEach(m=>{if(m!==drag?.target)mark(m)})
+ if(drag?.brush)mark(drag.brush)
  d.team.forEach((a,i)=>{
   if(a.vacant)return
   const p=project(at(a)),r=agentRadius()
@@ -764,6 +809,7 @@ function mode(key){
  board.style.cursor='';tool=key;sideInfo();refreshDock()
  for(const k in tools)tools[k].classList.toggle('on',k===key)
  $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Arraste o ícone ou a área para mover. Use o ponto branco para ajustar a direção e o alcance.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste de uma ponta à outra. Depois mova os extremos ou o centro.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',arrow:'Escolha a seta e arraste. Para ajustar a trajetória, mova os pontos brancos.',pen:'Desenhe com o mouse ou o dedo. Q desenha e W apaga.',enemy:'Toque para sinalizar perigo.',spike:'Toque no mapa para posicionar a Spike.',text:'Toque no mapa para colar um post-it.'})[key]||'Arraste no mapa para desenhar.'
+ if(waterBrush()){board.style.cursor='crosshair';$('tip').textContent='Maré Alta · Segure e desenhe a parede. Solte para finalizar.'}
  request()
 }
 function keyframe(p,point){
@@ -1099,11 +1145,14 @@ function refresh66(){
  const tray=$('tray59')
  if(!on)aim66=null
  tray.classList.toggle('directional',on)
+ tray.classList.toggle('water68',on&&specFor(selected).key==='Harbor0')
+ $('brush68').ariaPressed=String(aim66==='brush68')
  for(const key of ['move66','end66'])$(key).ariaPressed=String(aim66===key)
  if(!on){tray.classList.remove('low66');return}
  const a=project(selected),b=project(endpoint(selected))
  tray.classList.toggle('low66',Math.min(a.y,b.y)<65&&Math.max(a.x,b.x)>W-330)
  const wireMode=isWire(selected)
+ if(aim66==='brush68'){$('tip').textContent='Desenhe a nova parede. Toque em Pincel para cancelar.';return}
  $('tip').textContent=aim66?(aim66==='move66'?(wireMode?'Toque onde quer o centro do fio.':'Toque onde a habilidade deve começar.'):'Toque onde a habilidade deve terminar.')+' Repita o botão para cancelar.':wireMode?'Arraste cada ponta ou mova o fio pelo centro.':specFor(selected).shape==='curve'?'Mova a parede pelo ícone. Arraste os pontos brancos para fazer curvas.':'Arraste para mover ou use a ponta para girar e ajustar o alcance.'
 }
 function grabDirection(point,e){
@@ -1149,6 +1198,14 @@ function pick(e){
  pause();board.setPointerCapture(e.pointerId)
  let point=pos(e,tool==='select'&&directional(selected)&&aim66!=='move66'),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
+ if(waterBrush()||aim66==='brush68'&&selected&&specFor(selected).key==='Harbor0'){
+  const target=aim66==='brush68'?selected:null
+  if(!target&&d.marks.length>=250){drag=null;return tell('Limite de marcações atingido.')}
+  const s=preset('Harbor',0),start=Math.round(t*10)/10
+  drag.target=target;drag.length=0;drag.limit=locked?s.size:800
+  drag.brush={...(target||{slot,type:'skill',skill:0,t:start,end:Math.min(150,start+s.duration),color:colors[slot]}),...pos(e),size:s.size,points:[],angle:0}
+  hover=null;request();return
+ }
  if(tool==='place'&&placement){
   assignAgent(placement.index,placement.name,point);drag=null;mode('select');render();return
  }
@@ -1206,8 +1263,9 @@ function pick(e){
  if(tool==='text'){drag=null;mode('select');render()}
 }
 function move(e){
- if(!drag&&d&&(tool==='place'||tool==='skill'||tool==='erase')){hover=pos(e);request();return}
+ if(!drag&&d&&(tool==='place'||tool==='skill'||tool==='erase'||aim66==='brush68')){hover=pos(e);request();return}
  if(!drag||drag.id!==e.pointerId)return
+ if(drag.brush){paintWater(e);return}
  const p=pos(e,directional(drag.handle?.m)||directional(drag.hit)),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
  if(drag.kind==='erase'){wipe(p);return}
  if(drag.kind==='measure'){ruler[1]=p;request();return}
@@ -1241,8 +1299,7 @@ function move(e){
   }
   if(isWire(m))setWire(m,a,p)
   else if(['circle','skill'].includes(m.type)){
-   if(m.type==='skill'&&specFor(m).shape==='curve')curveTo(m,p)
-   else if(m.type==='circle'||!locked||specFor(m).key==='Breach1')m.size=clamp(dist(p,a),1,locked&&m.type==='skill'?specFor(m).size:800)
+   if(m.type==='circle'||!locked||specFor(m).key==='Breach1')m.size=clamp(dist(p,a),1,locked&&m.type==='skill'?specFor(m).size:800)
    m.angle=Math.atan2(p.y-a.y,p.x-a.x)
   }
  }
@@ -1250,6 +1307,7 @@ function move(e){
 }
 function finish(e){
  if(!drag||drag.id!==e.pointerId)return
+ if(drag.brush){finishWater(e);return}
  if(isWire(drag.fresh)&&!drag.moved){
   const m=drag.fresh,ends=wire(m)
   if(ends)setWire(m,...ends)
@@ -1655,6 +1713,8 @@ function studio59(){
  #tray59.directional button{min-height:35px;padding:6px 10px}
  @media(max-width:520px){#tray59.directional button:last-child{font-size:0;gap:0}#tray59.directional button{padding:6px 9px}}
  `
+ const brush=button(tray,'Pincel',()=>action66('brush68'));brush.id='brush68';brush.title='Redesenhar a parede'
+ create(document.head,'style').textContent='#tray59:not(.water68) #brush68{display:none} @media(max-width:420px){#tray59.water68 button{padding:5px 6px}#tray59.water68{gap:2px}}'
  const edit=button(tray,'Ajustar',()=>{showDrawer();$('props').scrollIntoView({block:'nearest'})})
  const del=button(tray,'',()=>remove59())
  const colors59={'Branco':'#ffffff','Lilás':'#bc98ff','Azul':'#68bcff','Menta':'#49efbe','Amarelo':'#ffe379','Laranja':'#ff9955','Coral':'#ff627a','Rosa':'#ff92d8'}
@@ -1685,7 +1745,7 @@ function studio59(){
   request();quickUpdate()
  })
  styleBar.prepend(more)
- for(const panel of [styleBar,tray]){
+ for(const panel of [styleBar,tray,$('undo'),$('redo')]){
   let touch=null
   panel.addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true})
   panel.addEventListener('touchend',e=>{
@@ -1918,6 +1978,7 @@ function edit61(h,p){
  if(locked){locked=false;updateLock()}
 }
 function draw61(){
+ if(drag?.brush||aim66==='brush68')return
  if(exporting||playing||tool!=='select'&&tool!=='skill')return
  const knots=handles61(selected)
  if(!knots.length)return
