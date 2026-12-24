@@ -1,6 +1,6 @@
 'use strict'
 const $=id=>document.getElementById(id),board=$('board'),c=board.getContext('2d'),atlas=new Image(),mobile=matchMedia('(max-width:850px),(max-height:650px)')
-const colors=['#bc9bff','#72e0d0','#9094ff','#f5ca70','#6abcf9']
+const colors=['#6ce6ff','#7bb6ff','#5fe1ce','#93c9ff','#68d0ff','#ff738a','#ff967c','#ff7980','#ffac8e','#ff8aab']
 const clamp=(v,min=0,max=1000)=>Math.min(max,Math.max(min,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const create=(par,tag,text)=>{let n=document.createElement(tag);if(text!=null)n.textContent=text;par.append(n);return n}
 const button=(par,text,fn)=>{let el=create(par,'button',text);el.onclick=fn;return el}
@@ -104,7 +104,7 @@ function segment(p,a,b){
 function proximity(p,m){
  const r=dist(p,m)
  let best=r*S-(m.type==='skill'?skillRadius(m):9)
- if(m.type==='text')return Math.hypot(Math.max(0,Math.abs(p.x-m.x)*S-4.5*m.label.length),Math.max(0,Math.abs(p.y-m.y)*S-8))
+ if(m.type==='text'){const {w,h}=noteLayout(m);return Math.hypot(Math.max(0,Math.abs(p.x-m.x)*S-w/2),Math.max(0,Math.abs(p.y-m.y)*S-h/2))}
  const s=m.type==='skill'?specFor(m):null
  if(s?.shape==='o'||m.type==='circle')best=Math.min(best,Math.abs(r-m.size)*S)
  if(s&&['r','b','w','a','wire','pair','cross','curve','f'].includes(s.shape)){
@@ -204,7 +204,10 @@ function drawSkill(m,p,name){
  }
  if(s.shape==='b'&&m===selected&&!playing)disc(project(tipOf(m)),7,'#201933','#fff')
  const badge=skillRadius(m)
- disc(p,badge,'#17151f',col);portrait(p,name,badge-1,m.skill+1)
+ c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-badge,-badge,2*badge,2*badge,badge*.48)
+ c.fillStyle='#191927';c.fill();c.strokeStyle=col;c.lineWidth=1.7;c.stroke()
+ if(atlas.naturalWidth)c.drawImage(atlas,(m.skill+1)*96,agents[name][0]*96,96,96,-badge*.86,-badge*.86,badge*1.72,badge*1.72)
+ c.restore()
  if(s.smoke)label({x:p.x,y:p.y+badge+9},Math.ceil(m.end-t)+'s',undefined,11)
  if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
 }
@@ -308,11 +311,91 @@ function extras(){
 function initialAngle(map){
  return map==='Icebox'?3:['Ascent','Split','Abyss','Corrode','Haven'].includes(map)?1:0
 }
+const sideStart=(i=slot)=>i>=5?5:0
+const locate=(predicate,i=slot)=>d.team.findIndex((a,j)=>sideStart(j)===sideStart(i)&&predicate(a))
+function expandTeams(doc){
+ if(doc.team.length===5)doc.team.push(...fresh(doc.map,doc.side).team.slice(5))
+ return doc
+}
+function teamSwitch(){
+ const row=create(document.querySelector('.bar'),'div');row.id='teams58';$('undo').before(row)
+ for(const base of [0,5]){
+  const b=button(row,'',()=>{
+   pause();selected=null;slot=base
+   const first=locate(a=>!a.vacant)
+   if(first>=0)slot=first
+   mode('select');inspector();hideDrawer();$('rail57').classList.remove('open')
+  })
+  b.ariaLabel=base?'Inimigos':'Aliados'
+ }
+}
+function sideInfo(){
+ const base=sideStart()
+ for(const [i,b] of Array.from($('teams58').children).entries()){
+  b.ariaPressed=i*5===base
+  b.textContent=(i?'Inimigos':'Aliados')+' '+d.team.slice(i*5,i*5+5).filter(a=>!a.vacant).length+'/5'
+ }
+ document.querySelector('aside h3').textContent=base?'Inimigos':'Aliados'
+}
+const papers=['#fff0ad','#ffd5e3','#d2f6e2','#ddd5ff','#cceaff']
+function noteLayout(m){
+ const key=m.label+'|'+(W<520)
+ if(noteLayout.cache.get(m)?.key===key)return noteLayout.cache.get(m)
+ const limit=W<520?124:164,lines=[]
+ c.save();c.font='600 13px system-ui'
+ let line=''
+ for(const ch of m.label){
+  if(ch==='\n'||c.measureText(line+ch).width>limit){
+   let cut=line.lastIndexOf(' ')
+   if(ch==='\n'||cut<1)cut=line.length
+   lines.push(line.slice(0,cut));line=line.slice(cut).trimStart()
+  }
+  if(ch!=='\n')line+=ch
+ }
+ lines.push(line)
+ const result={key,lines,w:Math.max(78,...lines.map(x=>Math.ceil(c.measureText(x).width)+24)),h:lines.length*17+26}
+ c.restore();noteLayout.cache.set(m,result);return result
+}
+noteLayout.cache=new WeakMap()
+function paper(m,p){
+ const {w,h,lines}=noteLayout(m)
+ c.save();c.translate(p.x-w/2,p.y-h/2)
+ c.shadowColor='#0005';c.shadowBlur=9;c.shadowOffsetY=4;c.fillStyle=papers[m.paper]||papers[0]
+ c.beginPath();c.roundRect(0,0,w,h,7);c.fill();c.shadowColor='transparent'
+ c.fillStyle='#16162d23';c.beginPath();c.moveTo(w-13,h);c.lineTo(w-13,h-13);c.lineTo(w,h-13);c.fill()
+ c.fillStyle='#ffffffad';c.rotate(-.055);c.fillRect(w/2-17,-3,34,11);c.rotate(.055)
+ c.font='600 13px system-ui';c.fillStyle='#292735';c.textAlign='left';c.textBaseline='middle'
+ lines.forEach((line,i)=>c.fillText(line,12,22+i*17))
+ if(selected===m){c.strokeStyle='#8264ff';c.lineWidth=2;c.beginPath();c.roundRect(-2,-2,w+4,h+4,8);c.stroke()}
+ c.restore()
+}
+function editNote(m,isNew=false){
+ const panel=dialog(isNew?'Novo post-it':'Editar post-it','Até 90 caracteres · arraste a nota para mover.')
+ const input=create(panel,'textarea');input.maxLength=90;input.rows=3;input.placeholder='Ex. Esperar a smoke antes de entrar';input.value=m.label||''
+ input.style.cssText='resize:none;border:0;padding:16px;border-radius:12px;font:600 16px system-ui;color:#25243a;width:100%'
+ let shade=Number.isInteger(m.paper)&&papers[m.paper]?m.paper:0
+ const palette=create(panel,'div');palette.className='row'
+ const refresh=()=>{input.style.background=papers[shade];Array.from(palette.children).forEach((b,i)=>{b.textContent=i===shade?'✓':'';b.ariaPressed=i===shade})}
+ papers.forEach((color,i)=>{
+  const b=button(palette,'',()=>{shade=i;refresh()});b.style.cssText='background:'+color+';color:#282736;width:38px;height:38px;border-radius:50%'
+  b.ariaLabel=['Baunilha','Rosa','Menta','Lavanda','Céu'][i]
+ })
+ refresh()
+ button(panel,isNew?'Colar no mapa':'Salvar nota',()=>{
+  const msg=input.value.trim()
+  if(!msg){input.focus();return}
+  if(!isNew&&!d.marks.includes(m))return $('modal').close()
+  snapshot();m.label=msg;m.paper=shade;if(isNew)d.marks.push(m)
+  selected=m;$('modal').close();mode('select');render();hideDrawer()
+ }).className='primary'
+ input.focus()
+}
+
 function fresh(map='Ascent',side='Ataque'){
  const spawn=maps[map][1].find(p=>p[1]?.includes(side==='Ataque'?'Atacante':'Defensor')||p[0].includes(side==='Ataque'?'Atacante':'Defensor'))
  const vertical=initialAngle(map)%2===0
  let x=spawn?.[2]??(vertical?500:side==='Ataque'?800:200),y=spawn?.[3]??(vertical?side==='Ataque'?850:150:500)
- return {map,side,title:'Nova estratégia',team:['Jett','Sova','Omen','Killjoy','KAY/O'].map((name,i)=>({name,vacant:true,path:[{x:vertical?clamp(x,190,810)+(i-2)*86:clamp(x,60,940),y:vertical?clamp(y,60,940):clamp(y,190,810)+(i-2)*86,t:0}]})),marks:[]}
+ return {map,side,title:'Nova estratégia',team:['Jett','Sova','Omen','Killjoy','KAY/O'].concat(['Jett','Sova','Omen','Killjoy','KAY/O']).map((name,i)=>({name,vacant:true,path:[{x:vertical?clamp(x,190,810)+(i%5-2)*86:clamp(x,60,940),y:vertical?clamp(y,60,940):clamp(y,190,810)+(i%5-2)*86,t:0}]})),marks:[]}
 }
 function icon(parent,name,j=0){
  const n=create(parent,'span');n.className='icon'
@@ -379,7 +462,7 @@ function mark(m){
  if(m.type==='skill'){
   drawSkill(m,p,name)
  }else if(m.type==='circle')disc(p,l,col+'40',col)
- else if(m.type==='text')label(p,m.label,col,15)
+ else if(m.type==='text')return paper(m,p)
  else if(['spike','enemy'].includes(m.type)){disc(p,12,m.type==='spike'?'#ffd285':'#ff687d','#211b24');label(p,m.type==='spike'?'◆':'×')}
  else line([p,...m.points.map(project)],col,m.type==='arrow')
  if(m===selected&&!playing){c.setLineDash([3,3]);disc(p,m.type==='skill'?skillRadius(m)+5:17,'transparent','#fff');c.setLineDash([])}
@@ -406,7 +489,9 @@ function draw(){
   if(a.vacant)return
   const p=project(at(a)),r=agentRadius()
   if(i===slot)disc(p,r+4,'#ffffff35','#fff')
-  disc(p,r,'#1b1529',colors[i]);portrait(p,a.name,r-1)
+  c.save();c.lineWidth=3;disc(p,r,'#1b1529',colors[i]);portrait(p,a.name,r-1)
+  if(i>=5){disc({x:p.x+r*.73,y:p.y-r*.73},5,'#ec3958','#fff');line([{x:p.x+r*.73-3,y:p.y-r*.73},{x:p.x+r*.73+3,y:p.y-r*.73}],'#fff')}
+  c.restore()
  })
  overlay()
  refreshStep();$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
@@ -436,9 +521,9 @@ function mode(key){
  if(d.team[slot].vacant&&['route','skill'].includes(key))key='select'
  $('place55').hidden=!placement
  if(placement)$('place55').textContent='Posicione '+placement.name+' · Cancelar ×'
- tool=key;refreshDock()
+ tool=key;sideInfo();refreshDock()
  for(const k in tools)tools[k].classList.toggle('on',k===key)
- $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
+ $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para colar um post-it.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
  request()
 }
 function keyframe(p,point){
@@ -447,7 +532,7 @@ function keyframe(p,point){
 }
 const scales={agents:100,skills:100}
 function agentRadius(){return (W<520?clamp(39*S,9,13):17)*scales.agents/100}
-function skillRadius(m){return Math.max(4,(specFor(m).shape==='o'?clamp(m.size*S*.5,5,11):11)*scales.skills/100)}
+function skillRadius(m){return Math.max(5,(specFor(m).shape==='o'?clamp(m.size*S*.56,8,14):14)*scales.skills/100)}
 function sizeControls(){
  const box=create(document.querySelector('aside'),'details')
  $('team').before(box)
@@ -530,6 +615,7 @@ function controls(){
    el.onchange=()=>{snapshot();if(key==='size'&&m.type==='skill'){locked=false;updateLock()}m[key]=clamp(+el.value,min,max)*factor;if(m.end<m.t)m.end=m.t;controls();tracks()}
   }
   create(host,'strong',m.type==='skill'?agents[d.team[m.slot].name][2][m.skill][0]:'Marcação')
+  if(m.type==='text')button(host,'Editar post-it',()=>editNote(m))
   field('t','Início (s)',0,100,.1);field('end','Fim (s)',m.t,150,.1)
   const s=m.type==='skill'?specFor(m):null
   if(s){
@@ -559,7 +645,7 @@ function controls(){
 }
 // Keep the five validated slots for compatibility. Older documents have no vacant flag.
 let placement=null
-function roster(index=d.team.findIndex(p=>p.vacant)){
+function roster(index=locate(p=>p.vacant)){
  if(index<0)index=slot
  const current=d.team[index]
  const list=dialog(current.vacant?'Biblioteca de agentes':'Trocar '+current.name,'Escolha um agente e toque no mapa para posicionar.')
@@ -571,7 +657,7 @@ function roster(index=d.team.findIndex(p=>p.vacant)){
   create(group,'h3',role==='Sentinela'?'Sentinelas':role==='Duelista'?'Duelistas':role+'es')
   const grid=create(group,'div');grid.className='portraits55'
   for(const name of Object.keys(agents).filter(n=>agents[n][1]===role).sort()){
-   const used=d.team.findIndex(a=>!a.vacant&&a.name===name)
+   const used=locate(a=>!a.vacant&&a.name===name,index)
    const el=button(grid,'',()=>{
     if(d.team[index]!==current){$('modal').close();return tell('A estratégia mudou. Selecione novamente.')}
     if(used>=0){slot=used;selected=null;mode('select');inspector();$('modal').close();showDrawer();return}
@@ -598,7 +684,7 @@ function roster(index=d.team.findIndex(p=>p.vacant)){
 }
 function assignAgent(i,name,point){
  snapshot()
- const a=d.team[i],other=d.team.findIndex(p=>p.name===name)
+ const a=d.team[i],other=locate(p=>p.name===name,i)
  if(other>=0&&other!==i)d.team[other].name=a.name
  a.name=name;delete a.vacant
  if(point)a.path=[{...point,t:0}]
@@ -630,13 +716,14 @@ function inspector(){
  const p=d.team[slot],a=agents[p.name],team=$('team'),who=$('who'),list=$('skills')
  team.replaceChildren();who.replaceChildren();list.replaceChildren()
  d.team.forEach((person,i)=>{
+  if(sideStart(i)!==sideStart())return
   if(person.vacant){
-   const add=button(team,'+',()=>roster(i));add.className='vacant';add.ariaLabel='Adicionar agente '+(i+1);return
+   const add=button(team,'+',()=>roster(i));add.className='vacant';add.ariaLabel='Adicionar agente '+(i%5+1);return
   }
   let el=button(team,'',()=>{slot=i;selected=null;mode('select');inspector()})
   icon(el,person.name);create(el,'span',person.name);el.classList.toggle('on',slot===i)
  })
- const full=d.team.every(a=>!a.vacant)
+ const full=locate(a=>a.vacant)<0
  $('agentsOpen').textContent=full?'Trocar agente':'＋ Biblioteca de agentes'
  $('guide54').style.display=p.vacant?'none':'flex'
  $('guide54').previousElementSibling.hidden=p.vacant
@@ -653,7 +740,7 @@ function inspector(){
   if(!confirm('Remover '+p.name+', a rota e as habilidades desse agente?'))return
   snapshot();p.vacant=true;p.path=p.path.slice(0,1)
   d.marks=d.marks.filter(m=>m.slot!==slot||m.type!=='skill')
-  selected=null;slot=Math.max(0,d.team.findIndex(a=>!a.vacant));mode('select');render()
+  selected=null;slot=Math.max(sideStart(),locate(a=>!a.vacant));mode('select');render()
  })
  a[2].forEach(([name,key,desc],i)=>{
   let el=button(list,'',()=>{skill=i;selected=null;mode('skill');inspector();hideDrawer()})
@@ -669,7 +756,7 @@ function tracks(){
  d.team.forEach((p,i)=>{
   if(p.vacant)return
   const row=create(root,'div');row.className='track'
-  const tag=create(row,'div');icon(tag,p.name);create(tag,'span',p.name)
+  const tag=create(row,'div');icon(tag,p.name);create(tag,'span',(i>=5?'− ':'+ ')+p.name).style.color=colors[i]
   const rail=create(row,'div');rail.className='rail'
   rail.onclick=e=>{const r=rail.getBoundingClientRect();slot=i;seek((e.clientX-r.left)/r.width*100);selected=null;mode('select');inspector()}
   function clip(start,end,key,m){
@@ -703,7 +790,7 @@ function pick(e){
  if(tool==='erase'){wipe(point);return}
  if(tool==='measure'){ruler=[point,point];request();return}
  if(tool==='select'){
-  const near=d.team.map(p=>p.vacant?Infinity:dist(at(p),point)*S),min=Math.min(...near),i=min<=Math.max(18,agentRadius()+3)?near.indexOf(min):-1
+  const near=d.team.map((p,i)=>p.vacant?Infinity:dist(at(p),point)*S+(sideStart(i)===sideStart()?0:.01)),min=Math.min(...near),i=min<=Math.max(18,agentRadius()+3)?near.indexOf(min):-1
   if(i>=0&&!(hit?.type==='skill'&&dist(hit,point)*S<min)){slot=i;drag.person=d.team[i]}
   else if(hit){selected=hit;slot=hit.slot;drag.hit=hit;drag.orig=structuredClone(hit)}
   else drag.kind='pan'
@@ -713,9 +800,7 @@ function pick(e){
  if(d.marks.length>=250){drag=null;return tell('Limite de marcações atingido.')}
  t=Math.round(t*10)/10;const mark={...point,slot,type:tool,t,points:[],angle:-rotation*Math.PI/2,end:100,size:32,color:$('color').value}
  if(tool==='text'){
-  const text=prompt('Texto no mapa')?.trim()
-  if(!text){drag=null;return}
-  mark.label=text.slice(0,90)
+  drag=null;editNote(mark,true);return
  }
  if(tool==='skill'){
   const spec=preset(d.team[slot].name,skill)
@@ -765,7 +850,7 @@ function finish(e){
 function resetView(){pan={x:0,y:0};setZoom(1)}
 function setZoom(z){zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
 function replace(doc,record={}){
- ruler=hover=null;pause();d=doc;meta=record;dirty=false;version++;undo=[];redo=[];slot=Math.max(0,d.team.findIndex(a=>!a.vacant));selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
+ ruler=hover=null;pause();d=expandTeams(doc);meta=record;dirty=false;version++;undo=[];redo=[];slot=Math.max(0,d.team.findIndex(a=>!a.vacant));selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
  $('status').textContent=meta.id?(meta.mine?'Salva':'Da equipe'):'Rascunho'
  render()
 }
@@ -807,7 +892,7 @@ async function sync(){
  try{
   const {doc,...r}=await api({op:'read',id:meta.id,rev:meta.rev})
   if(doc&&meta===old&&stamp===version&&!busy&&!dirty&&!playing&&!drag){
-   meta=r;d=doc;selected=null;undo=[];redo=[];mode('select');render();tell('Estratégia atualizada pela equipe.')
+   meta=r;d=expandTeams(doc);selected=null;undo=[];redo=[];mode('select');render();tell('Estratégia atualizada pela equipe.')
   }
  }catch(e){if(meta===old){$('status').textContent='Sincronização pausada';if(!old.mine&&old===meta&&e.message==='Estratégia indisponível.')replace(fresh())}}
  finally{readBusy=false}
@@ -838,7 +923,7 @@ function workspace(){
   $('clear57').textContent='Limpar etapa '+(k+1)
  }
  create(rail,'h3','Ferramentas')
- const names={select:'Selecionar',pan:'Mapa',pen:'Desenhar',arrow:'Seta',circle:'Área',text:'Texto',enemy:'Inimigo',spike:'Spike',measure:'Régua',erase:'Borracha'}
+ const names={select:'Selecionar',pan:'Mapa',pen:'Desenhar',arrow:'Seta',circle:'Área',text:'Post-it',enemy:'Alerta',spike:'Spike',measure:'Régua',erase:'Borracha'}
  rail.append($('tools'))
  for(const [k,b] of Object.entries(tools)){
   if(!b.querySelector('svg')){const symbol=b.textContent;b.textContent='';create(b,'span',symbol)}
@@ -861,7 +946,7 @@ function workspace(){
  button(rail,'Limpar todas as etapas',()=>clean(true))
  button(rail,'?  Como usar',()=>{
   const list=dialog('Guia da prancheta','As medidas são aproximações em 2D.')
-  for(const [i,txt] of ['Escolha mapa e lado em Prancheta. No celular, abra Ferramentas.','Escolha um retrato na faixa inferior e toque no mapa. A estrela salva favoritos neste navegador.','Toque no retrato de quem já está no mapa para abrir as habilidades. Escolha uma e arraste no mapa.','Avance uma etapa e mova o agente para criar uma rota. Use ▶ para assistir e Trilhas para ver os tempos.','Use Salvar para guardar a estratégia. Em Compartilhar, você também pode baixar a imagem.'].entries())create(list,'p',(i+1)+'. '+txt)
+  for(const [i,txt] of ['Escolha mapa e lado em Prancheta. No celular, abra Ferramentas.','Escolha Aliados ou Inimigos, selecione um retrato na faixa inferior e toque no mapa. A estrela salva favoritos neste navegador.','Toque no retrato de quem já está no mapa para abrir as habilidades. Escolha uma e arraste no mapa.','Avance uma etapa e mova o agente para criar uma rota. Use ▶ para assistir e Trilhas para ver os tempos.','Use Salvar para guardar a estratégia. Em Compartilhar, você também pode baixar a imagem.'].entries())create(list,'p',(i+1)+'. '+txt)
  }).id='help57'
  const help=$('help57');head.insertBefore(help,$('hide57'));help.textContent='Guia';help.ariaLabel='Como usar'
  $('undo').ariaLabel='Desfazer';$('redo').ariaLabel='Refazer'
@@ -882,13 +967,13 @@ function workspace(){
   Array.from(filters.children).forEach((b,i)=>{b.classList.toggle('on',tabs[i]===filter);b.ariaPressed=tabs[i]===filter})
   const scroll=cards.scrollLeft;cards.replaceChildren()
   for(const name of Object.keys(agents).sort()){
-   const idx=d.team.findIndex(a=>!a.vacant&&a.name===name)
+   const idx=locate(a=>!a.vacant&&a.name===name)
    if(!(filter==='Todos'||filter==='No mapa'&&idx>=0||filter==='★ Favoritos'&&favorites.has(name)||agents[name][1]===filter))continue
    const card=create(cards,'div')
    const b=button(card,'',()=>{
     pause();close();selected=null
     if(idx>=0){slot=idx;mode('select');inspector();showDrawer();aside.scrollTop=0;return}
-    const index=d.team.findIndex(a=>a.vacant)
+    const index=locate(a=>a.vacant)
     if(index<0){tell('Equipe completa. Selecione um agente e use Trocar.');showDrawer();return}
     slot=index;placement={name,index};mode('place');inspector();hideDrawer()
    })
@@ -988,11 +1073,68 @@ section,aside{border-radius:14px}
 `
 }
 
+function polish(){
+ create(document.head,'style').textContent=`
+ html{--accent:#6747cb;--line:#dedee7;--muted:#656576;background:#eeeef3;color:#242332;color-scheme:light}
+ body{background:#eeeef3;gap:10px;padding:12px;letter-spacing:-.015em}
+ header{padding:2px 4px}header h1{font-size:21px}
+ section,aside,dialog{background:#fff;box-shadow:0 3px 12px #35324807;border-color:#dddde7;border-radius:18px}
+ button,select,input{background:#f6f6f9;color:#292837;border-color:#e4e4eb;transition:background .15s,border-color .15s}
+ button:hover,select:hover{background:#eeebfe;border-color:#c6baee}
+ button.primary,#rail57 #tools .on,#steps57 .on,#filters57 .on,#track57.on,#guide54 .on{background:#6446c7;color:white;border-color:#6446c7}
+ #play:before{border-left-color:white}
+ #rail57>.row:first-child,aside>.row:first-child{background:#fff}
+ #rail57 select{background:#f3f3f7}
+ #rail57 #tools{background:#fff;gap:6px}
+ #rail57 #tools button{background:#f6f6f9;border-color:#ebebf1;color:#39384a;font-weight:500;gap:6px}
+ #rail57 #tools button:hover,#rail57 button:hover,#filters57 button:hover{color:#5636aa;background:#f0ebff}
+ #rail57 #help57{background:#f4f1ff;color:#6546c7}
+ #teams58{display:flex;background:#ececf1;padding:3px;gap:3px;border-radius:13px}
+ #teams58 button{background:none;border:1px solid transparent;color:#646478;font-size:12px;padding:7px 10px;font-weight:650}
+ #teams58 button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #27254718;color:#2057b5}
+ #teams58 button:last-child[aria-pressed=true]{color:#bd2847}
+ #teams58 button:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#488aff;margin-right:5px}
+ #teams58 button:last-child:before{background:#ef5774}
+ #stage{background:radial-gradient(#ffffff16 .85px,transparent 1px) 0 0/18px 18px,radial-gradient(ellipse,#363843,#20212b)}
+ .zoom{background:#fff;border:0;box-shadow:0 3px 10px #12122133}
+ #tip{background:#f6f5fc;color:#514779}
+ #tip:before{content:'✦';margin-right:7px;color:#795acf}
+ #cards57 button:first-child{background:linear-gradient(155deg,#eeeef5,#fafafd);border-color:#e5e4ed}
+ #cards57 button.active,#cards57 button:first-child:hover{background:#ebe5ff;border-color:#8569dc}
+ #cards57 small{color:#282636;font-weight:600}
+ #cards57 button+button{background:#fff;color:#605580;border:1px solid #e6e2f2}
+ #cards57 button[aria-pressed=true]{color:#965407;background:#fff1bf}
+ #team .vacant{border-color:#c4bed9;color:#82749e;background:#faf9fd}
+ #team .on{color:#5537ad}
+ #skills button{padding:7px;border-radius:13px;gap:7px;background:white;font-weight:600}
+ #skills button:hover,#skills button.on{background:#f1edff;color:#51389d;border-color:#a28ada}
+ #skills button .icon{width:38px;height:38px;background-color:#333445;outline:3px solid #333445;border-radius:10px;margin:3px}
+ #skills button.on .icon{outline-color:#6747cb;background-color:#6747cb}
+ #skills button small:last-child{padding:3px 6px;background:#ecebf2;color:#464657;border-radius:6px;font-weight:700}
+ #skills [data-cd]{color:#006752}#skills [data-cd]:empty{display:none}
+ #agents55 input{background:#faf9fd}#agents55 h3,#props a{color:#6446c7!important}
+ #agents55 button:hover,#agents55 button:focus-visible{background:#f0ecff;color:#443579}
+ #place55{color:white}.rail{background:repeating-linear-gradient(to right,#39315215 0 1px,transparent 1px 10%);border-color:var(--line)}
+ .foot a{color:#5d46ac}#desc{line-height:1.5}#time .clip{color:#171725}
+ #title{border-color:transparent;background:none;font-weight:650}
+ #title:focus{background:#f6f6f9}
+ @media(max-width:1140px){.bar{gap:4px}.bar input{min-width:65px}.bar #teams58 button{padding:7px 5px;font-size:11px}}
+ @media(max-width:850px),(max-height:650px){
+ body{padding:4px;gap:4px}header h1{font-size:16px}
+ .bar{padding:4px}.bar #teams58{order:4}.bar #teams58 button{font-size:11px;padding:6px 4px}
+ .bar input{flex:1 1 70px;font-size:12px;padding:4px}#drawer{margin-left:auto}
+ #place55{font-size:11px}
+ }
+ @media(max-width:520px){header h1{font-size:0}header{padding:0}.bar #teams58{order:5}.bar input{order:4;flex-basis:30%}}
+ @media(max-width:365px){.bar #teams58 button{font-size:10px;padding:6px 3px}.bar #teams58 button:before{margin-right:3px}}
+ `
+}
+
 async function init(){
  ;[maps,agents]=await (await fetch('/t-data.json')).json()
  atlas.src='/t-icons.webp';atlas.onload=request
  for(const n of Object.keys(maps).sort())$('map').add(new Option(n,n))
- for(const [key,symbol,title] of [['select','↖','Selecionar e mover'],['pan','✥','Mover mapa'],['pen','✎','Desenho livre'],['arrow','↗','Seta'],['circle','○','Área'],['text','T','Texto'],['enemy','×','Adversário'],['spike','◆','Spike'],['erase','⌫','Apagar']]){
+ for(const [key,symbol,title] of [['select','↖','Selecionar e mover'],['pan','✥','Mover mapa'],['pen','✎','Desenho livre'],['arrow','↗','Seta'],['circle','○','Área'],['text','▧','Post-it'],['enemy','×','Adversário'],['spike','◆','Spike'],['erase','⌫','Apagar']]){
   const b=tools[key]=button($('tools'),symbol,()=>{mode(key);selected=null;inspector()})
   b.title=title;b.ariaLabel=title
   const paths={select:'M4 3L20 13L13 14L10 21Z',pan:'M12 2V22M2 12H22M8 6L12 2L16 6M8 18L12 22L16 18M6 8L2 12L6 16M18 8L22 12L18 16',arrow:'M4 20L19 5M7 5H19V17',pen:'M3 21L8 20L21 7L17 3L4 16Z M14 6L18 10',erase:'M10 20L3 13L14 2L21 9L10 20H21 M8 8L15 15',circle:'M3 12a9 9 0 1 1 18 0a9 9 0 1 1 -18 0',spike:'M12 2L21 12L12 22L3 12Z M12 8V16'}
@@ -1003,7 +1145,7 @@ async function init(){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
   el.onchange=()=>{layers[k]=el.checked;request()}
  }
- extras();initRoster();sizeControls();workspace()
+ extras();initRoster();sizeControls();workspace();teamSwitch();polish()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
