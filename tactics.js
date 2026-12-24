@@ -414,9 +414,110 @@ function icon(parent,name,j=0){
  return n
 }
 function request(){if(!frame&&!playing)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+let blueprint,classic=false
+function tintMap(){
+ const cv=blueprint=document.createElement('canvas')
+ cv.width=img.naturalWidth;cv.height=img.naturalHeight
+ const ctx=cv.getContext('2d')
+ ctx.drawImage(img,0,0)
+ const pixels=ctx.getImageData(0,0,cv.width,cv.height),v=pixels.data
+ for(let k=0;k<v.length;k+=4){
+  if(!v[k+3])continue
+  const site=v[k]-v[k+2]>16
+  const f=Math.max(0,Math.min(1,(v[k]-120)/118))
+  v[k]=site?27:16+86*Math.sqrt(f);v[k+1]=site?87:50+181*Math.sqrt(f);v[k+2]=site?93:67+165*Math.sqrt(f)
+ }
+ ctx.putImageData(pixels,0,0)
+}
+function workbench(){
+ const stage=$('stage'),rail=$('rail57'),steps=$('steps57')
+ const look=button(stage,'◩  Contraste',()=>{
+  classic=!classic;look.textContent=classic?'◩  Original':'◩  Contraste'
+  look.ariaPressed=!classic;request()
+ })
+ stage.querySelector('.zoom').append(look);look.id='contrast62';look.title='Alternar visual do mapa';look.ariaPressed='true'
+ const time=$('time'),slot=create(time,'div')
+ slot.id='timeline62';time.prepend(slot)
+ const label=create(slot,'strong','Etapas')
+ const back=steps.previousElementSibling
+ function layout(){
+  if(mobile.matches)back.after(steps)
+  else slot.append(steps)
+ }
+ layout();mobile.addEventListener('change',layout)
+ const drawer=button(document.querySelector('.bar'),'Painel ›',()=>{
+  drawer.ariaExpanded=String(!document.body.classList.toggle('wide62'))
+  drawer.textContent=document.body.classList.contains('wide62')?'‹ Painel':'Painel ›'
+ })
+ drawer.id='panel62';drawer.ariaExpanded='true'
+ create(document.head,'style').textContent=`
+ body{padding:0;gap:0;background:#fff;color:#192332}
+ header{padding:8px 15px;border-bottom:1px solid #dce1e7}
+ @media(min-width:521px){header h1{font-size:18px}}
+ header img{width:34px}
+ main{gap:0}
+ body #desk,body aside,body #rail57,body #time,body #dock57{border:0;border-radius:0;box-shadow:none}
+ body #stage{background:#081722}
+ #desk .zoom #contrast62{width:auto;font-size:12px;padding:4px 7px;border-left:1px solid #39505b}
+ #contrast62:hover{background:#183744}
+ #desk .zoom{background:#102430;color:#edffff;border:1px solid #39505b;border-radius:6px;box-shadow:none}
+ #desk .zoom button,#desk #scale{color:#e3f3f9}
+ #desk .zoom button:hover{background:#224654}
+ #desk #tip{background:#102430;color:#b6cdd8;padding:6px 10px}
+ #desk #tip:before{content:none}
+ body #time,body #dock57{border-top:1px solid #dfe4eb}
+ #desk .bar{background:#f7f9fb}
+ body button,body select,body input,#rail57 #tools button,#skills button,#cards57 button:first-child{border-radius:6px}
+ #rail57 #tools button:not(.on),#skills button:not(.on){background:white;border-color:transparent}
+ #rail57 #tools button:not(.on):hover,#skills button:not(.on):hover{background:#eef1f6}
+ #rail57 #tools button:not(.on) svg{color:#405569}
+ #rail57 #tools button.on{background:#142c3b}
+ #rail57 #tools{gap:3px}
+ #rail57 #tools button{flex-direction:column;justify-content:center;gap:3px;padding:7px 2px}
+ #rail57 #tools button small{font-size:11px;font-weight:500}
+ #rail57 h3:not(.grow){font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#667385}
+ body #rail57 #pdf60{background:#162f40!important;color:#fff!important}
+ #rail57 #pdf60:hover{opacity:.9}
+ #cards57 button:first-child{background:#f0f3f6;border-color:transparent}
+ #cards57 button:first-child:hover{background:#e8e2ff;transform:translateY(-2px)}
+ #cards57 button:first-child.active{border-color:#694cc6}
+ .foot{padding:4px 12px;background:#f7f9fb}
+ #timeline62,#panel62{display:none}
+ @media(min-width:851px) and (min-height:651px){
+ body:not(.focus) main{grid-template-columns:194px minmax(0,1fr) clamp(225px,19vw,275px)}
+ body.wide62:not(.focus) main{grid-template-columns:194px minmax(0,1fr)}
+ body.wide62 aside{display:none}
+ body #rail57{border-right:1px solid #dce1e7;padding:10px}
+ body aside{border-left:1px solid #dce1e7}
+ #rail57>small,#rail57>#pdf60+h3{display:none}
+ #rail57 #inks59{flex-wrap:wrap}
+ #rail57 #tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #rail57 #tools button{min-height:50px}
+ #desk .bar{padding:6px 10px}
+ #desk .bar #panel62{display:block;font-size:12px;background:none;padding:6px}
+ #time #timeline62{display:flex;align-items:center;gap:15px;margin:0 0 5px;font-size:12px}
+ #timeline62 #steps57{flex:1;grid-template-columns:repeat(10,1fr);gap:2px;margin:0}
+ #timeline62 #steps57 button{border:0;border-radius:2px;padding:3px;font-size:12px}
+ #timeline62 #steps57 button:not(.on){background:#edf1f5;color:#49596a}
+ #timeline62 #steps57 button:hover{box-shadow:inset 0 -2px #6244c1}
+ #dock57{padding:4px 10px}
+ }
+ @media(max-width:850px),(max-height:650px){
+ header{padding:5px}
+ #desk .zoom #contrast62{font-size:0;width:30px;padding:1px}
+ #desk .zoom #contrast62:after{content:'◩';font-size:16px}
+
+ body #rail57,body aside{box-shadow:0 0 0 100vw #07172266}
+ #rail57 #tools button{flex-direction:row;justify-content:flex-start;gap:7px;padding:8px}
+ #desk .bar{padding:5px}
+ }
+ `
+}
+
 function load(){
+ blueprint=null
  const next=img=new Image()
- mask=null;next.onload=()=>{if(img===next){readMask();request()}};next.onerror=()=>tell('Não foi possível carregar o mapa. Reabra a prancheta.')
+ mask=null;next.onload=()=>{if(img===next){readMask();tintMap();request()}};next.onerror=()=>tell('Não foi possível carregar o mapa. Reabra a prancheta.')
  next.src='/t-'+d.map+'.png'
 }
 function transform(){
@@ -486,7 +587,7 @@ function draw(){
  c.clearRect(0,0,W,H);c.lineWidth=2;c.lineCap='round';c.lineJoin='round';c.textAlign='center';c.textBaseline='middle'
  if(img?.naturalWidth){
   c.save();c.translate(C.x,C.y);c.rotate(rotation*Math.PI/2);c.globalAlpha=.87
-  c.drawImage(img,-500*S,-500*S,1000*S,1000*S);c.restore()
+  c.drawImage(classic||!blueprint?img:blueprint,-500*S,-500*S,1000*S,1000*S);c.restore()
  }
  for(const [n,area,x,y] of maps[d.map][1]){
   if(n==='Ponto')label(project({x,y}),area,'#fff1bc',20)
@@ -1580,12 +1681,16 @@ async function init(){
  extras();initRoster();sizeControls();workspace();teamSwitch();polish();studio59();init61()
  const pdfButton=button($('rail57'),'▤  Importar PDF',async()=>{
   pause();pdfButton.disabled=true
-  try{const lib=await import('./lt-slides.mjs');lib.openSlides(api)}
+  try{const lib=await import('./lt-slides.mjs');lib.openSlides(api,{maps,agents,map:d.map,fresh,apply(next){
+   if(!leave())return false
+   replace(next);changed();$('rail57').classList.remove('open');hideDrawer();return true
+  }})}
   catch(err){tell('Não foi possível abrir o importador. Confira sua conexão.')}
   finally{pdfButton.disabled=false}
  })
  pdfButton.id='pdf60';pdfButton.style.cssText='margin:8px 0 0;background:#eee9ff;color:#5535b1;font-weight:650'
  $('rail57').children[1].after(pdfButton)
+ workbench()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
