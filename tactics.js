@@ -657,11 +657,11 @@ function project(p){
  for(let i=0;i<rotation;i++)[x,y]=[-y,x]
  return {x:C.x+x*S,y:C.y+y*S}
 }
-function pos(e){
+function pos(e,free=false){
  const r=board.getBoundingClientRect()
  let x=(e.clientX-r.left-C.x)/S,y=(e.clientY-r.top-C.y)/S
  for(let i=0;i<rotation;i++)[x,y]=[y,-x]
- return {x:clamp(x+500),y:clamp(y+500)}
+ return free?{x:x+500,y:y+500}:{x:clamp(x+500),y:clamp(y+500)}
 }
 function at(p){return positionAt(p,t)}
 function positionAt(p,t){
@@ -732,7 +732,7 @@ function draw(){
   portrait(p,a.name,r,0,i)
  })
  overlay();draw61()
- refreshStep();$('tray59').hidden=!selected||!!drag||playing||!visible(selected);$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
+ refreshStep();refresh66();$('tray59').hidden=!selected||!!drag||playing||!visible(selected);$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
  if($('needle'))$('needle').style.left='calc('+t+'% + '+98*(1-t/100)+'px)'
 }
 let playbackFrame
@@ -754,6 +754,7 @@ function restore(from,to){
  pause();to.push(JSON.stringify(d));d=JSON.parse(from.pop());selected=null;mode('select');changed();render()
 }
 function mode(key){
+ aim66=null
  hide61()
  hover=null;if(key!=='measure')ruler=null
  if(key!=='place')placement=null
@@ -1069,22 +1070,67 @@ function grab65(p,touch){
  return icon||findMark(p,touch?16:12)||body
 }
 
+let aim66=null
+const iso66=m=>m?.type==='skill'&&specFor(m).key==='Iso1'
+function action66(key){
+ if(!iso66(selected)||!visible(selected))return
+ hide61()
+ aim66=aim66===key?null:key
+ board.style.cursor=aim66?'crosshair':''
+ request()
+}
+function refresh66(){
+ const on=iso66(selected)&&tool==='select'&&!playing&&visible(selected)
+ const tray=$('tray59')
+ if(!on)aim66=null
+ tray.classList.toggle('iso66',on)
+ for(const key of ['move66','end66'])$(key).ariaPressed=String(aim66===key)
+ if(!on){tray.classList.remove('low66');return}
+ const a=project(selected),b=project(tipOf(selected))
+ tray.classList.toggle('low66',Math.min(a.y,b.y)<65&&Math.max(a.x,b.x)>W-330)
+ $('tip').textContent=aim66?(aim66==='move66'?'Toque onde o X deve começar.':'Toque onde o X deve terminar.')+' Toque no botão novamente para cancelar.':'Arraste a faixa para mover ou a ponta para girar e ajustar o alcance.'
+}
+function grabIso66(point,e){
+ const m=selected
+ if(!iso66(m)||!visible(m))return false
+ const start=dist(m,point)*S,end=dist(tipOf(m),point)*S
+ const action=aim66
+ const isEnd=action? action==='end66':end<start&&end<=(e.pointerType==='mouse'?16:23)
+ if(!action&&!isEnd&&start>Math.min(18,m.size*S*.36))return false
+ aim66=null
+ if(isEnd)drag.handle={m,index:0,knots:[tipOf(m)],original:[]}
+ else{drag.hit=m;drag.orig=structuredClone(m)}
+ if(action){
+  snapshot()
+  if(isEnd)edit61(drag.handle,point)
+  else{m.x=point.x;m.y=point.y;drag.orig=structuredClone(m)}
+  drag.moved=true
+ }
+ board.style.cursor=isEnd?'crosshair':'grabbing'
+ request()
+ return true
+}
+
 function pick(e){
  if(drag||!d||e.button!==0)return
  pause();board.setPointerCapture(e.pointerId)
- let point=pos(e),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
+ let point=pos(e,tool==='select'&&iso66(selected)&&aim66!=='move66'),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
  if(tool==='place'&&placement){
   assignAgent(placement.index,placement.name,point);drag=null;mode('select');render();return
  }
  if(tool==='pan')return
  if(tool==='select'){
+  if(grabIso66(point,e))return
   const knots=handles61(selected)
   const index=knots.map((q,i)=>[dist(point,q)*S,i]).sort((a,b)=>a[0]-b[0])[0]
   if(index&&index[0]<(e.pointerType==='mouse'?10:15)&&index[0]<dist(point,selected)*S&&!(hit?.type==='skill'&&hit!==selected&&dist(point,hit)*S<=skillRadius(hit))){
    drag.handle={m:selected,index:index[1],knots,original:structuredClone(selected.points)}
    return
   }
+ }
+ if(tool==='select'&&iso66(hit)&&dist(point,tipOf(hit))*S<12&&dist(point,tipOf(hit))<dist(point,hit)){
+  selected=hit;slot=hit.slot;grabIso66(point,e);return
  }
  if(tool==='select'&&isWire(hit)&&visible(hit)){
   const ends=wire(hit)||[hit,tipOf(hit)]
@@ -1128,7 +1174,7 @@ function pick(e){
 function move(e){
  if(!drag&&d&&(tool==='place'||tool==='skill'||tool==='erase')){hover=pos(e);request();return}
  if(!drag||drag.id!==e.pointerId)return
- const p=pos(e),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
+ const p=pos(e,iso66(drag.handle?.m)||iso66(drag.hit)),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
  if(drag.kind==='erase'){wipe(p);return}
  if(drag.kind==='measure'){ruler[1]=p;request();return}
  if(!drag.moved&&Math.hypot(x,y)<3)return
@@ -1187,7 +1233,7 @@ function finish(e){
  if(drag.hit&&!drag.moved&&!['skill','arrow','pen'].includes(drag.hit.type)){showDrawer();$('props').scrollIntoView({block:'nearest'})}
  if(drag.person&&!drag.moved)show61(slot)
  if(drag.fresh&&tool!=='pen')mode('select')
- if(drag.hit)board.style.cursor=''
+ if(drag.hit||drag.handle)board.style.cursor=''
  drag=null;tracks();inspector();request()
 }
 function resetView(){pan={x:0,y:0};setZoom(1)}
@@ -1563,6 +1609,17 @@ function studio59(){
  const styleBar=create($('desk'),'div');styleBar.id='styles59';$('stage').after(styleBar)
  const choices=create(styleBar,'div'),paint=create(styleBar,'div')
  const tray=create($('stage'),'div');tray.id='tray59'
+ for(const [id,title] of [['move66','Mover'],['end66','Ponta']]){
+  const b=button(tray,title,()=>action66(id));b.id=id
+ }
+ create(document.head,'style').textContent=`
+ #tray59:not(.iso66) #move66,#tray59:not(.iso66) #end66{display:none}
+ @media(max-width:520px){body #desk #tip{height:36px;flex:none;line-height:15px}}
+ #tray59.iso66.low66{top:auto;bottom:54px}
+ #tray59.iso66 button[aria-pressed=true]{background:#6745cc!important;color:white!important}
+ #tray59.iso66 button{min-height:35px;padding:6px 10px}
+ @media(max-width:520px){#tray59.iso66 button:last-child{font-size:0;gap:0}#tray59.iso66 button{padding:6px 9px}}
+ `
  const edit=button(tray,'Ajustar',()=>{showDrawer();$('props').scrollIntoView({block:'nearest'})})
  const del=button(tray,'',()=>remove59())
  const colors59={'Branco':'#ffffff','Lilás':'#bc98ff','Azul':'#68bcff','Menta':'#49efbe','Amarelo':'#ffe379','Laranja':'#ff9955','Coral':'#ff627a','Rosa':'#ff92d8'}
@@ -1717,7 +1774,7 @@ function wait61(){
  timeout61=setTimeout(hide61,350)
 }
 function show61(i){
- if(i<0||tool!=='select'||playing||d.team[i].vacant)return
+ if(aim66||i<0||tool!=='select'||playing||d.team[i].vacant)return
  clearTimeout(timeout61)
  if(over61===i)return
  over61=i
@@ -1764,7 +1821,7 @@ function init61(){
   const q=pos(e),hit=grab65(q,false)
   const handle=handles61(selected).some(h=>dist(h,q)*S<10&&dist(h,q)<dist(selected,q))
   const overIcon=index>=0&&preferSkill65(hit,q,dist(at(d.team[index]),q)*S)
-  board.style.cursor=handle?'crosshair':hit||index>=0?'grab':''
+  board.style.cursor=aim66||handle?'crosshair':hit||index>=0?'grab':''
   if(index>=0&&!overIcon&&!handle)show61(index)
   else if(over61>=0)wait61()
  })
@@ -1830,7 +1887,17 @@ function draw61(){
  const knots=handles61(selected)
  if(!knots.length)return
  c.save();c.lineWidth=2
- for(const q of knots)disc(project(q),6,'#ffffff','#514486')
+ for(const q of knots)disc(project(q),iso66(selected)?9:6,'#ffffff','#514486')
+ if(iso66(selected)){
+  const a=project(selected),b=project(knots[0])
+  disc(b,3,'#514486')
+  if(dist(a,b)>64){
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2
+   c.translate(x,y);c.strokeStyle='#fff';c.shadowColor='#08182a';c.shadowBlur=3
+   c.stroke(new Path2D('M-9 0H9M0 -9V9M-6 -3L-9 0 -6 3M6 -3L9 0 6 3M-3 -6L0 -9 3 -6M-3 6L0 9 3 6'))
+   c.translate(-x,-y)
+  }
+ }
  const s=specFor(selected),last=project(knots.at(-1))
  const n=s.shape==='curve'&&selected.points.length?polyLength(selected):selected.size
  const color=n>s.size+.1?'#ffca83':'#fff'
