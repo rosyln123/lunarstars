@@ -741,7 +741,7 @@ function portrait(p,name,r,j=0,i=slot){
  c.clip()
  c.drawImage(atlas,j*96,agents[name][0]*96,96,96,p.x-r,p.y-r,2*r,2*r);c.restore()
 }
-function visible(m){return t>=m.t&&t<=m.end&&layers[m.type==='skill'?'Habilidades':m.type==='text'?'Textos':'Rotas']}
+function visible(m){return studio69.permits(m)&&t>=m.t&&t<=m.end&&layers[m.type==='skill'?'Habilidades':m.type==='text'?'Textos':'Rotas']}
 function mark(m){
  const p=project(m),l=m.size*S,col=m.color,name=d.team[m.slot].name
  if(m.type==='skill'){
@@ -765,18 +765,18 @@ function draw(){
   else if(layers.Chamadas&&(zoom>=1.45||n==='Principal'||n==='Pátio'))label(project({x,y}),n,undefined,11)
  }
  if(layers.Rotas)d.team.forEach((p,i)=>{
-  if(p.vacant)return
+  if(p.vacant||!studio69.allowed(i))return
   const pts=p.path.map(project);line(pts,colors[i],true,true)
   if(i===slot&&!playing&&pts.length>1)for(const q of pts)disc(q,4,colors[i],'#13111c')
  })
  d.marks.filter(visible).forEach(m=>{if(m!==drag?.target)mark(m)})
  if(drag?.brush)mark(drag.brush)
  d.team.forEach((a,i)=>{
-  if(a.vacant)return
+  if(a.vacant||!studio69.allowed(i))return
   const p=project(at(a)),r=agentRadius()
   portrait(p,a.name,r,0,i)
  })
- overlay();draw61()
+ overlay();draw61();studio69.paint()
  refreshStep();refresh66();$('tray59').hidden=!selected||!!drag||playing||!visible(selected);$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
  if($('needle'))$('needle').style.left='calc('+t+'% + '+98*(1-t/100)+'px)'
 }
@@ -784,7 +784,7 @@ let playbackFrame
 function pause(){playing=false;cancelAnimationFrame(playbackFrame);$('play').classList.remove('running')}
 function tick(now){
  if(!playing)return
- t=Math.min(100,t+(now-last)*parseFloat($('speed').value)/1000);last=now;draw()
+ t=Math.min(100,t+(now-last)*(studio69.speed()||parseFloat($('speed').value))/1000);last=now;draw()
  if(t<100)playbackFrame=requestAnimationFrame(tick);else pause()
 }
 function seek(time){hide61();pause();t=clamp(Math.round(time*10)/10,0,100);request()}
@@ -901,6 +901,7 @@ function controls(){
    el.onchange=()=>{snapshot();if(key==='size'&&m.type==='skill'){locked=false;updateLock()}m[key]=clamp(+el.value,min,max)*factor;if(m.end<m.t)m.end=m.t;controls();tracks()}
   }
   create(host,'strong',m.type==='skill'?agents[d.team[m.slot].name][2][m.skill][0]:'Marcação')
+  if(m.type==='skill')button(host,'Lineup',()=>studio69.lineup(m))
   if(m.type==='text')button(host,'Editar post-it',()=>editNote(m))
   field('t','Início (s)',0,100,.1);field('end','Fim (s)',m.t,150,.1)
   const s=m.type==='skill'?specFor(m):null
@@ -1332,6 +1333,7 @@ function finish(e){
 function resetView(){pan={x:0,y:0};setZoom(1)}
 function setZoom(z){hide61();zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
 function replace(doc,record={}){
+ studio69.reset()
  ruler=hover=null;pause();d=expandTeams(doc);meta=record;dirty=false;version++;undo=[];redo=[];slot=Math.max(0,d.team.findIndex(a=>!a.vacant));selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
  $('status').textContent=meta.id?(meta.mine?'Salva':'Da equipe'):'Rascunho'
  render()
@@ -2001,6 +2003,375 @@ function draw61(){
  c.restore()
 }
 
+// Optional analysis tools. Transient views never become part of the saved board.
+const studio69=(()=>{
+ let quiz=null
+ let view='',bar,focus=-1,count=5,dot,expiry,target,attempt,comparison=false,session,rec
+ const tags=['Pistol','Eco','Armado','Retake','Pós-plant','Setup']
+ const skillName=m=>agents[d.team[m.slot].name][2][m.skill][0]
+ const close=()=>$('modal').close()
+ const action=(root,name,fn)=>button(root,name,async e=>{
+  const b=e.currentTarget;b.disabled=true
+  try{await fn()}catch(err){if($('modal').open)$('info').textContent=err.message;else tell(err.message)}finally{b.disabled=false}
+ })
+ function reset(){
+  if(session){session.closed=true;clearTimeout(session.timer);if(view==='host'&&!session.pending)api({op:'stop',id:session.id}).catch(()=>{});session=null}
+  if(view)pause()
+  clearTimeout(expiry)
+  if(rec)rec.finish()
+  view='';quiz=null;dot=attempt=target=null;focus=-1;count=5;comparison=false
+  if(bar){bar.hidden=true;bar.replaceChildren();request()}
+ }
+ function start(key,title){
+  reset();close();hideDrawer();$('rail57').classList.remove('open');selected=null;mode('select');inspector()
+  view=key;bar.hidden=false;create(bar,'span',title);button(bar,'Sair',reset);request()
+ }
+ function allowed(i){
+  if(i>=5&&count<5&&d.team.slice(5,i+1).filter(p=>!p.vacant).length>count)return false
+  return !(view==='single'&&focus!==i||view==='practice'&&focus===i&&!comparison)
+ }
+ function permits(m){return (!view||allowed(m.slot))&&!(count<5&&m.type==='enemy')}
+ function paint(){
+  if(!view)return
+  if(view==='vision'&&target&&mask&&d.team[focus]&&!d.team[focus].vacant){
+   const o=at(d.team[focus]),a=Math.atan2(target.y-o.y,target.x-o.x),p=project(o)
+   c.save();c.beginPath();c.moveTo(p.x,p.y)
+   for(let j=-103;j<=103;j++){
+    const r=a+j*Math.PI/360,x=Math.cos(r),y=Math.sin(r)
+    let k=0
+    while(k<1415&&floorAt(o.x+x*k,o.y+y*k))k+=1.8
+    const b=project({x:o.x+x*k,y:o.y+y*k});c.lineTo(b.x,b.y)
+   }
+   c.closePath();c.fillStyle='#31eab644';c.fill();c.strokeStyle='#4adfba';c.stroke();c.restore()
+  }
+  if(attempt){
+   const p=project(attempt);disc(p,8,'#ffbc46','#fff')
+   if(comparison&&d.team[focus]){
+    const b=quiz||at(d.team[focus]);line([p,project(b)],'#ffbc46',false,true)
+    label({x:p.x,y:p.y-20},(dist(b,attempt)/unit()).toFixed(1)+' m')
+   }
+  }
+  if(dot){const p=project(dot);disc(p,14,'#ff31523a');disc(p,5,'#ff3152','white')}
+  if(view==='timer'||view==='video'){
+   let i=0
+   label({x:W/2,y:H-18},fmt(t))
+   for(const m of d.marks)if(m.type==='skill'&&visible(m)&&i<5){
+    label({x:W/2,y:H-40-i++*17},d.team[m.slot].name+' · '+skillName(m)+' · '+Math.ceil(m.end-t)+'s','#afffea',11)
+   }
+  }
+ }
+ function point(e){
+  if(!view)return
+  e.stopImmediatePropagation()
+  if(['watch','video','timer','single','fog'].includes(view))return
+  if(e.type==='pointerdown')board.setPointerCapture(e.pointerId)
+  else if(!board.hasPointerCapture(e.pointerId))return
+  const p=pos(e)
+  if(view==='comment'){
+   if(d.marks.length>=250)return tell('Limite de marcações atingido.')
+   if(e.type!=='pointerdown')return
+   const box=dialog('Comentário no mapa','Salve a estratégia em modo colaborativo para compartilhar as notas.')
+   const input=create(box,'textarea');input.maxLength=90;input.placeholder='Ajuste para o time…'
+   action(box,'Adicionar',()=>{
+    if(!input.value.trim())return
+    snapshot();d.marks.push({...p,type:'text',label:input.value.trim(),paper:1,comment:true,t,end:100,slot,color:'#ffd975',angle:0,size:20,points:[]})
+    close();reset();render()
+   });input.focus();return
+  }
+  if(view==='vision')target=p
+  if(view==='practice'){attempt=p;comparison=false}
+  if(['laser','host'].includes(view)){
+   dot=p;clearTimeout(expiry);expiry=setTimeout(()=>{dot=null;request()},1650)
+  }
+  request()
+ }
+ function choose(key){
+  const box=dialog('Escolha um agente','Use a linha do tempo para trocar o momento da jogada.')
+  d.team.forEach((a,i)=>{
+   if(a.vacant)return
+   action(box,(i<5?'Aliado · ':'Rival · ')+a.name,()=>{
+    start(key,a.name+' · '+({vision:'Aponte a direção · visão 2D aproximada',single:'Visão individual',practice:'Marque sua posição'}[key]));focus=i
+    if(key==='vision')target={x:at(a).x+1,y:at(a).y}
+    if(key==='practice'){
+     const questions=d.marks.filter(m=>m.slot===i&&m.type==='skill').sort((x,y)=>x.t-y.t)
+     if(questions.length)button(bar,'Próxima',()=>{
+      quiz=questions[questions.indexOf(quiz)+1]||null;attempt=null;comparison=false
+      bar.firstChild.textContent=a.name+' · '+(quiz?skillName(quiz):'Marque sua posição')
+      seek(quiz?.t||0)
+     })
+    }
+    if(key==='practice')button(bar,'Comparar',()=>{if(!attempt)return tell('Toque na sua posição no mapa.');comparison=!comparison;request()})
+   })
+  })
+  if(!box.childElementCount)create(box,'span','Coloque um agente primeiro.')
+ }
+ function reveal(){
+  count=0
+  const b=button(bar,'Revelar 1',()=>{count=(count+1)%6;b.textContent=count===5?'Ocultar':('Revelar '+(count+1));request()})
+ }
+ async function live(host){
+  if(!meta.id||meta.mode==='private'||dirty)throw Error('Abra uma estratégia compartilhada e salva em Comps.')
+  start(host?'host':'watch',host?'Ao vivo · toque para apontar':'Acompanhando')
+  if(host){button(bar,'Ocultar rivais',e=>{e.currentTarget.remove();reveal();request()})}
+  const s=session={id:meta.id,rev:meta.rev,pending:false}
+  async function poll(){
+   if(s.closed)return
+   if(meta.id!==s.id||meta.rev!==s.rev||dirty){reset();return tell('Estratégia alterada. Reabra a apresentação.')}
+   try{
+    s.pending=true
+    const state={t,run:playing,speed:parseFloat($('speed').value),dot,count}
+    if(host&&s.prev===JSON.stringify({...state,t:playing?0:t})&&Date.now()-s.sent<4500)return
+    const r=await api({op:host?'broadcast':'watch',id:s.id,rev:s.rev,...(host?{state}:{})})
+    if(s.closed){if(host)await api({op:'stop',id:s.id});return}
+    if(host){s.prev=JSON.stringify({...state,t:playing?0:t});s.sent=Date.now()}
+    else{
+     pause();dot=r.state.dot;count=r.state.count
+     t=Math.min(100,r.state.t+(r.state.run?r.age*r.state.speed:0))
+     if(r.state.run&&t<100){playing=true;last=performance.now();playbackFrame=requestAnimationFrame(tick)}
+     s.speed=r.state.speed;request()
+    }
+   }catch(e){if(!s.closed){reset();tell(e.message)}}
+   finally{s.pending=false;if(!s.closed)s.timer=setTimeout(poll,host?380:950)}
+  }
+  poll()
+ }
+ function schedule(){
+  const box=dialog('Cronômetro','Início e duração em segundos. O round vai até 100 s.')
+  const fields=[]
+  for(const m of d.marks.filter(m=>m.type==='skill').sort((a,b)=>a.t-b.t)){
+   const row=create(box,'div');create(row,'strong',d.team[m.slot].name+' · '+skillName(m))
+   const pair=create(row,'div');pair.className='row'
+   const nums=[m.t,m.end-m.t].map((v,i)=>{
+    const l=create(pair,'label',i?'Duração ':'Início '),n=create(l,'input')
+    n.type='number';n.step='0.1';n.min=0;n.max=i?150:100;n.value=+v.toFixed(1);n.style.width='72px';return n
+   });fields.push([m,...nums])
+  }
+  action(box,'Aplicar e reproduzir',()=>{
+   if(fields.some(([,a,b])=>!a.value||!b.value||!a.checkValidity()||!b.checkValidity()||+a.value+ +b.value>150))throw Error('Confira os tempos. O fim deve ser até 150 s.')
+   if(fields.some(([m,a,b])=>m.t!==+a.value||m.end!==+a.value+ +b.value)){
+    snapshot();for(const [m,a,b] of fields){m.t=+a.value;m.end=m.t+ +b.value}render()
+   }
+   start('timer','Cronômetro');seek(0);$('play').click()
+  })
+ }
+ function lineup(m){
+  const box=dialog(skillName(m),'Adicione imagens leves do posicionamento e da mira. Salve a estratégia depois.')
+  const notes=create(box,'textarea');notes.maxLength=800;notes.value=m.lineup?.notes||'';notes.placeholder='Instruções da lineup'
+  const data={};let pending=0
+  for(const key of ['Posição','Mira']){
+   create(box,'strong',key)
+   const pic=create(box,'img');pic.style.width='100%'
+   const show=url=>{pic.hidden=!url;data[key]=url;if(url)pic.src=url}
+   const old=m.lineup?.[key];show(typeof old==='string'&&old.startsWith('data:image/jpeg;base64,')?old:'')
+   const file=create(box,'input');file.type='file';file.accept='image/*';file.style.width='100%'
+   file.onchange=async()=>{
+    const f=file.files[0];if(!f)return
+    pending++
+    try{
+     const im=await createImageBitmap(f),cv=document.createElement('canvas')
+     for(let w=640;w>=120;w-=40){
+      const scale=Math.min(1,w/Math.max(im.width,im.height))
+      cv.width=Math.max(1,im.width*scale);cv.height=Math.max(1,im.height*scale)
+      cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height)
+      const url=cv.toDataURL('image/jpeg',.7);if(url.length<26000){show(url);break}
+     }
+     im.close()
+    }catch{$('info').textContent='Não consegui abrir essa imagem.'}finally{pending--}
+   }
+   button(box,'Remover imagem',()=>show(''))
+  }
+  action(box,'Aplicar lineup',()=>{
+   if(pending||!d.marks.includes(m))throw Error('Aguarde a imagem ou selecione a habilidade novamente.')
+   data.notes=notes.value
+   const copy=structuredClone(d);copy.marks[d.marks.indexOf(m)].lineup=data
+   if(JSON.stringify(copy).length>98000)throw Error('Sem espaço nesta estratégia. Retire uma imagem ou crie uma variação.')
+   snapshot();m.lineup=data;close();inspector()
+  })
+ }
+ function download(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ function video(){
+  if(!window.MediaRecorder||!board.captureStream)throw Error('Este navegador não suporta gravação da prancheta.')
+  const canvas=document.createElement('canvas');canvas.width=board.width&~1;canvas.height=board.height&~1
+  const ctx=canvas.getContext('2d'),stream=canvas.captureStream(25),parts=[]
+  let recorder
+  try{recorder=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(a=>a.stop());throw e}
+  const old=t,map=d.map
+  recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)}
+  recorder.onstop=()=>{
+   stream.getTracks().forEach(a=>a.stop())
+   if(parts.length)download(new Blob(parts,{type:recorder.mimeType}),'Lunar-'+map+(recorder.mimeType.includes('mp4')?'.mp4':'.webm'))
+   else tell('O navegador não gravou o vídeo.')
+  }
+  recorder.start();start('video','Gravando · sair para baixar');exporting=true
+  let frame
+  rec={finish(){cancelAnimationFrame(frame);rec=null;exporting=false;seek(old);if(recorder.state!=='inactive')recorder.stop()}}
+  recorder.onerror=reset
+  function capture(){
+   ctx.fillStyle='#172635';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(board,0,0,canvas.width,canvas.height)
+   if(!playing)return reset()
+   frame=requestAnimationFrame(capture)
+  }
+  seek(0);$('play').click();frame=requestAnimationFrame(capture)
+ }
+ // Self-contained A4 document. Stream one raster page at a time into the PDF.
+ async function book(docs){
+  const chunks=[],offsets=[0];let size=0,n=0
+  function add(data){chunks.push(data);size+=typeof data==='string'?data.length:data.size}
+  function obj(id,content,blob){
+   offsets[id]=size;add(id+' 0 obj\n'+content)
+   if(blob){add('\nstream\n');add(blob);add('\nendstream')}
+   add('\nendobj\n')
+  }
+  add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>')
+  const cv=document.createElement('canvas');cv.width=1190;cv.height=1684
+  const g=cv.getContext('2d')
+  async function emit(){
+   const id=3+3*n++,jpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9))
+   if(!jpg)throw Error('Não foi possível montar a página.')
+   const paint=new Blob(['q 595 0 0 842 0 0 cm /Map Do Q'])
+   obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Map '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>')
+   obj(id+1,'<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.size+' >>',jpg)
+   obj(id+2,'<< /Length '+paint.size+' >>',paint)
+  }
+  function title(txt,y,font=32,color='#fff'){
+   g.fillStyle=color;g.font='600 '+font+'px system-ui';g.fillText(txt,80,y,1030)
+  }
+  function page(name){
+   g.fillStyle='#142236';g.fillRect(0,0,1190,1684);title('✦   LUNAR STARS     /     TACTICS                                        '+(n+1),95,28,'#b7aaff');title(name,180,54)
+  }
+  page('Playbook');docs.forEach((a,i)=>title((i+1)+'    '+a.map+'   /   '+a.title,310+60*i));await emit()
+  for(const a of docs){
+   page(a.title);title(a.map+'   /   '+a.side+'     ·     '+a.team.slice(0,5).filter(p=>!p.vacant).map(p=>p.name).join('  +  '),245,30,'#9fe6db')
+   const im=new Image();im.src='/t-'+a.map+'.png';await im.decode()
+   g.save();g.translate(595,780);g.rotate(initialAngle(a.map)*Math.PI/2);g.drawImage(im,-500,-500,1000,1000)
+   a.team.forEach((p,i)=>{
+    if(p.vacant)return
+    g.beginPath();for(const q of p.path)g.lineTo(q.x-500,q.y-500)
+    g.lineWidth=5;g.strokeStyle=i<5?'#60ead0':'#fc8299';g.stroke()
+    g.save();g.translate(p.path[0].x-500,p.path[0].y-500);g.rotate(-initialAngle(a.map)*Math.PI/2);g.drawImage(atlas,0,agents[p.name][0]*96,96,96,-23,-23,46,46);g.restore()
+   });g.restore()
+   let y=1340
+   const lines=[a.brief||'',...a.marks.filter(m=>['skill','text'].includes(m.type)).sort((x,y)=>x.t-y.t).map(m=>fmt(m.t)+'   '+a.team[m.slot].name+'   ·   '+(m.type==='text'?m.label:agents[a.team[m.slot].name][2][m.skill][0]+' '+(m.lineup?.notes||'')))]
+   for(const text of lines.join('\n').split('\n'))for(const line of text.match(/.{1,66}(?:\s|$)|.{1,66}/gu)||[]){
+    if(y>1600){await emit();page(a.title);y=270}
+    title(line,y,28);y+=43
+   }
+   await emit()
+  }
+  obj(2,'<< /Type /Pages /Count '+n+' /Kids ['+Array.from({length:n},(_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>')
+  const x=size;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n')
+  for(const off of offsets.slice(1))add(String(off).padStart(10,'0')+' 00000 n \n')
+  add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF')
+  download(new Blob(chunks,{type:'application/pdf'}),'Lunar-Playbook.pdf')
+ }
+ async function folders(pdf=false){
+  const box=dialog(pdf?'Playbook em PDF':'Pastas inteligentes',pdf?'Escolha até 20 estratégias. A ordem de seleção define o índice.':'Selecione uma estratégia para abrir.')
+  const rows=[{title:'Atual · '+d.title,map:d.map,side:d.side,category:d.category,doc:d},...local63.map(doc=>({...doc,doc}))]
+  if(window.frameElement?.connect)rows.push(...await api({op:'list'}))
+  const picks=new Set(),filters=[],entries=[]
+  for(const [key,name] of [['map','Mapas'],['side','Lados'],['category','Categorias']]){
+   const select=create(box,'select');select.add(new Option(name,''))
+   for(const item of new Set(rows.map(r=>r[key]).filter(Boolean)))select.add(new Option(item,item))
+   filters.push([select,key]);select.onchange=()=>entries.forEach(([el,r])=>el.hidden=filters.some(([s,k])=>s.value&&s.value!==r[k]))
+  }
+  if(pdf)action(box,'Baixar PDF',async()=>{
+   if(!picks.size||picks.size>20)throw Error('Marque de 1 a 20 estratégias.')
+   const docs=[];for(const r of [...picks])docs.push(r.doc|| (await api({op:'read',id:r.id})).doc)
+   await book(docs)
+  })
+  for(const r of rows){
+   const text=[r.title,r.map,r.side,r.category].filter(Boolean).join(' · ')
+   const el=action(box,text,async()=>{
+    if(pdf){if(picks.has(r))picks.delete(r);else picks.add(r);el.textContent=(picks.has(r)?'✓  ':'')+text;el.classList.toggle('primary',picks.has(r));return}
+    if(r.doc===d)return close()
+    const {doc,...record}=r.doc?r:await api({op:'read',id:r.id})
+    if(leave()){replace(structuredClone(doc),r.doc?{}:record);if(r.doc)changed();close()}
+   });entries.push([el,r])
+  }
+ }
+ async function setups(){
+  const box=dialog('Biblioteca de setups','Guarde as posições e habilidades aliadas do mapa. Ao aplicar, as rotas desses agentes serão substituídas.')
+  action(box,'Salvar setup privado',async()=>{
+   const a=fresh(d.map,d.side);a.title=d.title;a.category='Setup'
+   if(d.team.slice(0,5).every(p=>p.vacant))throw Error('Coloque ao menos um aliado.')
+   a.team.splice(0,5,...structuredClone(d.team.slice(0,5)));a.marks=d.marks.filter(m=>m.slot<5&&m.type==='skill')
+   await api({op:'save',mode:'private',doc:a});close();tell('Setup salvo em '+a.map)
+  })
+  for(const r of (await api({op:'list'})).filter(r=>r.category==='Setup'&&r.map===d.map)){
+   action(box,'Aplicar · '+r.title,async()=>{
+    const {doc}=await api({op:'read',id:r.id})
+    if(d.map!==doc.map)return
+    const next=structuredClone(d),allies=next.team.slice(0,5)
+    for(const [i,p] of doc.team.slice(0,5).entries()){
+     if(p.vacant)continue
+     let k=allies.findIndex(a=>a.name===p.name)
+     if(k<0)k=allies.findIndex(a=>a.vacant)
+     if(k<0)throw Error('Libere uma vaga para '+p.name)
+     allies[k]=next.team[k]=p
+     next.marks=next.marks.filter(m=>m.slot!==k||m.type!=='skill')
+     next.marks.push(...doc.marks.filter(m=>m.type==='skill'&&m.slot===i).map(m=>({...m,slot:k})))
+    }
+    if(next.marks.length>250||JSON.stringify(next).length>100000)throw Error('Sem espaço para este setup.')
+    if(!confirm('Aplicar posições, rotas e habilidades desses agentes?'))return
+    snapshot();d=next;selected=null;render();close()
+   })
+  }
+ }
+ async function history(){
+  if(!meta.mine||!meta.id)throw Error('Abra uma estratégia sua que já tenha sido salva.')
+  const id=meta.id,box=dialog('Versões anteriores','Até 20 versões a partir desta atualização. A recuperação abre um rascunho separado.')
+  const rows=await api({op:'history',id});if(!rows.length)create(box,'span','Nenhuma versão anterior.')
+  for(const r of rows)action(box,'v'+r.rev+' · arquivada em '+new Date(r.created).toLocaleString('pt-BR'),async()=>{
+   const {doc}=await api({op:'recover',id,rev:r.rev})
+   if(leave()){replace(doc);changed();close()}
+  })
+ }
+ function menu(){
+  hideDrawer();$('rail57').classList.remove('open')
+  reset()
+  const box=dialog('Estúdio','As visualizações são temporárias. Salve as edições na prancheta.')
+  function section(name,items){
+   create(box,'strong',name).style.marginTop='10px'
+   const grid=create(box,'div');grid.className='grid69'
+   for(const [text,fn] of Object.entries(items))action(grid,text,fn)
+  }
+  section('Explicar',{'Apresentar ao vivo':()=>live(true),'Acompanhar':()=>live(false),'Laser':()=>start('laser','Toque para apontar'),'Adversários':()=>{start('fog','Adversários');reveal()},'Comentar':()=>start('comment','Toque no mapa'),'Visão 2D':()=>choose('vision')})
+  section('Ensaiar',{'Visão individual':()=>choose('single'),'Treinar posição':()=>choose('practice'),'Cronômetro':schedule,'Lineups':()=>{
+   const list=dialog('Lineups','Escolha uma habilidade colocada no mapa.')
+   for(const m of d.marks.filter(m=>m.type==='skill'))action(list,fmt(m.t)+' · '+d.team[m.slot].name+' / '+skillName(m),()=>lineup(m))
+   if(!list.childElementCount)create(list,'span','Coloque uma habilidade primeiro.')
+  }})
+  section('Organizar',{'Pastas':()=>folders(),'Classificar':()=>{
+   const l=dialog('Categoria','Mapa e lado são automáticos. Salve depois de escolher.')
+   for(const tag of [...tags.slice(0,-1),'Sem categoria'])button(l,tag,()=>{snapshot();d.category=tag==='Sem categoria'?'':tag;close()})
+  },'Setups':setups,'Criar variação':()=>{
+   const l=dialog('Variação','Salva uma cópia privada com as alterações atuais. A original fica na biblioteca.')
+   for(const letter of ['A','B','C'])action(l,'Plano '+letter,async()=>{
+    const doc=structuredClone(d);doc.title=doc.title.slice(0,60)+' · Plano '+letter
+    await api({op:'save',mode:'private',doc});close();tell('Cópia salva na biblioteca.')
+   })
+  },'Histórico':history})
+  section('Exportar',{'Vídeo da execução':video,'Playbook PDF':()=>folders(true)})
+ }
+ function init(){
+  create(document.head,'style').textContent=`
+  .grid69{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .grid69 button{min-height:42px;font-size:13px;padding:8px}
+  #bar69:not([hidden]){position:absolute;z-index:4;top:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;gap:6px;align-items:center;padding:5px 8px;color:white;background:#152b42ed;border-radius:12px;font-size:12px}
+  #bar69 button{padding:7px;flex:none;font-size:12px}
+  #list:has(.grid69) :is(textarea,select){width:100%;min-width:0;padding:10px}
+  #list button[hidden]{display:none!important}
+  `
+  document.addEventListener('keydown',e=>{if(view&&e.key==='Escape'&&!$('modal').open)reset()})
+  const b=button($('rail57'),'Estúdio',menu);b.id='studio69';$('pdf60').before(b)
+  bar=create($('stage'),'div');bar.id='bar69';bar.hidden=true
+  for(const key of ['pointerdown','pointermove'])board.addEventListener(key,point,true)
+ }
+ return {init,reset,paint,allowed,permits,lineup,speed:()=>view==='watch'?session?.speed:null}
+})()
+
 async function init(){
  ;[maps,agents]=await (await fetch('/t-data.json')).json()
  atlas.src='/t-icons.webp';atlas.onload=request
@@ -2028,7 +2399,7 @@ async function init(){
  })
  pdfButton.id='pdf60';pdfButton.style.cssText='margin:8px 0 0;background:#eee9ff;color:#5535b1;font-weight:650'
  $('rail57').children[1].after(pdfButton)
- workbench();studio63()
+ workbench();studio63();studio69.init()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
