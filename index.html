@@ -94,7 +94,7 @@
         function refreshLunarIcons(){
             if (!window.lucide || refreshLunarIcons.pending) return
             refreshLunarIcons.pending=true
-            queueMicrotask(()=>{refreshLunarIcons.pending=false;window.lucide.createIcons()})
+            queueMicrotask(()=>{refreshLunarIcons.pending=false;if(document.querySelector('[data-lucide]:not(svg)'))window.lucide.createIcons()})
         }
         tailwind.config = {
             darkMode: 'class',
@@ -612,7 +612,7 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
       <input id="replacement" hidden type="password" placeholder="Nova senha • mínimo 8 caracteres" autocomplete="new-password" aria-label="Nova senha">
       <label class="ls-choice"><input type="checkbox" id="no-pin" onchange="legacyChoice()"> Meu perfil nunca teve PIN</label>
      </div>
-     <label class="ls-choice flex text-xs mt-3"><input id="rememberTab" type="checkbox">Manter nesta aba por até 12 horas</label>
+     <label class="ls-choice flex text-xs mt-3"><input id="rememberTab" type="checkbox">Manter conectado neste dispositivo</label>
      <button type="submit" id="login-submit"><span>Entrar</span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5 M5 5H19V19"/></svg></button>
     <button type="button" class="installLS" hidden>Instalar app</button><button type="button" id="forgotBtn">Esqueci minha senha</button></form>
     <div id="login-msg" role="status" tabindex="-1"></div>
@@ -1917,6 +1917,7 @@ function leadershipRole(user,roles=[]){
             try{
                 cloudReading=true;
                 const res=await fetch('/api/lunar?version='+encodeURIComponent(force?'':knownCloudVersion),{headers:headers(current?.access_token),cache:'no-store'});
+                if(res.status===401&&current&&current===contaAtual){logoutAndOpenLoginGate();return false}
                 if(!res.ok)throw Error();
                 const row=await res.json();
                 if(current!==contaAtual||isPushing||priorVersion!==knownCloudVersion)return false;
@@ -1992,9 +1993,9 @@ function leadershipRole(user,roles=[]){
         campo('alarmOptions').open=!narrowView.matches
         narrowView.addEventListener('change',e=>{campo('alarmOptions').open=!e.matches;campo('mobileSheet').close()})
         async function contaAPI(action,body,token) {
-            const r=await fetch('/api/lunar',{method:'POST',headers:headers(token),body:JSON.stringify({...body,action})});
+            const r=await fetch('/api/lunar',{method:'POST',keepalive:action==='logout',headers:headers(token),body:JSON.stringify({...body,action})});
             const data=await r.json().catch(()=>({}));
-            if(!r.ok)throw Error(data.error||'Falha na conexão. Tente novamente.');
+            if(!r.ok)throw Object.assign(Error(data.error||'Falha na conexão. Tente novamente.'),{status:r.status});
             return data;
         }
         function validarDados(email,password,nova=true){
@@ -2086,16 +2087,21 @@ function leadershipRole(user,roles=[]){
                 const nick=campo('ls-nick').value.trim();
                 if(old&&!nick)throw Error('Informe o nick do perfil.');
                 loginNotice('Conectando…');
-                const auth=await contaAPI(old?'activate':'login',{email,password,nick,manual,newPassword});
+                const remember=campo('rememberTab').checked;
+                const auth=await contaAPI(old?'activate':'login',{email,password,nick,manual,newPassword,remember});
                 if(auth.pendente)return pendingRequest();
-                const access=await contaAPI('me',{},auth.access_token);
+                const access=await contaAPI('me',{},auth.access_token).catch(err=>{
+                    if(remember&&err.status===401)throw Error('Permita cookies neste dispositivo ou desmarque “Manter conectado”.')
+                    throw err
+                });
                 if(!access.perfil){await contaAPI('logout',{},auth.access_token);pendingRequest();return;}
                 contaAtual={access_token:auth.access_token,admin:access.admin,email};
                 if(!await fetchFromNeon(true)){contaAtual=null;throw Error('Tente entrar novamente com seu e-mail.');}
-                lunarPlus.retain();
+                const remembered=lunarPlus.retain();
                 autoEnableAlertsOnAction();
                 campo('ls-form').reset();loginNotice('');
                 completeLogin(access.perfil);
+                if(remember&&!remembered)showToast('O navegador não conseguiu guardar este login.');
                 rememberPhoto();
             }catch(e){loginNotice(e.message,true);}
             finally{enviandoConta=campo('login-submit').disabled=false;}
@@ -2693,14 +2699,23 @@ const ponto = (() => {
             if (tabName === 'comps') renderMapFolders();
             if (tabName === 'roster') renderRosterViews();
             if (tabName === 'profile') renderMyProfilePage();
-            if (tabName === 'home') renderHome();
+            if (tabName === 'home') {renderHome();updateLiveClock();}
 
             applyTryoutAccessLocks();
             refreshLunarIcons();
         }
 
         /* ==================== DATAS, HORÁRIOS & RELÓGIO BRASÍLIA ==================== */
+        const eventTimes=new WeakMap()
         function parseEventTimestamp(ev) {
+            if(!ev||typeof ev!=='object')return NaN
+            const cached=eventTimes.get(ev)
+            if(cached&&cached.date===ev.date&&cached.time===ev.time)return cached.ts
+            const ts=readEventTime(ev)
+            eventTimes.set(ev,{date:ev.date,time:ev.time,ts})
+            return ts
+        }
+        function readEventTime(ev) {
             if (!ev || !ev.date || !ev.time) return NaN;
             let dateStr = String(ev.date).trim();
             if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
@@ -2726,33 +2741,23 @@ const ponto = (() => {
 
         function getNextUpcomingEvent() {
             const now = Date.now();
-            const list = (window.state.events || [])
-                .map(ev => ({ ev, ts: parseEventTimestamp(ev) }))
-                .filter(x => !isNaN(x.ts) && x.ts >= now - 30 * 60000)
-                .sort((a, b) => a.ts - b.ts);
-            return list.length ? list[0].ev : null;
+            let best=null, earliest=Infinity
+            for(const ev of window.state.events||[]){
+                const ts=parseEventTimestamp(ev)
+                if(ts>=now-1800000&&ts<earliest){best=ev;earliest=ts}
+            }
+            return best
         }
 
+        const clockFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+        const dateFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'short',day:'2-digit',month:'short'})
         function updateLiveClock() {
-            const now = new Date();
-            const clockEl = document.getElementById('live-clock');
-            const dateEl = document.getElementById('live-date');
-            if (clockEl) {
-                clockEl.textContent = now.toLocaleTimeString('pt-BR', {
-                    timeZone: 'America/Sao_Paulo',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit'
-                });
-            }
-            if (dateEl) {
-                dateEl.textContent = now.toLocaleDateString('pt-BR', {
-                    timeZone: 'America/Sao_Paulo',
-                    weekday: 'short',
-                    day: '2-digit',
-                    month: 'short'
-                });
-            }
+            if(document.hidden||currentTab!=='home'||!activeUserId)return
+            const now=new Date()
+            const clockEl=campo('live-clock'),dateEl=campo('live-date')
+            if(clockEl)clockEl.textContent=clockFormat.format(now)
+            const date=dateFormat.format(now)
+            if(dateEl&&dateEl.textContent!==date)dateEl.textContent=date
 
             const cdEl = document.getElementById('next-alarm-countdown');
             const hero = getNextUpcomingEvent();
@@ -4200,10 +4205,13 @@ const ponto = (() => {
 
             lunarPlus.profile(user)
             const av = document.getElementById('my-profile-avatar-preview');
-            if (av) {
-                av.innerHTML = user.avatar
-                    ? `<img src="${escHtml(user.avatar)}" class="w-full h-full object-cover">`
-                    : escHtml((user.name || 'L').charAt(0).toUpperCase());
+            if(av){
+                if(!user.avatar)av.textContent=(user.name||'L').charAt(0).toUpperCase()
+                else if(av.querySelector('img')?.getAttribute('src')!==user.avatar){
+                    const img=new Image()
+                    img.decoding='async';img.className='w-full h-full object-cover';img.src=user.avatar
+                    av.replaceChildren(img)
+                }
             }
             document.getElementById('my-profile-display-name').textContent = user.name || 'Jogadora';
             document.getElementById('my-prof-name').value = user.name || '';
@@ -4709,7 +4717,7 @@ const studio=(()=>{
     try{
       const src=await banner(p)
       if(el.dataset.key!==key||!src)return
-      const img=new Image();img.alt='Banner';img.src=src;el.replaceChildren(img)
+      const img=new Image();img.decoding='async';img.alt='Banner';img.src=src;el.replaceChildren(img)
     }catch{if(el.dataset.key===key)el.textContent='Banner indisponível'}
   }
   function remove(){
@@ -4944,6 +4952,10 @@ const lunarPlus=(()=>{
   const ranks=['','Sem elo',...['Ferro','Bronze','Prata','Ouro','Platina','Diamante','Ascendente','Imortal'].flatMap(x=>[1,2,3].map(y=>x+' '+y)),'Radiante']
 
   const validColor=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c)
+  const linearRGB=Array.from({length:256},(_,c)=>{
+    const n=c/255
+    return n<=.04045?n/12.92:((n+.055)/1.055)**2.4
+  })
   function tint(cover,a,b){
     const card=cover.closest('#player-view-modal>div')||cover.parentElement,ok=validColor(a)&&validColor(b)
     card.classList.toggle('tintedLS',ok)
@@ -4960,10 +4972,7 @@ const lunarPlus=(()=>{
     }
     const rgb=hex=>hex.slice(1).match(/../g).map(x=>parseInt(x,16))
     const mix=(x,y,t)=>x.map((v,i)=>Math.round(v+(y[i]-v)*t))
-    const lum=v=>v.reduce((sum,c,i)=>{
-      const n=c/255
-      return sum+[.2126,.7152,.0722][i]*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
-    },0)
+    const lum=v=>.2126*linearRGB[v[0]]+.7152*linearRGB[v[1]]+.0722*linearRGB[v[2]]
     const start=rgb(a),end=rgb(b)
     const bright=lum(start)>.19
     card.classList.toggle('brightLS',bright)
@@ -4973,7 +4982,9 @@ const lunarPlus=(()=>{
       const good=v=>bright?lum(v)>=.20:lum(v)<=.18
       if(!good(top))top=mix(start,target,step/50)
       bottom=mix(end,target,step/50)
-      if(Array.from({length:21},(_,i)=>good(mix(top,bottom,i/20))).every(Boolean))break
+      let readable=true
+      for(let i=0;i<=20;i++)if(!good(mix(top,bottom,i/20))){readable=false;break}
+      if(readable)break
     }
     card.style.setProperty('--surfaceA','rgb('+top.join(',')+')')
     card.style.setProperty('--surfaceB','rgb('+bottom.join(',')+')')
@@ -5095,25 +5106,42 @@ const lunarPlus=(()=>{
       form.reset();form.parentElement.open=false;showToast('Senha alterada. As outras sessões foram encerradas.')
     }catch(err){showToast(err.message)}finally{btn.disabled=false}
   }
-  const session='ls-tab-v29'
-  function forget(){try{sessionStorage.removeItem(session)}catch{}}
-  function retain(){
-    forget()
-    if($('rememberTab').checked)try{sessionStorage.setItem(session,contaAtual.access_token)}catch{}
+  const session='ls-tab-v29',device='ls-device-v1'
+  function forget(){
+    try{sessionStorage.removeItem(session)}catch{}
+    try{if(!contaAtual||localStorage.getItem(device)===contaAtual.access_token)localStorage.removeItem(device)}catch{}
   }
+  function retain(){
+    try{
+      sessionStorage.removeItem(session)
+      const ref=contaAtual.access_token
+      if(!ref.startsWith('device.')){localStorage.removeItem(device);return false}
+      localStorage.setItem(device,ref)
+      return true
+    }catch{return false}
+  }
+  addEventListener('storage',e=>{
+    if((e.key===device||e.key===null)&&contaAtual?.access_token.startsWith('device.')&&e.newValue!==contaAtual.access_token)logoutAndOpenLoginGate()
+  })
   async function resume(){
     let token
-    try{token=sessionStorage.getItem(session)}catch{}
+    try{token=localStorage.getItem(device)||sessionStorage.getItem(session)}catch{}
     if(!token)return
-    enviandoConta=true
+    enviandoConta=$('login-submit').disabled=true
     try{
       const me=await contaAPI('me',{},token)
-      if(!me.perfil)throw Error()
+      if(!me.perfil)throw Object.assign(Error(),{status:403})
       contaAtual={access_token:token,admin:me.admin,email:me.email}
       if(!await fetchFromNeon(true))throw Error()
       completeLogin(me.perfil)
-    }catch{forget();contaAtual=null;loginNotice('Entre novamente para continuar.')}
-    finally{enviandoConta=false}
+    }catch(err){
+      const invalid=[401,403].includes(err.status)
+      if(invalid){
+        try{if(localStorage.getItem(device)===token)localStorage.removeItem(device);sessionStorage.removeItem(session)}catch{}
+      }
+      contaAtual=null
+      loginNotice(invalid?'Entre novamente para continuar.':'Não foi possível retomar a sessão. Recarregue a página para tentar novamente.')
+    }finally{enviandoConta=$('login-submit').disabled=false}
   }
   const dialog=$('plusDialog')
   function open(title,content){
