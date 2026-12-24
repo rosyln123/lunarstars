@@ -7,45 +7,294 @@ const button=(par,text,fn)=>{let el=create(par,'button',text);el.onclick=fn;retu
 const bind=(id,fn)=>$(id).onclick=fn
 const fmt=t=>'0'+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let maps,agents,img,d,slot=2,skill=1,tool='select',selected=null,t=0,playing=false,last=0,zoom=1,rotation=1,pan={x:0,y:0},W,H,S,C,drag,frame,timer,undo=[],redo=[],meta={},dirty=false,busy=false,readBusy=false,version=0
-const layers={Rotas:true,Habilidades:true,Textos:true,Chamadas:false},tools={}
+const layers={Rotas:true,Habilidades:true,Textos:true,Chamadas:false,Intervalos:true},tools={}
 const tell=msg=>{clearTimeout(timer);$('notice').hidden=false;$('notice').textContent=msg;timer=setTimeout(()=>$('notice').hidden=true,3800)}
 const api=body=>window.frameElement?.connect?window.frameElement.connect(body):Promise.reject(Error('Entre pelo menu Comps da Lunar para salvar.'))
-// Presets by agent. Radius or length in metres and visible duration in seconds.
+// Geometry in metres, duration in seconds. Keys follow the packaged catalog.
 const presets={
-  "Gekko": "a12/5 o7/3 o6/4 a12/6",
-  "Fade": "o7/5 o27/2 a14/5 r38/9",
-  "Breach": "o4/2 r35/4 r10/3 r32/6",
-  "Deadlock": "o5/4 w10/30 o7/5 a23/7",
-  "Tejo": "o5/3 o4/3 r32/6 a14/6",
-  "Raze": "o4/2 o6/3 a12/5 o6/2",
-  "Chamber": "o13/30 o6/20 p p",
-  "KAY/O": "o4/4 p o15/8 o42/12",
-  "Skye": "a15/6 a16/3 o18/5 p",
-  "Cypher": "o4/7 f20/30 w9/30 p",
-  "Sova": "o5/2 o29/4 a15/7 r66/6",
-  "Miks": "o6/5 o5/12 p r30/6",
-  "Killjoy": "o5/4 o6/30 f26/30 o32/13",
-  "Harbor": "w35/15 o6/5 o5/15 o21/9",
-  "Vyse": "w9/25 p o6/8 o27/8",
-  "Viper": "o5/15 w55/15 o5/6 o16/30",
-  "Hush": "p a12/2 o5/6 o8/5",
-  "Phoenix": "w21/8 o5/4 p p",
-  "Veto": "o6/15 p p o6/4",
-  "Astra": "o5/2 o5/15 o5/3 w80/21",
-  "Brimstone": "o6/12 o5/7 o5/19 o9/3",
-  "Iso": "r30/5 r32/8 p w15/5",
-  "Clove": "p o5/14 p o6/5",
-  "Neon": "a12/2 o5/3 w47/5 p",
-  "Yoru": "a15/7 p p p",
-  "Waylay": "p o6/4 a12/2 r35/8",
-  "Sage": "o5/7 p b10/30 p",
-  "Reyna": "p p o6/3 p",
-  "Omen": "r32/3 o4/15 p p",
-  "Jett": "p a12/1 o4/3 p"
+ Gekko:'a12/5 o7/3 o6/4 a12/6',Fade:'o7/5 o27/1.5 a14/2.5 r38/8',Breach:'o4/2.25 r35/2.5 r10/3 r32/4',
+ Deadlock:'r10/4 cross7/30 o8/5 a23/7',Tejo:'o5/3 o4/2.5 r32/6 o16/2',Raze:'o4/2 o5.5/3 a12/5 o6/2',
+ Chamber:'o18/30 o6/20 p p','KAY/O':'o4/4 p/2.25 o15/8 o42/12',Skye:'a15/6 a16/3 o18/5 p',
+ Cypher:'o4/7 f20/30 wire15/30 p/4',Sova:'o5/2 o29/3 a15/7 r66/6',Miks:'o6/5 o5/12 p r30/6',
+ Killjoy:'o5/5 o6/30 f40/30 o32.5/13',Harbor:'curve60/15 o6/5 o5/19.25 r38/9',Vyse:'w9/25 p o6/8 o28/8',
+ Viper:'o5/12 w55/12 o5/6.5 o16/30',Hush:'p a12/2 p o8/5',Phoenix:'w21/8 o5/4 p/1.5 p/10',
+ Veto:'o6/15 o30/30 p o6/4',Astra:'o5/2.5 o5/15 o5/3 w80/21',Brimstone:'o6/12 o5/7 o5/19.25 o9/3',
+ Iso:'r30/5 r36/8 p w15/5',Clove:'p o5/14 p o6/5',Neon:'a12/2 o5/2.5 pair47/5 p',
+ Yoru:'a15/7 p/1.75 a20/20 p/10',Waylay:'p o6/3 a12/2 r35/6',Sage:'o5/7 p b10/30 p',
+ Reyna:'p p o6/3 p',Omen:'r25/1.25 o4/15 p p',Jett:'p a12/1 o4/2.5 p'
 }
+// Sources identify the documented parameter only. Other values are planning estimates.
+const notes={
+ 'Breach1':['12-00','largura 8 m'],'Breach3':['11-08','largura 18 m'],'Fade3':['11-08','largura 20 m'],
+ 'Fade1':['11-08','ativa 1,5 s'],'Raze1':['7-09','explosão inicial 5,5 m'],
+ 'Deadlock2':['7-10','raio 8 m'],'Chamber0':['9-05','raio 18 m'],'Chamber1':['11-04','restrição de distância removida'],
+ 'Tejo0':['10-09','lançamento 45 m'],'Tejo3':['12-00','pulso 16 m'],
+ 'Killjoy2':['8-0','abertura 100°'],'Killjoy0':['13-00','duração 5 s'],
+ 'Harbor0':['12-02','limite 60 m'],'Harbor2':['12-02','19,25 s e recarga 30 s'],
+ 'Cypher2':['5-10','limite 15 m'],'Cypher3':['5-10','lançamento 18 m'],
+ 'Sova1':['7-04','2 varreduras'],'Sova2':['4-08','duração 7 s'],
+ 'Vyse3':['12-00','raio 28 m'],'Iso1':['11-08','comprimento 36 m'],
+ 'Waylay3':['11-08','largura 13,5 m'],'Sage2':['11-04','lançamento 15 m'],'Sage3':['11-04','lançamento 12 m'],
+ 'Omen0':['11-08','25 m a 20 m/s'],'Omen1':['11-08','recarga 40 s'],'Jett2':['7-04','duração 2,5 s'],
+ 'Viper0':['8-08','máximo isolado 12 s'],'Viper1':['8-08','máximo isolado 12 s'],'Yoru3':['10-08','duração 10 s'],'Veto1':['13-00','área de uso 30 m'],'Viper2':['8-08','duração 6,5 s'],'Yoru2':['13-01','marcador 20 s'],'Clove1':['12-05','14 s em vida, 6 s após morrer']
+}
+const widths={Breach1:8,Breach2:4,Breach3:18,Fade3:20,Deadlock0:8,Tejo2:12,Harbor3:20,Miks3:16,Sova3:4,Omen0:5,Iso0:4,Iso1:8,Waylay3:13.5,Sage2:1.2,Neon2:6}
+const cast={Tejo0:45,Cypher3:18,Sage2:15,Sage3:12,Sage1:30,Omen1:80,Omen2:15,Brimstone2:55,Clove1:55,Harbor2:60,Killjoy2:15,Cypher1:20,Chamber0:8,Killjoy1:15}
+const reloads={Viper0:5,Viper1:5,Veto0:20,Omen1:40,Harbor2:30,Astra0:60,Astra1:35,Astra2:60,Breach1:50,Skye1:50,Fade1:50,Sova1:50,'KAY/O2':50,Deadlock2:50,Killjoy2:45,Cypher1:45,Vyse1:45,Gekko0:15,Gekko1:15,Gekko3:15,Sage1:45,Clove1:30}
+const smokes=new Set(['Omen1','Brimstone2','Clove1','Harbor2','Viper0','Jett2','Astra1','Cypher0','Miks1'])
+function unit(){return maps[d.map][0]}
 function preset(name,i){
- const [shape,duration]=presets[name].split(' ')[i].split('/')
- return {shape:shape[0],size:(+shape.slice(1)||2)*maps[d.map][0],duration:+duration||2}
+ const [geometry,seconds]=presets[name].split(' ')[i].split('/')
+ const [shape,value]=geometry.match(/[a-z]+|[\d.]+/g),key=name+i
+ const metres=Number(value)||2
+ return {key,shape,metres,size:metres*unit(),duration:+seconds||2,width:widths[key]||1,cast:cast[key],cd:reloads[key],smoke:smokes.has(key),angle:key==='Killjoy2'?100:120}
+}
+const specFor=m=>preset(d.team[m.slot].name,m.skill)
+const metres=n=>Number((n/unit()).toFixed(2))+' m'
+const plus=(p,a,r)=>({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r})
+const tipOf=m=>plus(m,m.angle,m.size)
+let locked=true,clipWalls=true,mask=null,ruler=null,hover=null,eraseRadius=12,lastClock=''
+const rays=new WeakMap()
+function readMask(){
+ const cv=document.createElement('canvas');cv.width=cv.height=512
+ const ctx=cv.getContext('2d');ctx.drawImage(img,0,0,512,512)
+ mask=ctx.getImageData(0,0,512,512).data
+}
+function floorAt(x,y){return !mask||x>=0&&y>=0&&x<1000&&y<1000&&mask[4*(Math.floor(y*.512)*512+Math.floor(x*.512))+3]>100}
+function sight(m,s){
+ const key=[s.key,m.x,m.y,m.size,m.angle,s.angle,clipWalls,d.map,!!mask].join('/')
+ if(rays.get(m)?.key===key)return rays.get(m).path
+ const path=new Path2D(),cone=s.shape==='f',span=cone?s.angle*Math.PI/180:Math.PI*2,n=cone?116:288
+ if(cone)path.moveTo(0,0)
+ for(let i=0;i<=n;i++){
+  const a=span*(i/n-.5),x=Math.cos(m.angle+a),y=Math.sin(m.angle+a)
+  let range=m.size
+  if(clipWalls&&mask){
+   for(let j=3;j<m.size;j+=1.6)if(!floorAt(m.x+j*x,m.y+j*y)){range=j;break}
+  }
+  path.lineTo(range*Math.cos(a),range*Math.sin(a))
+ }
+ path.closePath();rays.set(m,{key,path});return path
+}
+function wire(m){
+ if(!mask||!floorAt(m.x,m.y))return null
+ let ends=[]
+ for(const sign of [-1,1]){
+  let j=0,q
+  do{j+=1;q=plus(m,m.angle,sign*j)}while(j<=m.size&&floorAt(q.x,q.y))
+  if(j>m.size)return null
+  ends.push(q)
+ }
+ return dist(...ends)<=m.size?ends:null
+}
+function polyLength(m){
+ let total=0,a=m
+ for(const b of m.points){total+=dist(a,b);a=b}
+ return total
+}
+function curveTo(m,p){
+ const a=m.points.at(-1)||m,l=dist(a,p),remaining=m.size-polyLength(m)
+ if(remaining<.1||m.points.length>=300||l*S<2)return
+ m.points.push(l>remaining?plus(a,Math.atan2(p.y-a.y,p.x-a.x),remaining):p)
+}
+function segment(p,a,b){
+ const x=b.x-a.x,y=b.y-a.y,u=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1)
+ return Math.hypot(p.x-a.x-u*x,p.y-a.y-u*y)
+}
+function proximity(p,m){
+ const r=dist(p,m)
+ let best=r*S-9
+ if(m.type==='text')return Math.hypot(Math.max(0,Math.abs(p.x-m.x)*S-4.5*m.label.length),Math.max(0,Math.abs(p.y-m.y)*S-8))
+ const s=m.type==='skill'?specFor(m):null
+ if(s?.shape==='o'||m.type==='circle')best=Math.min(best,Math.abs(r-m.size)*S)
+ if(s&&['r','b','w','a','wire','pair','cross','curve','f'].includes(s.shape)){
+  let a=m,points=[tipOf(m)]
+  if(s.shape==='curve'&&m.points?.length)points=m.points
+  if(s.shape==='wire'){const ends=wire(m);if(ends){a=ends[0];points=[ends[1]]}}
+  if(s.shape==='f'){
+   const h=s.angle*Math.PI/360
+   return Math.min(best,...[h,-h].map(v=>segment(p,m,plus(m,m.angle+v,m.size))*S),Math.abs(Math.atan2(Math.sin(Math.atan2(p.y-m.y,p.x-m.x)-m.angle),Math.cos(Math.atan2(p.y-m.y,p.x-m.x)-m.angle)))<=h?Math.abs(r-m.size)*S:Infinity)
+  }
+  if(s.shape==='pair'||s.shape==='cross'){
+   for(let i=0;i<(s.shape==='pair'?2:4);i++){
+    const q=s.shape==='pair'?plus(m,m.angle+Math.PI/2,(i-.5)*s.width*unit()):m
+    best=Math.min(best,segment(p,q,plus(q,m.angle+(s.shape==='pair'?0:i*Math.PI/2),m.size))*S)
+   }
+   return best
+  }
+  for(const b of points){best=Math.min(best,segment(p,a,b)*S);a=b}
+  if(['r','b'].includes(s.shape)){
+   const x=(p.x-m.x)*Math.cos(m.angle)+(p.y-m.y)*Math.sin(m.angle),y=(p.y-m.y)*Math.cos(m.angle)-(p.x-m.x)*Math.sin(m.angle)
+   const h=s.width*unit()/2
+   if(x>=0&&x<=m.size)best=Math.min(best,Math.abs(Math.abs(y)-h)*S)
+   if(Math.abs(y)<=h)best=Math.min(best,Math.abs(x-m.size)*S)
+  }
+ }
+ if(['pen','arrow'].includes(m.type)){
+  let a=m;for(const b of m.points){best=Math.min(best,segment(p,a,b)*S);a=b}
+ }
+ return best
+}
+function findMark(p,tolerance){
+ let best=tolerance,hit
+ for(const m of d.marks)if(visible(m)){
+  const delta=proximity(p,m)
+  if(delta<=best){hit=m;best=delta}
+ }
+ return hit
+}
+function erase(p){
+ const hit=findMark(p,eraseRadius)
+ if(!hit)return
+ if(!drag.erased){snapshot();drag.erased=true}
+ d.marks.splice(d.marks.indexOf(hit),1)
+}
+function wipe(p){
+ const a=drag.prev||p,n=Math.max(1,Math.ceil(dist(a,p)*S/eraseRadius))
+ for(let i=1;i<=n;i++)erase({x:a.x+(p.x-a.x)*i/n,y:a.y+(p.y-a.y)*i/n})
+ drag.prev=p;hover=p;request()
+}
+function drawSkill(m,p,name){
+ const s=specFor(m),l=m.size*S,w=s.width*unit()*S,col=m.color,ang=m.angle+rotation*Math.PI/2
+ c.save();c.translate(p.x,p.y);c.rotate(ang)
+ c.strokeStyle=col;c.fillStyle=col+'44';c.lineWidth=1.8
+ if(s.shape==='f'||s.key==='Sova1'||s.key==='Fade1'){
+  const path=sight(m,s)
+  c.save();c.scale(S,S);c.lineWidth=1.7/S;c.fill(path);c.stroke(path)
+  if(s.key==='Sova1'){
+   c.clip(path);const ratio=(t-m.t)/Math.max(.01,m.end-m.t)
+   disc({x:0,y:0},m.size*((ratio*2)%1),'#83fff628','#d0fffc')
+  }
+  c.restore()
+ }else if(s.shape==='o'){
+  let fill=col+'50'
+  if(s.smoke){
+   fill=c.createRadialGradient(0,0,0,0,0,l)
+   fill.addColorStop(0,col+'44');fill.addColorStop(1,col+'bc')
+  }
+  disc({x:0,y:0},l,fill,col)
+ }else if(s.shape==='a')line([{x:0,y:0},{x:l,y:0}],col,true,true)
+ else if(['w','b','r'].includes(s.shape)){
+  const h=Math.max(2,w)
+  c.fillRect(0,-h/2,l,h);c.strokeRect(0,-h/2,l,h)
+  if(s.shape==='b')for(let j=1;j<4;j++)line([{x:j*l/4,y:-h/2},{x:j*l/4,y:h/2}],col)
+  if(s.shape==='r')line([{x:0,y:0},{x:l,y:0}],col,true,true)
+ }else if(s.shape==='pair'||s.shape==='cross'){
+  for(let j=0;j<(s.shape==='pair'?2:4);j++){
+   const y=s.shape==='pair'?(j-.5)*w:0
+   line([{x:0,y},{x:l,y}],col)
+   if(s.shape==='cross')c.rotate(Math.PI/2)
+  }
+ }
+ c.restore()
+ if(s.shape==='curve') {
+  c.save();c.lineWidth=clamp(unit()*S,3,15)
+  line([p,...(m.points?.length?m.points:[tipOf(m)]).map(project)],col);c.restore()
+ }
+ if(s.shape==='wire'){
+  const ends=wire(m)
+  if(ends){
+   const pts=ends.map(project);line(pts,col);for(const q of pts)disc(q,4,col,'white')
+   if(selected===m)label({x:p.x,y:p.y-22},metres(dist(...ends)))
+  }else{
+   line([p,project(tipOf(m))],'#ff788d',false,true)
+   label({x:p.x,y:p.y-22},'Sem apoio · verifique o vão','#ffa8b5',11)
+  }
+ }
+ if(s.shape==='b'&&m===selected&&!playing)disc(project(tipOf(m)),7,'#201933','#fff')
+ const badge=s.shape==='o'?clamp(l*.5,5,11):11
+ disc(p,badge,'#17151f',col);portrait(p,name,badge-1,m.skill+1)
+ if(s.smoke)label({x:p.x,y:p.y+badge+9},Math.ceil(m.end-t)+'s',undefined,11)
+ if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
+}
+function overlay(){
+ if(ruler){
+  const [a,b]=ruler.map(project)
+  line([a,b],'#fff',false,true)
+  for(const p of [a,b])disc(p,4,'#bb96fc','#fff')
+  label({x:(a.x+b.x)/2,y:(a.y+b.y)/2-14},metres(dist(...ruler)))
+ }
+ if(tool==='erase'&&hover)disc(project(hover),eraseRadius,'#ff70883d','#ffa2b7')
+ const m=selected?.type==='skill'?selected:null
+ const s=tool==='skill'?preset(d.team[slot].name,skill):m?specFor(m):null
+ if(s?.cast&&(!playing||tool==='skill')){
+  const origin=project(positionAt(d.team[m?m.slot:slot],m?m.t:t))
+  const r=s.cast*unit()*S
+  c.setLineDash([4,6]);disc(origin,r,'#ffffff06','#dbd5fc');c.setLineDash([])
+  const q=m||hover
+  if(q){
+   const end=project(q),length=dist(origin,end)
+   line([origin,end],length>r?'#ff748a':'#a2fcd4',false,true)
+   label({x:end.x,y:end.y-27},metres(length/S)+' / '+s.cast+' m',length>r?'#ff8aa0':'#bcffdc',11)
+  }
+ }
+ if(layers.Habilidades&&layers.Intervalos){
+  const active=d.marks.filter(m=>m.type==='skill'&&visible(m)&&specFor(m).smoke)
+  for(let i=0;i<active.length;i++)for(const b of active.slice(i+1)){
+   const a=active[i],r=dist(a,b),gap=r-a.size-b.size
+   if(active.length>12&&a!==selected&&b!==selected)continue; if(gap>unit()*10||r<1)continue
+   const angle=Math.atan2(b.y-a.y,b.x-a.x),x=project(plus(a,angle,a.size)),y=project(plus(b,angle,-b.size))
+   const color=gap>0?'#ff8a87':'#8ef8c5'
+   line([x,y],color)
+   label({x:(x.x+y.x)/2,y:(x.y+y.y)/2-16},gap>0?'Vão '+metres(gap):'Sobreposição '+metres(Math.min(-gap,2*a.size,2*b.size)),color,11)
+  }
+ }
+ const stamp=[version,slot,Math.floor(t*4),meta.rev,d.team[slot].name].join('/')
+ if(lastClock!==stamp){
+  lastClock=stamp
+  for(const el of $('skills').querySelectorAll('[data-cd]')){
+   const k=+el.dataset.cd,s=preset(d.team[slot].name,k)
+   const last=d.marks.filter(m=>m.type==='skill'&&m.slot===slot&&m.skill===k&&m.t<=t).sort((a,b)=>b.t-a.t)[0]
+   let txt=''
+   if(last){
+    const left=last.end-t
+    const remaining=(s.key.startsWith('Viper')?last.end:last.t)+s.cd-t
+    txt=left>0?Math.ceil(left)+'s ativo':remaining>0&&!conditional(s)?'↻ '+Math.ceil(remaining)+'s':''
+   }
+   if(el.textContent!==txt)el.textContent=txt
+  }
+ }
+}
+function conditional(s){return /^(Gekko|Killjoy2|Cypher1|Vyse1|Veto0)/.test(s.key)}
+function describe(s){
+ let parts=[]
+ if(s.shape!=='p')parts.push(({o:'Raio',wire:'Vão máximo',curve:'Máximo',f:'Visão'})[s.shape]||'Extensão',s.metres+' m')
+ if(widths[s.key])parts.push('· largura '+s.width+' m')
+ if(s.shape==='f')parts.push('· '+s.angle+'°')
+ if(s.cast)parts.push('· lançamento '+s.cast+' m')
+ if(s.cd)parts.push('· ↻ '+s.cd+' s'+(conditional(s)?(/^(Gekko|Veto)/.test(s.key)?' após recolher':' após destruição'):''))
+ return parts.join(' ').replace(/^· /,'')||'Marcador de posição'
+}
+function detailsFor(host,s){
+ create(host,'small',describe(s))
+ const cdPatch=s.cd===50||/^(Gekko|Veto0)/.test(s.key)?'13-00':/^(Killjoy2|Cypher1|Vyse1)/.test(s.key)?'13-10':null
+ const note=notes[s.key]
+ if(note){
+  const a=create(host,'a','Riot '+note[0].replace('-','.')+' · '+note[1])
+  a.href='https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-'+note[0]+'/'
+  a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='font-size:12px;color:#cdb6ff'
+ }
+ if(cdPatch){const a=create(host,'a','Riot '+cdPatch.replace('-','.')+' · recarga '+s.cd+' s');a.href='https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-'+cdPatch+'/';a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='font-size:12px;color:#cdb6ff'}
+ create(host,'small',note||cdPatch?'Demais medidas estimadas.':'Valores estimados para planejamento.')
+}
+function extras(){
+ const style=create(document.head,'style')
+ style.textContent='#skills [data-cd]{font-size:10px;color:#b0ffdc}#props small{line-height:1.35}#guide54{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}#guide54 button{font-size:12px;padding:6px}#tools{scrollbar-width:thin}#tools button{flex-shrink:0}@media(max-width:520px){#tools{gap:1px;padding:2px}#tools button,#color{min-width:24px;padding:0;flex:1}#tools svg{max-width:17px}#tip{max-height:45px;overflow:auto}}'
+ const options=document.createElement('div');options.id='guide54';$('skills').before(options)
+ function lock(){toggle.textContent=locked?'Realista · fixo':'Livre · ajustar';toggle.classList.toggle('on',locked)}
+ const toggle=button(options,'',()=>{locked=!locked;lock();controls();mode(tool)})
+ lock()
+ button(options,'Régua',()=>{selected=null;mode('measure');hideDrawer()})
+ const opt=create($('layers'),'label'),check=create(opt,'input');check.type='checkbox';check.checked=true
+ create(opt,'span','Obstáculos 2D · visão e reconhecimento')
+ check.onchange=()=>{clipWalls=check.checked;request()}
+ const help=document.querySelector('aside > small')
+ help.textContent='Padrões aproximados. O contorno 2D ignora alturas, caixas e portas. Recargas orientativas, sem simular cargas extras.'
+ document.querySelector('.foot span').textContent='Simulação 2D · estimativas, sem altura ou ricochetes'
+ const rulerBtn=button($('tools'),'↔',()=>{selected=null;mode('measure');inspector()})
+ rulerBtn.title='Régua';rulerBtn.ariaLabel='Régua em metros';tools.measure=rulerBtn
+ $('tools').insertBefore(rulerBtn,tools.erase)
+ board.onpointerleave=()=>{hover=null;request()}
 }
 function initialAngle(map){
  return map==='Icebox'?3:['Ascent','Split','Abyss','Corrode','Haven'].includes(map)?1:0
@@ -65,7 +314,7 @@ function icon(parent,name,j=0){
 function request(){if(!frame&&!playing)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 function load(){
  const next=img=new Image()
- next.onload=request;next.onerror=()=>tell('Não foi possível carregar o mapa. Reabra a prancheta.')
+ mask=null;next.onload=()=>{if(img===next){readMask();request()}};next.onerror=()=>tell('Não foi possível carregar o mapa. Reabra a prancheta.')
  next.src='/t-'+d.map+'.png'
 }
 function transform(){
@@ -84,7 +333,8 @@ function pos(e){
  for(let i=0;i<rotation;i++)[x,y]=[y,-x]
  return {x:clamp(x+500),y:clamp(y+500)}
 }
-function at(p){
+function at(p){return positionAt(p,t)}
+function positionAt(p,t){
  const i=p.path.findIndex(k=>k.t>t)
  if(i<1)return p.path.at(-1)
  const a=p.path[i-1],b=p.path[i],r=(t-a.t)/(b.t-a.t)
@@ -118,20 +368,7 @@ function visible(m){return t>=m.t&&t<=m.end&&layers[m.type==='skill'?'Habilidade
 function mark(m){
  const p=project(m),l=m.size*S,col=m.color,name=d.team[m.slot].name
  if(m.type==='skill'){
-  const shape=preset(name,m.skill).shape
-  c.save();c.translate(p.x,p.y);c.rotate(m.angle+rotation*Math.PI/2)
-  c.strokeStyle=col;c.fillStyle=col+'55'
-  if(shape==='o')disc({x:0,y:0},l,col+'50',col)
-  if(shape==='a')line([{x:0,y:0},{x:l,y:0}],col,true,true)
-  if(shape==='w'||shape==='b'||shape==='r'){
-   const h=shape==='r'?Math.max(15,l*.32):shape==='b'?10:5
-   c.fillRect(0,-h/2,l,h);c.strokeRect(0,-h/2,l,h)
-   if(shape==='b')for(let i=1;i<4;i++)c.strokeRect(i*l/4,-5,1,10)
-   if(shape==='r')line([{x:0,y:0},{x:l,y:0}],col,true,true)
-  }
-  if(shape==='f'){c.beginPath();c.moveTo(0,0);c.arc(0,0,l,-1.18,1.18);c.closePath();c.fill();c.stroke()}
-  c.restore()
-  const badge=shape==='o'?clamp(l*.55,6,11):11;disc(p,badge,'#17151f',col);portrait(p,name,badge-1,m.skill+1)
+  drawSkill(m,p,name)
  }else if(m.type==='circle')disc(p,l,col+'40',col)
  else if(m.type==='text')label(p,m.label,col,15)
  else if(['spike','enemy'].includes(m.type)){disc(p,12,m.type==='spike'?'#ffd285':'#ff687d','#211b24');label(p,m.type==='spike'?'◆':'×')}
@@ -160,6 +397,7 @@ function draw(){
   if(i===slot)disc(p,r+4,'#ffffff35','#fff')
   disc(p,r,'#1b1529',colors[i]);portrait(p,a.name,r-1)
  })
+ overlay()
  $('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
  if($('needle'))$('needle').style.left='calc('+t+'% + '+98*(1-t/100)+'px)'
 }
@@ -182,9 +420,10 @@ function restore(from,to){
  pause();to.push(JSON.stringify(d));d=JSON.parse(from.pop());selected=null;changed();render()
 }
 function mode(key){
+ hover=null;if(key!=='measure')ruler=null
  tool=key
  for(const k in tools)tools[k].classList.toggle('on',k===key)
- $('tip').textContent=({select:'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · Toque para posicionar ou arraste para ajustar a direção e o alcance.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque no centro de uma marcação para apagar.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
+ $('tip').textContent=({select:'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
  request()
 }
 function keyframe(p,point){
@@ -204,10 +443,20 @@ function controls(){
   }
   create(host,'strong',m.type==='skill'?agents[d.team[m.slot].name][2][m.skill][0]:'Marcação')
   field('t','Início (s)',0,100,.1);field('end','Fim (s)',m.t,150,.1)
-  if(['skill','circle'].includes(m.type))field('size','Raio ou extensão (m)',.2,Math.floor(800/maps[d.map][0]),.1)
-  if(m.type==='skill')field('angle','Direção (°)',-180,180)
+  const s=m.type==='skill'?specFor(m):null
+  if(s){
+   detailsFor(host,s)
+   if(s.shape!=='p')create(host,'small','Nesta jogada · '+metres(s.shape==='curve'&&m.points?.length?polyLength(m):m.size))
+   button(host,'Restaurar padrão',()=>{snapshot();m.size=s.size;m.end=Math.min(150,m.t+s.duration);m.points=[];controls();tracks()})
+  }
+  if(m.type==='circle'||(s&&!locked&&!['p','curve'].includes(s.shape)))field('size','Raio ou extensão (m)',.2,Math.floor(800/maps[d.map][0]),.1)
+  if(s&&!['p','o'].includes(s.shape)&&!m.points.length)field('angle','Direção (°)',-180,180)
   button(host,'Excluir marcação',()=>{snapshot();d.marks.splice(d.marks.indexOf(m),1);selected=null;render()})
   create(host,'hr')
+ }else if(tool==='erase'){
+  const row=create(host,'label','Tamanho da borracha'),el=create(row,'input')
+  Object.assign(el,{type:'range',min:5,max:32,value:eraseRadius})
+  el.oninput=()=>{eraseRadius=+el.value;request()}
  }else if(d.team[slot].path.length>1){
   const p=d.team[slot]
   for(const k of p.path.slice(1)){
@@ -218,6 +467,7 @@ function controls(){
  }
 }
 function inspector(){
+ lastClock=''
  const p=d.team[slot],a=agents[p.name],team=$('team'),who=$('who'),list=$('skills')
  team.replaceChildren();who.replaceChildren();list.replaceChildren()
  d.team.forEach((person,i)=>{
@@ -235,11 +485,12 @@ function inspector(){
  }
  a[2].forEach(([name,key,desc],i)=>{
   let el=button(list,'',()=>{skill=i;selected=null;mode('skill');inspector();hideDrawer()})
-  icon(el,p.name,i+1);create(el,'span',name).className='grow';create(el,'small',key)
+  icon(el,p.name,i+1);create(el,'small').dataset.cd=i;create(el,'span',name).className='grow';create(el,'small',key)
   el.title=desc;el.classList.toggle('on',tool==='skill'&&skill===i)
  })
- $('desc').textContent=tool==='skill'?a[2][skill][2]:''
+ $('desc').textContent=tool==='skill'?a[2][skill][2].replace(/<[^>]+>/g,''):''
  controls()
+ if(tool==='skill')detailsFor($('props'),preset(p.name,skill))
 }
 function tracks(){
  const root=$('tracks');root.replaceChildren()
@@ -268,14 +519,13 @@ function showDrawer(){if(mobile.matches){document.querySelector('aside').classLi
 function pick(e){
  if(drag||!d)return
  pause();board.setPointerCapture(e.pointerId)
- let point=pos(e),hit=[...d.marks].reverse().find(m=>visible(m)&&dist(point,m)*S<=19)
+ let point=pos(e),hit=findMark(point,12)
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
  if(tool==='pan')return
+ if(tool==='select'&&selected?.type==='skill'&&visible(selected)&&specFor(selected).shape==='b'&&dist(point,tipOf(selected))*S<16){drag.rotate=selected;return}
  selected=null
- if(tool==='erase'){
-  if(hit){snapshot();d.marks.splice(d.marks.indexOf(hit),1)}
-  drag=null;render();return
- }
+ if(tool==='erase'){wipe(point);return}
+ if(tool==='measure'){ruler=[point,point];request();return}
  if(tool==='select'){
   const near=d.team.map(p=>dist(at(p),point)*S),min=Math.min(...near),i=min<=21?near.indexOf(min):-1
   if(i>=0){slot=i;drag.person=d.team[i]}
@@ -302,10 +552,13 @@ function pick(e){
  if(tool==='text'){drag=null;mode('select');render()}
 }
 function move(e){
+ if(!drag&&d&&(tool==='skill'||tool==='erase')){hover=pos(e);request();return}
  if(!drag||drag.id!==e.pointerId)return
  const p=pos(e),a=drag.point,x=e.clientX-drag.x,y=e.clientY-drag.y
+ if(drag.kind==='erase'){wipe(p);return}
+ if(drag.kind==='measure'){ruler[1]=p;request();return}
  if(!drag.moved&&Math.hypot(x,y)<3)return
- if(drag.kind==='pan'){
+ if(drag.rotate){if(!drag.moved)snapshot();drag.rotate.angle=Math.atan2(p.y-drag.rotate.y,p.x-drag.rotate.x)}else if(drag.kind==='pan'){
   pan={x:clamp(drag.pan.x+x,-S*500,S*500),y:clamp(drag.pan.y+y,-S*500,S*500)}
  }else if(drag.person||drag.hit){
   if(!drag.moved){t=Math.round(t*10)/10;snapshot()}
@@ -319,7 +572,9 @@ function move(e){
   if(m.type==='pen'&&dist(p,m.points.at(-1)||a)*S>2&&m.points.length<400)m.points.push(p)
   if(m.type==='arrow')m.points=[p]
   if(['circle','skill'].includes(m.type)){
-   m.size=clamp(dist(p,a),1,800);m.angle=Math.atan2(p.y-a.y,p.x-a.x)
+   if(m.type==='skill'&&specFor(m).shape==='curve')curveTo(m,p)
+   else if(m.type==='circle'||!locked)m.size=clamp(dist(p,a),1,800)
+   m.angle=Math.atan2(p.y-a.y,p.x-a.x)
   }
  }
  drag.moved=true;request()
@@ -333,7 +588,7 @@ function finish(e){
 function resetView(){pan={x:0,y:0};setZoom(1)}
 function setZoom(z){zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
 function replace(doc,record={}){
- pause();d=doc;meta=record;dirty=false;version++;undo=[];redo=[];slot=2;selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
+ ruler=hover=null;pause();d=doc;meta=record;dirty=false;version++;undo=[];redo=[];slot=2;selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
  $('status').textContent=meta.id?(meta.mine?'Salva':'Da equipe'):'Rascunho'
  render()
 }
@@ -395,6 +650,7 @@ async function init(){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
   el.onchange=()=>{layers[k]=el.checked;request()}
  }
+ extras()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
