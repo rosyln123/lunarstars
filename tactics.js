@@ -212,7 +212,7 @@ function drawSkill(m,p,name){
    label({x:p.x,y:p.y-22},'Sem apoio · verifique o vão','#ffa8b5',11)
   }
  }
- if(s.shape==='b'&&m===selected&&!playing)disc(project(tipOf(m)),7,'#201933','#fff')
+
  const badge=skillRadius(m)
  c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-badge,-badge,2*badge,2*badge,badge*.48)
  c.fillStyle='#191927';c.fill();c.strokeStyle=col;c.lineWidth=1.7;c.stroke()
@@ -461,9 +461,12 @@ function line(points,color,arrow=false,dash=false){
 function label(p,text,color='#fff',size=13){
  c.font='bold '+size+'px system-ui';c.lineWidth=3;c.strokeStyle='#100f19';c.strokeText(text,p.x,p.y);c.fillStyle=color;c.fillText(text,p.x,p.y);c.lineWidth=2
 }
-function portrait(p,name,r,j=0){
+function portrait(p,name,r,j=0,i=slot){
  if(!atlas.naturalWidth)return
- c.save();c.shadowBlur=3;c.shadowColor='#090718b0'
+ c.save();c.beginPath();c.roundRect(p.x-r,p.y-r,r*2,r*2,r*.23)
+ c.fillStyle=i<5?'#85dace':'#ffa2ab';c.fill()
+ if(i===slot&&!exporting){c.strokeStyle='#fff';c.lineWidth=2;c.stroke()}
+ c.clip()
  c.drawImage(atlas,j*96,agents[name][0]*96,96,96,p.x-r,p.y-r,2*r,2*r);c.restore()
 }
 function visible(m){return t>=m.t&&t<=m.end&&layers[m.type==='skill'?'Habilidades':m.type==='text'?'Textos':'Rotas']}
@@ -475,7 +478,7 @@ function mark(m){
  else if(m.type==='text')return paper(m,p)
  else if(['spike','enemy'].includes(m.type))marker59(p,m.type)
  else line([p,...m.points.map(project)],col,m.type==='arrow')
- if(m===selected&&!playing&&!exporting&&m.type!=='arrow'&&!isWire(m)){c.setLineDash([3,3]);disc(p,m.type==='skill'?skillRadius(m)+5:17,'transparent','#fff');c.setLineDash([])}
+ if(m===selected&&!playing&&!exporting&&m.type!=='arrow'&&m.type!=='skill'){c.setLineDash([3,3]);disc(p,m.type==='skill'?skillRadius(m)+5:17,'transparent','#fff');c.setLineDash([])}
 }
 function draw(){
  if(!d||!W)return
@@ -498,14 +501,9 @@ function draw(){
  d.team.forEach((a,i)=>{
   if(a.vacant)return
   const p=project(at(a)),r=agentRadius()
-  c.save();portrait(p,a.name,r*1.12)
-  const active=i===slot&&!exporting
-  c.lineWidth=active?4:2.5
-  line([{x:p.x-r*.54,y:p.y+r+1},{x:p.x+r*.54,y:p.y+r+1}],colors[i])
-  if(i>=5){disc({x:p.x+r*.73,y:p.y-r*.73},5,'#ec3958','#fff');line([{x:p.x+r*.73-3,y:p.y-r*.73},{x:p.x+r*.73+3,y:p.y-r*.73}],'#fff')}
-  c.restore()
+  portrait(p,a.name,r,0,i)
  })
- overlay()
+ overlay();draw61()
  refreshStep();$('tray59').hidden=!selected||!!drag||playing||!visible(selected);$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
  if($('needle'))$('needle').style.left='calc('+t+'% + '+98*(1-t/100)+'px)'
 }
@@ -516,7 +514,7 @@ function tick(now){
  t=Math.min(100,t+(now-last)*parseFloat($('speed').value)/1000);last=now;draw()
  if(t<100)playbackFrame=requestAnimationFrame(tick);else pause()
 }
-function seek(time){pause();t=clamp(Math.round(time*10)/10,0,100);request()}
+function seek(time){hide61();pause();t=clamp(Math.round(time*10)/10,0,100);request()}
 function snapshot(){
  if(tool==='skill'&&!d.team[slot])return
  undo.push(JSON.stringify(d));if(undo.length>35)undo.shift()
@@ -528,6 +526,7 @@ function restore(from,to){
  pause();to.push(JSON.stringify(d));d=JSON.parse(from.pop());selected=null;mode('select');changed();render()
 }
 function mode(key){
+ hide61()
  hover=null;if(key!=='measure')ruler=null
  if(key!=='place')placement=null
  if(d.team[slot].vacant&&['route','skill'].includes(key))key='select'
@@ -535,7 +534,7 @@ function mode(key){
  if(placement)$('place55').textContent='Posicione '+placement.name+' · Cancelar ×'
  tool=key;sideInfo();refreshDock()
  for(const k in tools)tools[k].classList.toggle('on',k===key)
- $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste de uma ponta à outra. Depois mova os extremos ou o centro.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',arrow:'Escolha a seta e arraste. Para ajustar a trajetória, mova os pontos brancos.',pen:'Desenhe com o mouse ou o dedo. Q desenha e W apaga.',enemy:'Toque para sinalizar perigo.',spike:'Toque no mapa para posicionar a Spike.',text:'Toque no mapa para colar um post-it.'})[key]||'Arraste no mapa para desenhar.'
+ $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Passe o mouse ou toque no agente para ver habilidades. Arraste os pontos brancos para ajustar.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste de uma ponta à outra. Depois mova os extremos ou o centro.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',arrow:'Escolha a seta e arraste. Para ajustar a trajetória, mova os pontos brancos.',pen:'Desenhe com o mouse ou o dedo. Q desenha e W apaga.',enemy:'Toque para sinalizar perigo.',spike:'Toque no mapa para posicionar a Spike.',text:'Toque no mapa para colar um post-it.'})[key]||'Arraste no mapa para desenhar.'
  request()
 }
 function keyframe(p,point){
@@ -631,6 +630,17 @@ function controls(){
   field('t','Início (s)',0,100,.1);field('end','Fim (s)',m.t,150,.1)
   const s=m.type==='skill'?specFor(m):null
   if(s){
+   if(linear61(s)||s.shape==='curve'){
+    create(host,'small',s.shape==='curve'?'Puxe os pontos brancos para remodelar a parede.':'Arraste a ponta branca para girar e ajustar a extensão.')
+    button(host,'Inverter direção',()=>{
+     snapshot()
+     if(s.shape==='curve'&&m.points.length){
+      const path=[{x:m.x,y:m.y},...m.points].reverse()
+      Object.assign(m,path.shift());m.points=path
+     }
+     m.angle=Math.atan2(-Math.sin(m.angle),-Math.cos(m.angle));controls()
+    })
+   }
    if(s.shape==='wire'){
     const ends=wire(m)
     create(host,'small',(ends?metres(dist(...ends))+' · ':'')+'Arraste cada ponta para ajustar. Mova o centro para deslocar o fio inteiro.')
@@ -807,6 +817,14 @@ function pick(e){
   assignAgent(placement.index,placement.name,point);drag=null;mode('select');render();return
  }
  if(tool==='pan')return
+ if(tool==='select'){
+  const knots=handles61(selected)
+  const index=knots.map((q,i)=>[dist(point,q)*S,i]).sort((a,b)=>a[0]-b[0])[0]
+  if(index&&index[0]<14&&index[0]<dist(point,selected)*S){
+   drag.handle={m:selected,index:index[1],knots,original:structuredClone(selected.points)}
+   return
+  }
+ }
  if(tool==='select'&&isWire(hit)&&visible(hit)){
   const ends=wire(hit)||[hit,tipOf(hit)]
   const delta=ends.map(q=>dist(point,q)*S),k=delta[0]<=delta[1]?0:1
@@ -818,7 +836,7 @@ function pick(e){
   const node=[selected,...selected.points].find(q=>dist(q,point)*S<11)
   if(node){drag.node=node;return}
  }
- if(tool==='select'&&selected?.type==='skill'&&visible(selected)&&specFor(selected).shape==='b'&&dist(point,tipOf(selected))*S<16){drag.rotate=selected;return}
+
  selected=null
  if(tool==='erase'){wipe(point);return}
  if(tool==='measure'){ruler=[point,point];request();return}
@@ -853,13 +871,16 @@ function move(e){
  if(drag.kind==='erase'){wipe(p);return}
  if(drag.kind==='measure'){ruler[1]=p;request();return}
  if(!drag.moved&&Math.hypot(x,y)<3)return
- if(drag.wire){
+ if(drag.handle){
+  if(!drag.moved)snapshot()
+  edit61(drag.handle,p)
+ }else if(drag.wire){
   if(!drag.moved)snapshot()
   setWire(drag.wire,...(drag.first?[p,drag.other]:[drag.other,p]))
  }else if(drag.node){
   if(!drag.moved)snapshot()
   Object.assign(drag.node,p)
- }else if(drag.rotate){if(!drag.moved)snapshot();drag.rotate.angle=Math.atan2(p.y-drag.rotate.y,p.x-drag.rotate.x)}else if(drag.kind==='pan'){
+ }else if(drag.kind==='pan'){
   pan={x:clamp(drag.pan.x+x,-S*500,S*500),y:clamp(drag.pan.y+y,-S*500,S*500)}
  }else if(drag.person||drag.hit){
   if(!drag.moved){t=Math.round(t*10)/10;snapshot()}
@@ -879,7 +900,7 @@ function move(e){
   if(isWire(m))setWire(m,a,p)
   else if(['circle','skill'].includes(m.type)){
    if(m.type==='skill'&&specFor(m).shape==='curve')curveTo(m,p)
-   else if(m.type==='circle'||!locked)m.size=clamp(dist(p,a),1,800)
+   else if(m.type==='circle'||!locked||specFor(m).key==='Breach1')m.size=clamp(dist(p,a),1,locked&&m.type==='skill'?specFor(m).size:800)
    m.angle=Math.atan2(p.y-a.y,p.x-a.x)
   }
  }
@@ -903,12 +924,12 @@ function finish(e){
   }
  }
  if(drag.hit&&!drag.moved&&!['skill','arrow','pen'].includes(drag.hit.type)){showDrawer();$('props').scrollIntoView({block:'nearest'})}
- if(drag.person&&!drag.moved&&mobile.matches){showDrawer();$('sizes56').open=true;document.querySelector('aside').scrollTop=0}
+ if(drag.person&&!drag.moved)show61(slot)
  if(drag.fresh&&tool!=='pen')mode('select')
  drag=null;tracks();inspector()
 }
 function resetView(){pan={x:0,y:0};setZoom(1)}
-function setZoom(z){zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
+function setZoom(z){hide61();zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
 function replace(doc,record={}){
  ruler=hover=null;pause();d=expandTeams(doc);meta=record;dirty=false;version++;undo=[];redo=[];slot=Math.max(0,d.team.findIndex(a=>!a.vacant));selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
  $('status').textContent=meta.id?(meta.mine?'Salva':'Da equipe'):'Rascunho'
@@ -1414,6 +1435,133 @@ function studio59(){
  `
 }
 
+let popup61,over61=-1,timeout61
+function hide61(){
+ clearTimeout(timeout61);over61=-1
+ if(popup61)popup61.hidden=true
+}
+function wait61(){
+ clearTimeout(timeout61)
+ timeout61=setTimeout(hide61,350)
+}
+function show61(i){
+ if(i<0||tool!=='select'||playing||d.team[i].vacant)return
+ clearTimeout(timeout61)
+ if(over61===i)return
+ over61=i
+ const a=d.team[i],pos=project(at(a))
+ popup61.replaceChildren()
+ const head=create(popup61,'div')
+ create(head,'strong',a.name+' · '+(i<5?'Aliado':'Inimigo'))
+ button(head,'×',hide61).ariaLabel='Fechar habilidades'
+ const row=create(popup61,'div')
+ agents[a.name][2].forEach(([name,key],j)=>{
+  const b=button(row,'',()=>{
+   if(a!==d.team[i]||a.vacant)return hide61()
+   slot=i;skill=j;selected=null;mode('skill');inspector();hideDrawer()
+  })
+  b.title=name;b.ariaLabel=name;icon(b,a.name,j+1);create(b,'small',key)
+ })
+ popup61.hidden=false
+ const width=popup61.offsetWidth,height=popup61.offsetHeight,space=agentRadius()*1.1+5
+ const beside=pos.y<=height+space+2&&pos.y+space+height>H-2
+ const left=beside?(pos.x+space+width<W-3?pos.x+space:pos.x-space-width):pos.x-width/2
+ popup61.style.left=clamp(left,3,W-width-3)+'px'
+ popup61.style.top=clamp(beside?pos.y-height/2:pos.y>height+space+2?pos.y-height-space:pos.y+space,2,H-height-2)+'px'
+}
+function init61(){
+ popup61=create($('stage'),'div');popup61.id='cast61';popup61.hidden=true
+ let pressed=null
+ popup61.onpointerdown=e=>{pressed=e.target.closest('button')}
+ popup61.addEventListener('click',e=>{
+  if(e.detail&&pressed!==e.target.closest('button'))e.stopPropagation()
+  pressed=null
+ },true)
+ popup61.onpointerenter=()=>clearTimeout(timeout61)
+ popup61.onpointerleave=e=>{if(e.pointerType==='mouse')wait61()}
+ board.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&over61>=0)wait61()})
+ board.addEventListener('pointermove',e=>{
+  if(drag||playing||e.pointerType!=='mouse'||tool!=='select')return
+  const r=board.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
+  let index=-1,min=Infinity
+  d.team.forEach((a,i)=>{
+   if(a.vacant)return
+   const q=project(at(a)),v=Math.max(Math.abs(x-q.x),Math.abs(y-q.y))
+   if(v<=agentRadius()*1.1&&v<min){index=i;min=v}
+  })
+  if(index>=0)show61(index)
+  else if(over61>=0)wait61()
+ })
+ document.addEventListener('pointerdown',e=>{if(!popup61.contains(e.target))hide61()},true)
+ window.addEventListener('resize',hide61)
+ create(document.head,'style').textContent=`
+ #cast61{position:absolute;z-index:3;padding:5px;border-radius:13px;background:#16172bf5;color:white;box-shadow:0 6px 22px #0005;border:1px solid #ffffff30}
+ #cast61>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+ #cast61 strong{font-size:11px;padding-left:5px}
+ #cast61 button{color:white;background:#373952;border:none;padding:4px;display:grid;justify-items:center;gap:2px;min-width:42px}
+ #cast61 button:hover,#cast61 button:focus-visible{background:#7055d2}
+ #cast61 div:first-child button{min-width:28px;padding:0;background:transparent;font-size:18px}
+ #cast61 .icon{width:31px;height:31px;background:transparent none;background-size:500% 3000%;border-radius:4px}
+ #cast61 small{color:#e9e5ff;font-size:10px}
+ #team .icon,#who .icon,.track .icon{border-radius:20%}
+ `
+}
+const linear61=s=>['w','r','b','pair','a','f','cross'].includes(s.shape)
+function handles61(m){
+ if(m?.type!=='skill'||!visible(m))return []
+ const s=specFor(m)
+ if(s.shape==='curve'){
+  const path=[m,...(m.points.length?m.points:[tipOf(m)])],length=path.slice(1).reduce((n,b,i)=>n+dist(path[i],b),0)
+  const parts=clamp(Math.floor(length*S/39),2,6)
+  return Array.from({length:parts},(_,i)=>{
+   let left=(i+1)*length/parts
+   for(let j=1;j<path.length;j++){
+    const a=path[j-1],b=path[j],l=dist(a,b)
+    if(left<=l&&l)return {x:a.x+(b.x-a.x)*left/l,y:a.y+(b.y-a.y)*left/l}
+    left-=l
+   }
+   return path.at(-1)
+  })
+ }
+ if(linear61(s))return [tipOf(m)]
+ return []
+}
+function edit61(h,p){
+ const {m,index,knots,original}=h
+ const s=specFor(m)
+ if(s.shape==='curve'){
+  const old=knots[index],dx=p.x-old.x,dy=p.y-old.y
+  const path=original.length?original:[knots.at(-1)]
+  let last=m,total=0
+  const lens=path.map(q=>{total+=dist(last,q);last=q;return total})
+  const target=total*(index+1)/knots.length
+  const samples=lens.map((l,i)=>({l,q:path[i]}))
+  if(!lens.some(v=>Math.abs(v-target)<.01)&&path.length<400)samples.push({l:target,q:old})
+  samples.sort((a,b)=>a.l-b.l)
+  m.points=samples.map(({l,q})=>{
+   const w=Math.max(0,1-Math.abs(l-target)*knots.length/Math.max(.01,total))
+   return {x:clamp(q.x+dx*w),y:clamp(q.y+dy*w)}
+  })
+  m.size=clamp(polyLength(m),1,800)
+ }else{
+  m.angle=Math.atan2(p.y-m.y,p.x-m.x)
+  m.size=clamp(dist(p,m),1,800)
+ }
+ if(locked){locked=false;updateLock()}
+}
+function draw61(){
+ if(exporting||playing||tool!=='select'&&tool!=='skill')return
+ const knots=handles61(selected)
+ if(!knots.length)return
+ c.save();c.lineWidth=2
+ for(const q of knots)disc(project(q),6,'#ffffff','#514486')
+ const s=specFor(selected),last=project(knots.at(-1))
+ const n=s.shape==='curve'&&selected.points.length?polyLength(selected):selected.size
+ const color=n>s.size+.1?'#ffca83':'#fff'
+ label({x:clamp(last.x,46,W-46),y:clamp(last.y-17,14,H-14)},metres(n),color,12)
+ c.restore()
+}
+
 async function init(){
  ;[maps,agents]=await (await fetch('/t-data.json')).json()
  atlas.src='/t-icons.webp';atlas.onload=request
@@ -1429,7 +1577,7 @@ async function init(){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
   el.onchange=()=>{layers[k]=el.checked;request()}
  }
- extras();initRoster();sizeControls();workspace();teamSwitch();polish();studio59()
+ extras();initRoster();sizeControls();workspace();teamSwitch();polish();studio59();init61()
  const pdfButton=button($('rail57'),'▤  Importar PDF',async()=>{
   pause();pdfButton.disabled=true
   try{const lib=await import('./lt-slides.mjs');lib.openSlides(api)}
@@ -1455,7 +1603,7 @@ async function init(){
  bind('start',()=>seek(0));bind('play',()=>{
   if(playing)return pause()
   if(t>=100)t=0
-  playing=true;last=performance.now();$('play').classList.add('running');playbackFrame=requestAnimationFrame(tick)
+  hide61();playing=true;last=performance.now();$('play').classList.add('running');playbackFrame=requestAnimationFrame(tick)
  })
  $('scrub').oninput=e=>seek(+e.target.value)
  bind('stamp',()=>$('time').classList.toggle('expand'))
