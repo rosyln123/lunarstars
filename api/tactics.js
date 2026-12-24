@@ -57,7 +57,29 @@ module.exports=handler(async req=>{
    else fail(400,'Opção inválida.')
    return result.rows[0]||fail(404,'Apresentação indisponível.')
   }
-  if(op==='list')return (await db.query("select id,rev,owner=$1 as mine,mode,doc->>'title' as title,doc->>'map' as map from lunar.tactics where owner=$1 or mode<>'private' order by changed desc limit 250",[m.uid])).rows
+  if(['history','recover','save'].includes(op)&&id){
+   await db.query('create table if not exists lunar.tactic_versions(id text,rev int,doc jsonb not null,created timestamptz default now(),primary key(id,rev))')
+   if(op!=='save'){
+    const rows=(await db.query('select v.rev,v.created'+(op==='recover'?',v.doc':'')+' from lunar.tactic_versions v join lunar.tactics a using(id) where a.owner=$1 and v.id=$2 and ($3::int is null or v.rev=$3) order by v.rev desc limit 20',[m.uid,id,op==='recover'?rev||0:null])).rows
+    return op==='history'?rows:rows[0]||fail(404,'Versão indisponível.')
+   }
+  }
+  if(['broadcast','watch','stop'].includes(op)){
+   if(op!=='watch'&&!m.admin)fail(403,'Só a liderança pode apresentar.')
+   await db.query('create table if not exists lunar.tactic_live(id text primary key,host uuid,rev int,state jsonb,stamp timestamptz)')
+   if(op==='stop'){
+    await db.query('delete from lunar.tactic_live where id=$1 and host=$2',[id,m.uid])
+    return {ok:true}
+   }
+   const {state:s}=req.body
+   if(op==='watch'){
+    return (await db.query("select l.state,extract(epoch from now()-l.stamp)::float as age from lunar.tactic_live l join lunar.tactics a using(id,rev) where id=$1 and rev=$2 and a.mode<>'private' and stamp>now()-interval '20 seconds'",[id,rev])).rows[0]||fail(404,'Sem transmissão nesta versão. Confira se a sala está aberta.')
+   }
+   if(!s||!valid(s.t,0,100)||!valid(s.speed,0.1,10)||typeof s.run!=='boolean'||!Number.isInteger(s.count)||!valid(s.count,0,5)||s.dot&&!xy(s.dot)||JSON.stringify(s).length>300)fail(400,'Posição inválida.')
+   const pushed=await db.query("insert into lunar.tactic_live as l select id,$2,rev,$4::jsonb,now() from lunar.tactics where id=$1 and rev=$3 and mode<>'private' on conflict(id) do update set state=excluded.state,stamp=now(),host=excluded.host,rev=excluded.rev where l.host=$2 or l.stamp<now()-interval '20 seconds' returning id",[id,m.uid,rev,s])
+   return pushed.rows[0]||fail(409,'Confira a versão e se outra pessoa já está apresentando.')
+  }
+  if(op==='list')return (await db.query("select id,rev,owner=$1 as mine,mode,doc->>'title' as title,doc->>'map' as map,doc->>'side' as side,left(doc->>'category',25) as category from lunar.tactics where owner=$1 or mode<>'private' order by changed desc limit 250",[m.uid])).rows
   if(op==='read'){
    const r=(await db.query("select id,rev,owner=$2 as mine,mode,case when rev<>$3 then doc end as doc from lunar.tactics where id=$1 and (owner=$2 or mode<>'private')",[id,m.uid,rev||0])).rows[0]
    return r||fail(404,'Estratégia indisponível.')
@@ -70,6 +92,8 @@ module.exports=handler(async req=>{
    await db.query('insert into lunar.tactics(id,owner,mode,doc) values($1,$2,$3,$4)',[key,m.uid,mode,doc])
    return {id:key,rev:1,mine:true,mode}
   }
+  await db.query("insert into lunar.tactic_versions(id,rev,doc) select id,rev,doc from lunar.tactics where id=$1 and rev=$2 and (owner=$3 or mode='edit') on conflict do nothing",[id,rev,m.uid])
+  await db.query('delete from lunar.tactic_versions where id=$1 and rev<=(select max(rev)-20 from lunar.tactic_versions where id=$1)',[id])
   const r=await db.query("update lunar.tactics set doc=$1,mode=$2,rev=rev+1,changed=now() where id=$3 and rev=$4 and (owner=$5 or (mode='edit' and mode=$2)) returning id,rev,owner=$5 as mine,mode",[doc,mode,id,rev,m.uid])
   return r.rows[0]||fail(409,'Outra pessoa atualizou a estratégia. Salve uma cópia ou reabra a biblioteca.')
  })
