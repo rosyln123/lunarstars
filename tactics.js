@@ -160,6 +160,43 @@ function wipe(p){
  for(let i=1;i<=n;i++)erase({x:a.x+(p.x-a.x)*i/n,y:a.y+(p.y-a.y)*i/n})
  drag.prev=p;hover=p;request()
 }
+// One footprint per effect. Team colour is independent of the smoke's material.
+const smoke64={
+ Omen:['#ad91fc','#59469a','#261f51'],Jett:['#f4fdff','#95d3e5','#577d9c'],
+ Viper:['#c6ff73','#54b945','#134733'],Harbor:['#a0fffa','#13afb1','#125070'],
+ Astra:['#f2adff','#9c54cf','#382066'],Brimstone:['#ffd194','#b47b54','#5f4137'],
+ Clove:['#ffc5f1','#ca7ab2','#674980'],Cypher:['#e9f7ff','#95b8c6','#4d687c'],
+ Miks:['#fff59d','#d8a638','#76512d']
+}
+function footprint64(m,s,name,r){
+ const palette=smoke64[name],trap=s.key==='Chamber1'
+ const enemy=m.slot>=5
+ const edge=enemy?'#ff8394':s.smoke?palette[0]:trap?'#f2ce82':m.color
+ c.save()
+ c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.clip()
+ if(s.smoke){
+  const [light,body,depth]=palette
+  const fog=c.createRadialGradient(-r*.32,-r*.52,0,0,0,r)
+  fog.addColorStop(0,light+'de');fog.addColorStop(.52,body+'ed');fog.addColorStop(1,depth+'f2')
+  c.fillStyle=fog;c.fillRect(-r,-r,r*2,r*2)
+  c.save();c.scale(r,r);c.rotate(name==='Jett'?-.52:.36)
+  c.fillStyle=light+'4d';c.beginPath()
+  c.moveTo(-1,-.54);c.bezierCurveTo(-.5,-1,.18,.16,1,-.54)
+  c.bezierCurveTo(.16,.55,-.11,-.68,-1,-.21);c.fill()
+  c.fillStyle=depth+'60';c.beginPath()
+  c.moveTo(-1,.13);c.bezierCurveTo(-.46,1,.42,-.19,1,.45)
+  c.bezierCurveTo(.18,.2,-.38,1.32,-1,.54);c.fill()
+  c.restore()
+ }else{
+  c.fillStyle=trap?'#fbc56e16':m.color+'23';c.fillRect(-r,-r,2*r,2*r)
+  if(trap)c.setLineDash([4,3])
+ }
+ // Stroke inside the clipped radius, even when zoomed out.
+ c.beginPath();c.arc(0,0,r,0,Math.PI*2)
+ c.lineWidth=enemy?3:2;c.strokeStyle=edge+(s.smoke?'ec':'b0');c.stroke()
+ c.restore()
+}
+
 function drawSkill(m,p,name){
  const s=specFor(m),l=m.size*S,w=s.width*unit()*S,col=m.color,ang=m.angle+rotation*Math.PI/2
  c.save();c.translate(p.x,p.y);c.rotate(ang)
@@ -173,13 +210,7 @@ function drawSkill(m,p,name){
   }
   c.restore()
  }else if(s.shape==='o'){
-  let fill=col+'50'
-  if(s.smoke){
-   fill=c.createRadialGradient(0,0,0,0,0,l)
-   fill.addColorStop(0,col+'44');fill.addColorStop(.8,col+'80');fill.addColorStop(1,col+'bc')
-   c.save();c.beginPath();c.arc(0,0,l+2,-Math.PI/2,-Math.PI/2+2*Math.PI*(m.end-t)/Math.max(.01,m.end-m.t));c.lineWidth=2.5;c.strokeStyle=m.end-t<=3?'#ffbb78':'#fff';c.stroke();c.restore()
-  }
-  disc({x:0,y:0},l,fill,col)
+  footprint64(m,s,name,l)
  }else if(s.shape==='a')line([{x:0,y:0},{x:l,y:0}],col,true,true)
  else if(['w','b','r'].includes(s.shape)){
   const h=Math.max(2,w)
@@ -213,12 +244,18 @@ function drawSkill(m,p,name){
   }
  }
 
+ const area=s.shape==='o'||s.key==='Sova1'||s.key==='Fade1'
  const badge=skillRadius(m)
- c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-badge,-badge,2*badge,2*badge,badge*.48)
- c.fillStyle='#191927';c.fill();c.strokeStyle=col;c.lineWidth=1.7;c.stroke()
+ c.save();c.translate(p.x,p.y)
+ if(!area){
+  c.beginPath();c.roundRect(-badge,-badge,2*badge,2*badge,badge*.48)
+  c.fillStyle='#191927';c.fill();c.strokeStyle=col;c.lineWidth=1.7;c.stroke()
+ }else{
+  c.shadowColor='#080e1c';c.shadowBlur=3;c.shadowOffsetY=1
+ }
  if(atlas.naturalWidth)c.drawImage(atlas,(m.skill+1)*96,agents[name][0]*96,96,96,-badge*.86,-badge*.86,badge*1.72,badge*1.72)
  c.restore()
- if(s.smoke)label({x:p.x,y:p.y+badge+9},Math.ceil(m.end-t)+'s',undefined,11)
+ if(s.smoke&&!exporting&&(playing||selected===m))label({x:p.x,y:p.y+Math.max(l,badge)+9},Math.ceil(m.end-t)+'s',undefined,11)
  if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
 }
 function overlay(){
@@ -237,10 +274,9 @@ function overlay(){
  }
  const m=selected?.type==='skill'?selected:null
  const s=tool==='skill'?preset(d.team[slot].name,skill):m?specFor(m):null
- if(s?.cast&&(!playing||tool==='skill')){
+ if(s?.cast&&tool==='skill'&&!playing&&(hover||drag)){
   const origin=project(positionAt(d.team[m?m.slot:slot],m?m.t:t))
   const r=s.cast*unit()*S
-  c.setLineDash([4,6]);disc(origin,r,'#ffffff06','#dbd5fc');c.setLineDash([])
   const q=m||hover
   if(q){
    const end=project(q),length=dist(origin,end)
