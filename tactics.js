@@ -7,7 +7,7 @@ const button=(par,text,fn)=>{let el=create(par,'button',text);el.onclick=fn;retu
 const bind=(id,fn)=>$(id).onclick=fn
 const fmt=t=>'0'+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let maps,agents,img,d,slot=2,skill=1,tool='select',selected=null,t=0,playing=false,last=0,zoom=1,rotation=1,pan={x:0,y:0},W,H,S,C,drag,frame,timer,undo=[],redo=[],meta={},dirty=false,busy=false,readBusy=false,version=0
-const layers={Rotas:true,Habilidades:true,Textos:true,Chamadas:false,Intervalos:true},tools={}
+const layers={Rotas:true,Habilidades:true,'Mostrar área':true,Textos:true,Chamadas:false,Intervalos:true},tools={}
 const tell=msg=>{clearTimeout(timer);$('notice').hidden=false;$('notice').textContent=msg;timer=setTimeout(()=>$('notice').hidden=true,3800)}
 const api=body=>window.frameElement?.connect?window.frameElement.connect(body):Promise.reject(Error('Entre pelo menu Comps da Lunar para salvar.'))
 // Geometry in metres, duration in seconds. Keys follow the packaged catalog.
@@ -183,6 +183,7 @@ function segment(p,a,b){
 function proximity(p,m){
  const r=dist(p,m)
  let best=r*S-(m.type==='skill'?skillRadius(m):9)
+ if(compact73(m))return Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y))*S-skillRadius(m)
  if(m.type==='text'){const {w,h}=noteLayout(m);return Math.hypot(Math.max(0,Math.abs(p.x-m.x)*S-w/2),Math.max(0,Math.abs(p.y-m.y)*S-h/2))}
  const s=m.type==='skill'?specFor(m):null
  if(s?.shape==='o'||m.type==='circle')best=Math.min(best,Math.abs(r-m.size)*S)
@@ -274,7 +275,15 @@ function footprint64(m,s,name,r){
  c.restore()
 }
 
+function compact73(m){return m?.type==='skill'&&(!layers['Mostrar área']||m.iconOnly===true)}
 function drawSkill(m,p,name){
+ if(compact73(m)||!layers['Mostrar área']){
+  const r=skillRadius(m),b=r*.81
+  c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.3)
+  c.fillStyle='#101927';c.fill();c.strokeStyle=rival72(m.slot)?'#ff8295':effect72(name,m.skill);c.lineWidth=1.6;c.stroke()
+  if(atlas.naturalWidth)c.drawImage(atlas,(m.skill+1)*96,agents[name][0]*96,96,96,-b,-b,b*2,b*2)
+  c.restore();return
+ }
  const s=specFor(m),l=m.size*S,w=s.width*unit()*S,col=effect72(name,m.skill),ang=m.angle+rotation*Math.PI/2
  c.save();c.translate(p.x,p.y);c.rotate(ang)
  c.strokeStyle=col;c.fillStyle=col+'44';c.lineWidth=1.8
@@ -378,7 +387,7 @@ function overlay(){
  }
  const m=selected?.type==='skill'?selected:null
  const s=tool==='skill'?preset(d.team[slot].name,skill):m?specFor(m):null
- if(s?.cast&&tool==='skill'&&!playing&&(hover||drag)){
+ if(layers['Mostrar área']&&s?.cast&&tool==='skill'&&!playing&&(hover||drag)){
   const origin=project(positionAt(d.team[m?m.slot:slot],m?m.t:t))
   const r=s.cast*unit()*S
   const q=m||hover
@@ -388,8 +397,8 @@ function overlay(){
    label({x:end.x,y:end.y-27},metres(length/S)+' / '+s.cast+' m',length>r?'#ff8aa0':'#bcffdc',11)
   }
  }
- if(layers.Habilidades&&layers.Intervalos){
-  const active=d.marks.filter(m=>m.type==='skill'&&visible(m)&&specFor(m).smoke)
+ if(layers.Habilidades&&layers.Intervalos&&layers['Mostrar área']){
+  const active=d.marks.filter(m=>m.type==='skill'&&visible(m)&&!compact73(m)&&specFor(m).smoke)
   for(let i=0;i<active.length;i++)for(const b of active.slice(i+1)){
    const a=active[i],r=dist(a,b),gap=r-a.size-b.size
    if(active.length>12&&a!==selected&&b!==selected)continue; if(gap>unit()*10||r<1)continue
@@ -571,8 +580,10 @@ function tintMap(){
  light70=document.createElement('canvas');light70.width=cv.width;light70.height=cv.height
  for(let k=0;k<v.length;k+=4){
   if(!v[k+3])continue
-  const base=v[k]===27&&v[k+1]===87?209:Math.min(244,65+v[k+1]*.77)
-  v[k]=base+3;v[k+1]=base;v[k+2]=base-1
+  const site=v[k]===27&&v[k+1]===87
+  const base=Math.round(160-125*Math.min(1,(v[k+1]-50)/145))
+  v[k]=site?96:base-18;v[k+1]=site?162:base;v[k+2]=site?166:base+17
+  v[k+3]=Math.round(255*Math.pow(v[k+3]/255,.48))
  }
  light70.getContext('2d').putImageData(pixels,0,0)
 }
@@ -824,7 +835,7 @@ function draw(){
  transform()
  c.clearRect(0,0,W,H);c.lineWidth=2;c.lineCap='round';c.lineJoin='round';c.textAlign='center';c.textBaseline='middle'
  if(img?.naturalWidth){
-  c.save();c.translate(C.x,C.y);c.rotate(rotation*Math.PI/2);c.globalAlpha=.87
+  c.save();c.translate(C.x,C.y);c.rotate(rotation*Math.PI/2);c.globalAlpha=!classic&&!document.documentElement.classList.contains('night63')?1:.87
   c.drawImage(classic||!blueprint?img:document.documentElement.classList.contains('night63')?blueprint:light70,-500*S,-500*S,1000*S,1000*S);c.restore()
  }
  for(const [n,area,x,y] of maps[d.map][1]){
@@ -980,6 +991,15 @@ function controls(){
     const block=button(blocks,j+1,()=>{snapshot();m.broken=(m.broken||0)^(1<<j);controls();request()})
     block.title='Quebrar ou restaurar bloco '+(j+1);block.style.opacity=m.broken&(1<<j)?'.4':'1'
    }
+  }
+  if(m.type==='skill'){
+   const toggle=button(host,compact73(m)?'Mostrar área':'Ocultar área',()=>{
+    snapshot()
+    const show=compact73(m)
+    if(show&&!layers['Mostrar área'])$('areas73').click()
+    m.iconOnly=!show;aim66=null;controls();request()
+   })
+   toggle.title='Área desta habilidade'
   }
   if(m.type==='skill')button(host,'Lineup',()=>studio69.lineup(m))
   if(m.type==='text')button(host,'Editar post-it',()=>editNote(m))
@@ -1182,7 +1202,7 @@ function grab65(p,touch){
   if(m.type!=='skill'||!visible(m))continue
   const dx=p.x-m.x,dy=p.y-m.y,r=Math.hypot(dx,dy)*S
   const s=specFor(m),radius=skillRadius(m)
-  if(s.key==='Sage2'){
+  if(!compact73(m)&&s.key==='Sage2'){
    const offset=radius+s.width*unit()*S/2+3
    const badgeDistance=Math.hypot(dx*S-Math.sin(m.angle)*offset,dy*S+Math.cos(m.angle)*offset)
    if(badgeDistance<=radius+extra&&badgeDistance<nearest){icon=m;nearest=badgeDistance}
@@ -1190,6 +1210,7 @@ function grab65(p,touch){
   if(r<nearest&&Math.max(Math.abs(dx),Math.abs(dy))*S<=radius+extra){
    icon=m;nearest=r
   }
+  if(compact73(m))continue
   let inside=false
   if(['r','b','w'].includes(s.shape)){
    const along=dx*Math.cos(m.angle)+dy*Math.sin(m.angle)
@@ -1230,7 +1251,7 @@ function action66(key){
  request()
 }
 function refresh66(){
- const on=directional(selected)&&tool==='select'&&!playing&&visible(selected)
+ const on=!compact73(selected)&&directional(selected)&&tool==='select'&&!playing&&visible(selected)
  if($('rotate71'))$('rotate71').hidden=!on||specFor(selected).key!=='Sage2'
  const tray=$('tray59')
  if(!on)aim66=null
@@ -1247,7 +1268,7 @@ function refresh66(){
 }
 function grabDirection(point,e){
  const m=selected
- if(!directional(m)||!visible(m))return false
+ if(compact73(m)||!directional(m)||!visible(m))return false
  const start=dist(m,point)*S,end=dist(endpoint(m),point)*S
  const action=aim66
  if(isWire(m)){
@@ -1309,7 +1330,7 @@ function pick(e){
    return
   }
  }
- if(tool==='select'&&directional(hit)&&!isWire(hit)&&dist(point,endpoint(hit))*S<12&&dist(point,endpoint(hit))<dist(point,hit)){
+ if(tool==='select'&&!compact73(hit)&&directional(hit)&&!isWire(hit)&&dist(point,endpoint(hit))*S<12&&dist(point,endpoint(hit))<dist(point,hit)){
   selected=hit;slot=hit.slot;if(grabDirection(point,e))return
  }
  if(tool==='select'&&isWire(hit)&&visible(hit)){
@@ -2028,7 +2049,7 @@ function init61(){
 }
 const linear61=s=>['w','r','b','pair','a','f','cross'].includes(s.shape)
 function handles61(m){
- if(m?.type!=='skill'||!visible(m))return []
+ if(compact73(m)||m?.type!=='skill'||!visible(m))return []
  const s=specFor(m)
  if(s.shape==='curve'){
   const path=[m,...(m.points.length?m.points:[tipOf(m)])],length=path.slice(1).reduce((n,b,i)=>n+dist(path[i],b),0)
@@ -2511,27 +2532,12 @@ async function gallery70(){
  create(hero,'small','Lunar Stars   /   Comps');create(hero,'h1','Estratégias')
  create(hero,'p','Organize as jogadas e prepare o próximo treino.')
  const scene=create(hero,'div')
- scene.innerHTML=`<svg viewBox="0 0 500 230" style="height:100%;width:100%" xmlns="http://www.w3.org/2000/svg">
- <defs><linearGradient id="stone70"><stop stop-color="#f7efe1"/><stop offset="1" stop-color="#c7ae95"/></linearGradient>
- <linearGradient id="slab70" x2="0.4" y2="1"><stop stop-color="#b8a69c"/><stop offset="1" stop-color="#f7eee5"/></linearGradient>
- <pattern id="tile70" width="32" height="32" patternTransform="matrix(1 .2 -1 .36 0 0)" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#857462" opacity=".42"/></pattern>
- <g id="crate70"><path d="M0 0L32 6V38L0 32" fill="#957d65"/><path d="M32 6L50 0V32L32 38" fill="#695440"/><path d="M0 0L18 -6L50 0L32 6" fill="#d8c8ad"/><path d="M2 3L30 35M30 8L2 31" stroke="#c2ae90" stroke-width="3"/></g>
- <g id="pin70"><ellipse rx="23" ry="5" cx="13" fill="#4a3933" opacity=".3"/><ellipse rx="12" ry="5" fill="currentColor"/><path d="M-10 -3L0 -26L10 -3" fill="currentColor"/><circle cy="-23" r="7" fill="currentColor"/><circle cy="-25" cx="-2" r="3" fill="#fff" opacity=".24"/></g></defs>
- <path fill="#b7a69b" d="M15 146L471 133V144L257 226L15 157Z"/><path id="base70" fill="url(#slab70)" d="M15 146L230 67L471 133L257 215Z"/><use href="#base70" fill="url(#tile70)"/>
- <path d="M53 133L220 69L445 128L260 161Z" fill="#473329" opacity=".14"/>
- <path fill="#917868" d="M52 134V55L162 17L179 23V96Z"/><path fill="url(#stone70)" d="M67 139V60L177 23V103Z"/><path fill="#968374" d="M52 55L67 60V139L52 134Z"/>
- <path d="M50 55L162 15L181 22L67 63Z" fill="#bd785b"/>
- <text transform="matrix(1 -.34 0 1 94 121)" fill="#ae614c" font-family="sans-serif" font-size="41" font-weight="800">A</text>
- <g transform="matrix(1 .23 0 1 156 16)">
- <path d="M0 94V0H135V94H104V55A35 35 0 0 0 34 55V94Z" fill="#907764"/>
- <path d="M0 94V0H125V94H100V55A38 38 0 0 0 24 55V94Z" fill="url(#stone70)"/>
- <path d="M20 92V55A42 42 0 0 1 104 55V94M-4 3H125" stroke="#efddc3" fill="none" stroke-width="8"/>
- <path d="M125 0L140 -9V85L125 94Z" fill="#9d8472"/><path d="M-4 0L12 -9H140L125 0Z" fill="#fff5df"/></g>
- <path d="M297 67L380 38L437 52V132L380 117L297 145Z" fill="#af9583"/><path d="M297 67L380 38V117L297 145Z" fill="url(#stone70)"/><path d="M286 68L380 33L446 51L356 85Z" fill="#ca8060"/>
- <use href="#crate70" x="343" y="107"/><use href="#crate70" x="380" y="116"/><use href="#crate70" x="380" y="84"/>
- <ellipse cx="235" cy="150" rx="45" ry="14" fill="#fff6" stroke="white" stroke-width="2"/>
- <path d="M215 150L223 104L242 108L252 152L230 158Z" fill="#17222a"/><path d="M223 143L228 111L232 144ZM237 144L238 113L246 141Z" fill="#79ffcc"/>
- <use href="#pin70" x="136" y="152" color="#25242a"/><use href="#pin70" x="180" y="136" color="#25242a"/><use href="#pin70" x="246" y="190" color="#fff9ee"/><use href="#pin70" x="318" y="169" color="#fff9ee"/><use href="#pin70" x="357" y="144" color="#a687cf"/></svg>`
+ scene.setAttribute('aria-hidden','true')
+ scene.innerHTML=`<div style="position:absolute;inset:18% 5% 12%;border-radius:60% 40% 50% 35% / 65% 40% 60% 35%;background:center 54%/cover url('/sunset-fundo.webp');transform:rotate(-4deg)"></div>
+ <div style="position:absolute;inset:0;overflow:hidden;clip-path:ellipse(49% 48% at 50% 46%)">
+ <img alt="" src="/agents/omen.webp" style="position:absolute;left:19%;top:12%;width:36%">
+ <img alt="" src="/agents/jett.webp" style="position:absolute;left:43%;top:1%;width:38%">
+ </div>`
  button(hero,'＋ Nova estratégia',()=>{box.close();maps71()})
  const columns=create(box,'div');columns.className='columns70'
  const filters=create(columns,'div'),content=create(columns,'div'),row=create(content,'div')
@@ -3071,7 +3077,8 @@ async function init(){
  const color=create($('tools'),'input');color.id='color';color.type='color';color.value='#bc98ff';color.title='Cor de desenho'
  for(const k in layers){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
-  el.onchange=()=>{layers[k]=el.checked;request()}
+  if(k==='Mostrar área')el.id='areas73'
+  el.onchange=()=>{layers[k]=el.checked;if(k==='Mostrar área'){aim66=null;controls()}request()}
  }
  extras();initRoster();sizeControls();workspace();teamSwitch();polish();studio59();init61()
  const pdfButton=button($('rail57'),'▤  Importar PDF',async()=>{
