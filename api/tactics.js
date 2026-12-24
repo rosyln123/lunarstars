@@ -15,6 +15,48 @@ module.exports=handler(async req=>{
   const ok=await db.query("select 1 from moonval_state s,lateral jsonb_array_elements(s.data->'roster') p where s.id='main' and p->>'id'=$1 and p->>'hierarchy'<>'Tryout' and coalesce(p->>'accountStatus','approved')='approved' and coalesce(p->>'trialDecision','')<>'disapproved'",[m.perfil])
   if(!ok.rows.length)fail(403,'Acesso reservado à equipe.')
   await db.query("create table if not exists lunar.tactics(id text primary key,owner uuid not null,mode text not null,rev int default 1,doc jsonb not null,changed timestamptz default now())")
+  if(typeof op==='string'&&op.startsWith('slides.')){
+   const {title,pages,page,shared}=req.body
+   await db.query('create table if not exists lunar.tactic_decks(id text primary key,owner uuid not null,title text not null,pages jsonb not null,shared boolean default false,slide int default 0,created timestamptz default now())')
+   if(op==='slides.list')return (await db.query('select id,title,owner=$1 as mine,shared,jsonb_array_length(pages) as count from lunar.tactic_decks where owner=$1 or shared order by created desc limit 100',[m.uid])).rows
+   if(op==='slides.save'){
+    await limit('slides:'+m.uid,12,db)
+    if(typeof title!=='string'||!title.trim()||title.length>100||!Array.isArray(pages)||!pages.length||pages.length>40||JSON.stringify(pages).length>3750000)fail(400,'Confira o nome e o tamanho da apresentação.')
+    for(const p of pages){
+     if(typeof p!=='string'||!p.startsWith('data:image/webp;base64,')||/[^A-Za-z0-9+/=]/.test(p.slice(23)))fail(400,'Página inválida.')
+     const buf=Buffer.from(p.slice(23),'base64')
+     if(buf.length<30||buf.toString('latin1',0,4)!=='RIFF'||buf.toString('latin1',8,12)!=='WEBP'||buf.readUInt32LE(4)!==buf.length-8)fail(400,'Formato de página inválido.')
+     let image=false
+     for(let i=12;i<buf.length;){
+      if(i+8>buf.length)fail(400,'Página incompleta.')
+      const tag=buf.toString('latin1',i,i+4),size=buf.readUInt32LE(i+4)
+      if(i+8+size+(size%2)>buf.length)fail(400,'Página incompleta.')
+      if(tag==='VP8X'){
+       if(i!==12||size!==10||buf.readUIntLE(i+12,3)>=3000||buf.readUIntLE(i+15,3)>=3000)fail(400,'Dimensão inválida.')
+      }else if(tag==='VP8 '){
+       if(image||size<10||(buf.readUInt16LE(i+14)&16383)>3000||(buf.readUInt16LE(i+16)&16383)>3000)fail(400,'Página inválida.')
+       image=true
+      }else if(!['ICCP','ALPH','EXIF','XMP '].includes(tag))fail(400,'Use páginas WebP estáticas.')
+      i+=8+size+(size%2)
+     }
+     if(!image)fail(400,'Imagem ausente.')
+    }
+    await db.query('select pg_advisory_xact_lock(hashtext($1))',['deck:'+m.uid])
+    if((await db.query('select count(*)::int as n from lunar.tactic_decks where owner=$1',[m.uid])).rows[0].n>=10)fail(400,'Limite de 10 apresentações. Remova uma antes de salvar.')
+    const key=randomBytes(16).toString('hex')
+    await db.query('insert into lunar.tactic_decks(id,owner,title,pages) values($1,$2,$3,$4::jsonb)',[key,m.uid,title,JSON.stringify(pages)])
+    return {id:key,mine:true,shared:false,slide:0}
+   }
+   if(typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id))fail(400,'Apresentação inválida.')
+   let result
+   if(op==='slides.read')result=await db.query('select id,title,owner=$2 as mine,shared,pages,slide from lunar.tactic_decks where id=$1 and (owner=$2 or shared)',[id,m.uid])
+   else if(op==='slides.follow')result=await db.query('select slide from lunar.tactic_decks where id=$1 and shared',[id])
+   else if(op==='slides.share'&&typeof shared==='boolean')result=await db.query('update lunar.tactic_decks set shared=$3 where id=$1 and owner=$2 returning shared',[id,m.uid,shared])
+   else if(op==='slides.turn'&&Number.isInteger(page)&&page>=0)result=await db.query('update lunar.tactic_decks set slide=$3 where id=$1 and owner=$2 and shared and $3<jsonb_array_length(pages) returning slide',[id,m.uid,page])
+   else if(op==='slides.remove')result=await db.query('delete from lunar.tactic_decks where id=$1 and owner=$2 returning id',[id,m.uid])
+   else fail(400,'Opção inválida.')
+   return result.rows[0]||fail(404,'Apresentação indisponível.')
+  }
   if(op==='list')return (await db.query("select id,rev,owner=$1 as mine,mode,doc->>'title' as title,doc->>'map' as map from lunar.tactics where owner=$1 or mode<>'private' order by changed desc limit 250",[m.uid])).rows
   if(op==='read'){
    const r=(await db.query("select id,rev,owner=$2 as mine,mode,case when rev<>$3 then doc end as doc from lunar.tactics where id=$1 and (owner=$2 or mode<>'private')",[id,m.uid,rev||0])).rows[0]
