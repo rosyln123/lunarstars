@@ -328,8 +328,8 @@ function load(){
 }
 function transform(){
  const narrow=W<580&&mobile.matches&&H>W*.7
- S=Math.min(W-(narrow?0:68),H-(narrow?84:0))/1000*zoom
- C={x:W/2+pan.x,y:H/2+pan.y}
+ S=Math.min(W-(narrow?0:68),Math.max(60,H-(narrow?46:0)))/1000*zoom
+ C={x:W/2+pan.x,y:H/2+pan.y-(narrow?21:0)}
 }
 function project(p){
  let x=p.x-500,y=p.y-500
@@ -409,7 +409,7 @@ function draw(){
   disc(p,r,'#1b1529',colors[i]);portrait(p,a.name,r-1)
  })
  overlay()
- $('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
+ refreshStep();$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
  if($('needle'))$('needle').style.left='calc('+t+'% + '+98*(1-t/100)+'px)'
 }
 let playbackFrame
@@ -436,9 +436,9 @@ function mode(key){
  if(d.team[slot].vacant&&['route','skill'].includes(key))key='select'
  $('place55').hidden=!placement
  if(placement)$('place55').textContent='Posicione '+placement.name+' · Cancelar ×'
- tool=key
+ tool=key;refreshDock()
  for(const k in tools)tools[k].classList.toggle('on',k===key)
- $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Abra Agentes, escolha um retrato e toque no mapa.': 'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
+ $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Arraste agentes e marcações. Avance o tempo e mova o agente para criar uma rota.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste entre paredes a partir do corredor.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',text:'Toque no mapa para escrever.',enemy:'Toque para marcar a posição adversária.',spike:'Toque para posicionar a Spike.'})[key]||'Arraste no mapa para desenhar.'
  request()
 }
 function keyframe(p,point){
@@ -812,6 +812,182 @@ async function sync(){
  }catch(e){if(meta===old){$('status').textContent='Sincronização pausada';if(!old.mine&&old===meta&&e.message==='Estratégia indisponível.')replace(fresh())}}
  finally{readBusy=false}
 }
+let refreshDock=()=>{},refreshStep=()=>{}
+function workspace(){
+ const main=document.querySelector('main'),bar=document.querySelector('.bar'),aside=document.querySelector('aside')
+ const rail=create(main,'section');rail.id='rail57';main.prepend(rail)
+ const head=create(rail,'div');head.className='row';create(head,'h3','Prancheta').className='grow'
+ const close=()=>rail.classList.remove('open')
+ button(head,'Fechar',close).id='hide57'
+ const open=button(bar,'☷ Ferramentas',()=>{document.body.classList.remove('focus');hideDrawer();rail.classList.add('open')});open.id='open57';bar.prepend(open)
+ const mapRow=create(rail,'div');mapRow.className='row';mapRow.append($('map'),$('side'))
+ create(rail,'h3','Sequência')
+ create(rail,'small','Cada etapa dura 10 segundos.')
+ const steps=create(rail,'div');steps.id='steps57'
+ const stage=()=>Math.min(9,Math.floor(t/10))
+ for(let i=0;i<10;i++){
+  const b=button(steps,i+1,()=>{seek(i*10);selected=null;mode('select');inspector();close()})
+  b.title=fmt(i*10)+' – '+fmt(i*10+10);b.ariaLabel='Etapa '+(i+1)+' · '+b.title
+ }
+ let lastStep=-1
+ refreshStep=()=>{
+  const k=stage()
+  if(k===lastStep)return
+  lastStep=k
+  Array.from(steps.children).forEach((b,i)=>{b.classList.toggle('on',i===k);b.ariaPressed=i===k})
+  $('clear57').textContent='Limpar etapa '+(k+1)
+ }
+ create(rail,'h3','Ferramentas')
+ const names={select:'Selecionar',pan:'Mapa',pen:'Desenhar',arrow:'Seta',circle:'Área',text:'Texto',enemy:'Inimigo',spike:'Spike',measure:'Régua',erase:'Borracha'}
+ rail.append($('tools'))
+ for(const [k,b] of Object.entries(tools)){
+  if(!b.querySelector('svg')){const symbol=b.textContent;b.textContent='';create(b,'span',symbol)}
+  create(b,'small',names[k]);b.addEventListener('click',close)
+ }
+ const color=create(rail,'label','Cor do desenho');color.className='row';color.append($('color'))
+ create(rail,'h3','Limpeza')
+ const clean=all=>{
+  pause()
+  const k=stage(),within=x=>all||Math.min(9,Math.floor(x/10))===k
+  const count=d.marks.filter(m=>within(m.t)).length+d.team.reduce((n,a)=>n+a.path.filter(p=>p.t>0&&within(p.t)).length,0)
+  if(!count)return tell('Nenhuma marcação ou rota neste trecho.')
+  if(!confirm('Apagar '+count+' marcações ou pontos de rota '+(all?'de toda a estratégia':'da etapa '+(k+1))+'? Os agentes e posições iniciais ficam.'))return
+  snapshot();selected=null;mode('select')
+  d.marks=d.marks.filter(m=>!within(m.t))
+  for(const a of d.team)a.path=a.path.filter(p=>p.t===0||!within(p.t))
+  render();close();tell('Limpeza concluída. Use ↶ para desfazer.')
+ }
+ button(rail,'Limpar etapa',()=>clean(false)).id='clear57'
+ button(rail,'Limpar todas as etapas',()=>clean(true))
+ button(rail,'?  Como usar',()=>{
+  const list=dialog('Guia da prancheta','As medidas são aproximações em 2D.')
+  for(const [i,txt] of ['Escolha mapa e lado em Prancheta. No celular, abra Ferramentas.','Escolha um retrato na faixa inferior e toque no mapa. A estrela salva favoritos neste navegador.','Toque no retrato de quem já está no mapa para abrir as habilidades. Escolha uma e arraste no mapa.','Avance uma etapa e mova o agente para criar uma rota. Use ▶ para assistir e Trilhas para ver os tempos.','Use Salvar para guardar a estratégia. Em Compartilhar, você também pode baixar a imagem.'].entries())create(list,'p',(i+1)+'. '+txt)
+ }).id='help57'
+ const help=$('help57');head.insertBefore(help,$('hide57'));help.textContent='Guia';help.ariaLabel='Como usar'
+ $('undo').ariaLabel='Desfazer';$('redo').ariaLabel='Refazer'
+ const track=button($('time').firstElementChild,'Trilhas',()=>$('stamp').click());track.id='track57'
+ $('stamp').addEventListener('click',()=>track.classList.toggle('on',$('time').classList.contains('expand')))
+ const dock=create(document.body,'section');dock.id='dock57';$('time').after(dock)
+ const filters=create(dock,'div');filters.id='filters57'
+ const cards=create(dock,'div');cards.id='cards57'
+ cards.onwheel=e=>{if(!e.ctrlKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&cards.scrollWidth>cards.clientWidth){e.preventDefault();cards.scrollLeft+=e.deltaY}}
+ let favorites=new Set(),filter='Todos',signature=''
+ try{favorites=new Set(JSON.parse(localStorage.getItem('lt.favorites')||'[]'))}catch{}
+ const tabs=['Todos','No mapa','★ Favoritos','Iniciador','Duelista','Sentinela','Controlador']
+ for(const f of tabs)button(filters,f,()=>{filter=f;cards.scrollLeft=0;refreshDock()})
+ refreshDock=()=>{
+  const sig=JSON.stringify([filter,Array.from(favorites),d.team.map(a=>a.vacant?'':a.name),slot,placement?.name])
+  if(sig===signature)return
+  signature=sig
+  Array.from(filters.children).forEach((b,i)=>{b.classList.toggle('on',tabs[i]===filter);b.ariaPressed=tabs[i]===filter})
+  const scroll=cards.scrollLeft;cards.replaceChildren()
+  for(const name of Object.keys(agents).sort()){
+   const idx=d.team.findIndex(a=>!a.vacant&&a.name===name)
+   if(!(filter==='Todos'||filter==='No mapa'&&idx>=0||filter==='★ Favoritos'&&favorites.has(name)||agents[name][1]===filter))continue
+   const card=create(cards,'div')
+   const b=button(card,'',()=>{
+    pause();close();selected=null
+    if(idx>=0){slot=idx;mode('select');inspector();showDrawer();aside.scrollTop=0;return}
+    const index=d.team.findIndex(a=>a.vacant)
+    if(index<0){tell('Equipe completa. Selecione um agente e use Trocar.');showDrawer();return}
+    slot=index;placement={name,index};mode('place');inspector();hideDrawer()
+   })
+   b.ariaLabel='Selecionar '+name;b.title=name+' · '+agents[name][1];icon(b,name);create(b,'small',(idx>=0?'✓ ':'')+name)
+   b.classList.toggle('active',idx===slot&&!placement||placement?.name===name)
+   if(idx>=0)b.style.borderBottomColor=colors[idx]
+   const star=button(card,favorites.has(name)?'★':'☆',()=>{
+    if(favorites.has(name))favorites.delete(name);else favorites.add(name)
+    try{localStorage.setItem('lt.favorites',JSON.stringify([...favorites]))}catch{}
+    refreshDock()
+   })
+   star.ariaLabel='Favoritar '+name;star.ariaPressed=favorites.has(name)
+  }
+  if(!cards.children.length)create(cards,'small',filter==='No mapa'?'Escolha um agente em Todos e toque no mapa.':'Marque uma estrela em Todos para criar seus favoritos.')
+  cards.scrollLeft=scroll
+ }
+ $('drawer').addEventListener('click',close)
+ $('focus').addEventListener('click',close)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')close()
+  if(e.ctrlKey||e.metaKey||e.altKey||$('modal').open||e.target.matches('input,select,textarea')||drag)return
+  if(/^[1-4]$/.test(e.key)){const b=filters.children[2+Number(e.key)];b.click();b.scrollIntoView({block:'nearest',inline:'nearest'})}
+ })
+ const style=create(document.head,'style')
+ style.textContent=`
+body{padding:10px;gap:7px;background:#090910}
+main{grid-template-columns:222px minmax(0,1fr) 266px;gap:7px}
+section,aside{border-radius:14px}
+#rail57{padding:12px;overflow:auto;scrollbar-width:thin}
+#rail57 h3{font-size:14px;margin:14px 0 5px}
+#rail57 .row h3{margin:0 0 10px}
+#rail57 select{width:50%;padding:9px 4px;background:#252130;font-weight:600;font-size:13px}
+#steps57{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:9px}
+#steps57 button{padding:7px 0;border-radius:8px}
+#rail57>#tools{display:grid;grid-template-columns:repeat(2,1fr);position:static;max-height:none;width:auto;border:0;padding:0;gap:5px}
+#rail57 #tools button{display:flex;align-items:center;gap:5px;width:auto;min-height:38px;font-size:16px;border:1px solid #302c40;background:#1c1a26;padding:5px}
+#rail57 #tools button svg{margin:0!important}
+#rail57 #tools small{font-size:11px;color:inherit}
+#rail57 button:hover,#cards57 button:hover,#filters57 button:hover{border-color:#b897ff;background:#322849;color:white}
+#rail57 #tools .on,#steps57 .on,#filters57 .on,#track57.on{background:#bb9bff;color:#1c1034;font-weight:650}
+#rail57 label{justify-content:space-between;margin:6px 0;font-size:12px;color:var(--muted)}
+#rail57 #color{flex:none;width:56px}
+#rail57>button{width:100%;margin:3px 0;font-size:12px}
+#rail57 #help57{color:#c8adff;padding:4px 8px;font-size:12px;margin-bottom:8px}#rail57>.row:first-child{position:sticky;top:-12px;background:#121119;padding-top:5px;z-index:1}#rail57 #hide57{margin-bottom:8px;font-size:12px}
+#hide57,#open57,#tracks,body.focus #rail57,body.focus #dock57{display:none}
+#time.expand #tracks{display:block;max-height:110px;overflow:auto}
+#time{padding:6px 10px}
+#dock57{display:flex;align-items:center;gap:10px;padding:7px;flex:none}
+#filters57{display:flex;flex-wrap:wrap;align-content:center;width:285px;gap:4px;flex:none}
+#filters57 button{font-size:11px;padding:6px 7px;border-radius:8px}
+#cards57{display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#56486f transparent;align-items:center;min-height:76px;flex:1}
+#cards57>div{position:relative;flex:none}
+#cards57 button:first-child{padding:0;width:67px;border-bottom-width:2px;background:linear-gradient(150deg,#312946,#17151f)}
+#cards57 .icon{display:block;margin:auto;border-radius:9px;width:52px;height:52px;background-color:transparent}
+#cards57 small{font-size:11px;color:#efeafa}
+#cards57 button.active{border-color:var(--accent);background:#483260}
+#cards57 button+button{position:absolute;right:0;top:0;width:24px;height:24px;padding:0;background:#12111bd9;border:none;font-size:16px;color:#fff}
+#cards57 button[aria-pressed=true]{color:#ffd580}
+#tip{max-height:52px;overflow:auto}
+#stage{background:radial-gradient(#ffffff13 .8px,transparent 1px) 0 0/19px 19px,radial-gradient(ellipse,#211b32,#0c0c14)}
+#track57{font-size:12px}
+@media(max-width:1100px){main{grid-template-columns:191px minmax(0,1fr) 243px}#rail57{padding:7px}#rail57 #tools button{gap:2px;padding:3px}#rail57 #tools small{font-size:10px}}
+@media(max-width:850px),(max-height:650px){
+ body{padding:4px;gap:4px;min-height:0}
+ #rail57{display:none;position:absolute;inset:0 auto 0 0;width:min(266px,95%);z-index:5;padding:12px;box-shadow:10px 0 30px #0009}
+ #rail57.open,#open57,#hide57{display:block}
+ #rail57 #tools small{font-size:12px}
+ #rail57 #tools button{padding:7px;gap:7px}
+ #open57{font-size:12px}
+ #dock57{display:block;padding:3px}
+ #cards57,#filters57{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+ #filters57{padding-bottom:3px}
+ #filters57 button{flex:none;padding:6px}
+ #cards57{min-height:56px}
+ #cards57 button:first-child{width:58px}
+ #cards57 .icon{width:38px;height:38px}
+ #cards57 small{font-size:10px}
+ #stage{min-height:0}
+ #time{padding:3px}
+ #time.expand #tracks{max-height:76px}
+ #tip{max-height:37px}
+ .bar input{flex-basis:100%;padding:4px 7px}
+ #time .row{gap:2px}
+ #time button,#time select{padding:5px 3px;font-size:11px}
+ #time #scrub{width:0;flex:1}
+ #time #play{width:29px;height:29px}
+ #time #start{display:none}
+ #time.expand #start{display:block}
+ body.focus #open57{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .bar input{flex-basis:12%}
+ #dock57{display:flex}#filters57{width:240px;flex-wrap:wrap}#filters57 button{padding:4px}
+ #cards57{min-height:53px}#cards57 .icon{height:34px;width:34px}
+ #place55{bottom:4px;left:auto;right:4px;transform:none}
+}
+`
+}
+
 async function init(){
  ;[maps,agents]=await (await fetch('/t-data.json')).json()
  atlas.src='/t-icons.webp';atlas.onload=request
@@ -827,7 +1003,7 @@ async function init(){
   const row=create($('layers'),'label'),el=create(row,'input');el.type='checkbox';el.checked=layers[k];create(row,'span',k)
   el.onchange=()=>{layers[k]=el.checked;request()}
  }
- extras();initRoster();sizeControls()
+ extras();initRoster();sizeControls();workspace()
  const obs=new ResizeObserver(()=>{
   W=board.clientWidth;H=board.clientHeight
   const r=Math.min(2,devicePixelRatio)
