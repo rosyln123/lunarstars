@@ -760,9 +760,9 @@ function mode(key){
  if(d.team[slot].vacant&&['route','skill'].includes(key))key='select'
  $('place55').hidden=!placement
  if(placement)$('place55').textContent='Posicione '+placement.name+' · Cancelar ×'
- tool=key;sideInfo();refreshDock()
+ board.style.cursor='';tool=key;sideInfo();refreshDock()
  for(const k in tools)tools[k].classList.toggle('on',k===key)
- $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Passe o mouse ou toque no agente para ver habilidades. Arraste os pontos brancos para ajustar.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste de uma ponta à outra. Depois mova os extremos ou o centro.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',arrow:'Escolha a seta e arraste. Para ajustar a trajetória, mova os pontos brancos.',pen:'Desenhe com o mouse ou o dedo. Q desenha e W apaga.',enemy:'Toque para sinalizar perigo.',spike:'Toque no mapa para posicionar a Spike.',text:'Toque no mapa para colar um post-it.'})[key]||'Arraste no mapa para desenhar.'
+ $('tip').textContent=({place:'Toque no mapa para colocar o agente.',select:d.team.every(a=>a.vacant)?'Escolha um agente abaixo e toque no mapa para posicioná-lo.': 'Arraste o ícone ou a área para mover. Use o ponto branco para ajustar a direção e o alcance.',route:'Escolha um instante e toque no destino do agente. Cada toque no mesmo instante substitui a posição.',skill:agents[d.team[slot].name][2][skill][0]+' · '+describe(preset(d.team[slot].name,skill))+' · '+({wire:'Arraste de uma ponta à outra. Depois mova os extremos ou o centro.',curve:'Desenhe a curva.',b:'Arraste para orientar. Gire pela ponta.'}[preset(d.team[slot].name,skill).shape]||(locked?'Arraste para orientar.':'Arraste para ajustar.')),measure:'Arraste entre dois pontos para medir.',pan:'Arraste o mapa. Use + e − para ajustar o zoom.',erase:'Toque ou deslize sobre os traços. Desfazer recupera o gesto inteiro.',arrow:'Escolha a seta e arraste. Para ajustar a trajetória, mova os pontos brancos.',pen:'Desenhe com o mouse ou o dedo. Q desenha e W apaga.',enemy:'Toque para sinalizar perigo.',spike:'Toque no mapa para posicionar a Spike.',text:'Toque no mapa para colar um post-it.'})[key]||'Arraste no mapa para desenhar.'
  request()
 }
 function keyframe(p,point){
@@ -1037,10 +1037,42 @@ function render(){
 }
 function hideDrawer(){document.querySelector('aside').classList.remove('open')}
 function showDrawer(){if(mobile.matches){document.querySelector('aside').classList.add('open');$('close').hidden=false}}
+// Selection includes filled areas. Erasing and right-click deletion still
+// require the original outline or centre, even inside a large ultimate.
+function preferSkill65(hit,p,nearest){
+ if(hit?.type!=='skill')return false
+ const delta=dist(hit,p)*S
+ return delta<nearest||delta<=Math.min(skillRadius(hit),agentRadius()*.72)
+}
+function grab65(p,touch){
+ const extra=touch?10:5
+ let body,icon,nearest=Infinity
+ for(const m of d.marks){
+  if(m.type!=='skill'||!visible(m))continue
+  const dx=p.x-m.x,dy=p.y-m.y,r=Math.hypot(dx,dy)*S
+  const s=specFor(m),radius=skillRadius(m)
+  if(r<nearest&&Math.max(Math.abs(dx),Math.abs(dy))*S<=radius+extra){
+   icon=m;nearest=r
+  }
+  let inside=false
+  if(['r','b','w'].includes(s.shape)){
+   const along=dx*Math.cos(m.angle)+dy*Math.sin(m.angle)
+   const across=Math.abs(dy*Math.cos(m.angle)-dx*Math.sin(m.angle))
+   inside=along*S>=-extra&&(along-m.size)*S<=extra&&across*S<=Math.max(2,s.width*unit()*S)/2+extra
+  }else if(s.shape==='o')inside=r<=m.size*S
+  else if(s.shape==='f'){
+   const diff=Math.atan2(dy,dx)-m.angle
+   inside=r<=m.size*S&&Math.cos(diff)>=Math.cos(s.angle*Math.PI/360)
+  }
+  if(inside&&body!==selected)body=m
+ }
+ return icon||findMark(p,touch?16:12)||body
+}
+
 function pick(e){
  if(drag||!d||e.button!==0)return
  pause();board.setPointerCapture(e.pointerId)
- let point=pos(e),hit=findMark(point,12)
+ let point=pos(e),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
  if(tool==='place'&&placement){
   assignAgent(placement.index,placement.name,point);drag=null;mode('select');render();return
@@ -1049,7 +1081,7 @@ function pick(e){
  if(tool==='select'){
   const knots=handles61(selected)
   const index=knots.map((q,i)=>[dist(point,q)*S,i]).sort((a,b)=>a[0]-b[0])[0]
-  if(index&&index[0]<14&&index[0]<dist(point,selected)*S){
+  if(index&&index[0]<(e.pointerType==='mouse'?10:15)&&index[0]<dist(point,selected)*S&&!(hit?.type==='skill'&&hit!==selected&&dist(point,hit)*S<=skillRadius(hit))){
    drag.handle={m:selected,index:index[1],knots,original:structuredClone(selected.points)}
    return
   }
@@ -1071,8 +1103,8 @@ function pick(e){
  if(tool==='measure'){ruler=[point,point];request();return}
  if(tool==='select'){
   const near=d.team.map((p,i)=>p.vacant?Infinity:dist(at(p),point)*S+(sideStart(i)===sideStart()?0:.01)),min=Math.min(...near),i=min<=Math.max(18,agentRadius()+3)?near.indexOf(min):-1
-  if(i>=0&&!(hit?.type==='skill'&&dist(hit,point)*S<min)){slot=i;drag.person=d.team[i]}
-  else if(hit){selected=hit;slot=hit.slot;drag.hit=hit;drag.orig=structuredClone(hit)}
+  if(i>=0&&!preferSkill65(hit,point,min)){slot=i;drag.person=d.team[i]}
+  else if(hit){selected=hit;slot=hit.slot;drag.hit=hit;drag.orig=structuredClone(hit);board.style.cursor='grabbing'}
   else drag.kind='pan'
   inspector();request();return
  }
@@ -1155,7 +1187,8 @@ function finish(e){
  if(drag.hit&&!drag.moved&&!['skill','arrow','pen'].includes(drag.hit.type)){showDrawer();$('props').scrollIntoView({block:'nearest'})}
  if(drag.person&&!drag.moved)show61(slot)
  if(drag.fresh&&tool!=='pen')mode('select')
- drag=null;tracks();inspector()
+ if(drag.hit)board.style.cursor=''
+ drag=null;tracks();inspector();request()
 }
 function resetView(){pan={x:0,y:0};setZoom(1)}
 function setZoom(z){hide61();zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
@@ -1728,7 +1761,11 @@ function init61(){
    const q=project(at(a)),v=Math.max(Math.abs(x-q.x),Math.abs(y-q.y))
    if(v<=agentRadius()*1.1&&v<min){index=i;min=v}
   })
-  if(index>=0)show61(index)
+  const q=pos(e),hit=grab65(q,false)
+  const handle=handles61(selected).some(h=>dist(h,q)*S<10&&dist(h,q)<dist(selected,q))
+  const overIcon=index>=0&&preferSkill65(hit,q,dist(at(d.team[index]),q)*S)
+  board.style.cursor=handle?'crosshair':hit||index>=0?'grab':''
+  if(index>=0&&!overIcon&&!handle)show61(index)
   else if(over61>=0)wait61()
  })
  document.addEventListener('pointerdown',e=>{if(!popup61.contains(e.target))hide61()},true)
