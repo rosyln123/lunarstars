@@ -33,7 +33,7 @@ function teamData(b){
   return {slot:p.slot,name:str(p.name),nick:str(p.nick),age:p.age,discord:str(p.discord),rank:str(p.rank),tracker}
  })
  check([1,2,3,4,5].every(i=>slots.has(i)),'Informe os cinco titulares.')
- return {title:str(b.title,60),players}
+ return {title:str(b.title,60),contact:str(b.contact),players}
 }
 async function staff(req){
  const b=req.body
@@ -106,6 +106,7 @@ module.exports= (req,res)=>handler(async r=>{
    user.team=teamData(b)
    await db.query('update lunar.scr82_accounts set team=$2 where email=$1',[user.email,user.team])
   }else if(op==='request'){
+   check(user.team?.contact,"Complete o contato do representante em Meu time.")
    if((await db.query("select to_regclass('lunar.lab81') as ready")).rows[0].ready&&(await db.query("select 1 from lunar.lab81 where kind='site' and not gone and body->>'open'='sim' and body->>'scrims'!='sim'")).rows.length)fail(409,'A Lunar pausou os pedidos de scrim.')
    check(user.team&&b.email===user.email&&['MD1','MD2','MD3'].includes(b.format))
    check(Array.isArray(b.maps)&&b.maps.length&&b.maps.length<=maps.length&&b.maps.every(x=>maps.includes(x))&&new Set(b.maps).size===b.maps.length,'Selecione os mapas.')
