@@ -31,12 +31,13 @@ main.gate{grid-template-columns:1.1fr 1fr;gap:0;background:white}.gate section{p
 <path d="M23 280a227 68 0 0 0 454 0a227 81 0 0 1 -454 0" fill="white"/><circle cx="372" cy="339" r="17" fill="url(#moon)"/></g>
 <path fill="white" d="M368 98q2 29 26 30q-24 1-26 30q-2-29-26-30q24-1 26-30"/></svg>
 <small>VALORANT　 /　 SCRIMS</small></div></template>
-<script>
+<script type="module">
+import {room,when} from './confronto.mjs'
 const main=document.querySelector('main'),err=document.querySelector('#err')
 let user,timer
 const notice=s=>{err.textContent=s;clearTimeout(timer);timer=setTimeout(()=>err.textContent='',6000)}
 function node(p,t,s='',c=''){const a=document.createElement(t);a.textContent=s;a.className=c;p.append(a);return a}
-function button(p,s,fn,c=''){const a=node(p,'button',s,c);a.type='button';a.onclick=async()=>{a.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{a.disabled=false}};return a}
+function button(p,s,fn,c=''){const a=node(p,'button',s,c);a.type='button';a.onclick=async()=>{a.disabled=true;try{await fn(a)}catch(e){notice(e.message)}finally{a.disabled=false}};return a}
 function input(p,s,type='text',v=''){
  const l=node(p,'label',s),a=node(l,Array.isArray(type)?'select':'input')
  if(Array.isArray(type))for(const x of type)node(a,'option',x||'Selecione').value=x
@@ -45,7 +46,7 @@ function input(p,s,type='text',v=''){
 }
 function submit(f,s,fn){
  const a=node(f,'button',s,'primary')
- f.onsubmit=async e=>{e.preventDefault();if(a.disabled)return;a.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{a.disabled=false}}
+ f.onsubmit=async e=>{e.preventDefault();if(a.disabled)return;a.disabled=true;try{await fn(a)}catch(e){notice(e.message)}finally{a.disabled=false}}
 }
 async function api(op,data={}){
  const r=await fetch('/api/scrim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
@@ -89,6 +90,9 @@ function view(n){
  if(n===0)roster(p)
  if(n===1){if(user.team?.contact)request(p);else{view(0);notice('Complete o contato do representante para solicitar a scrim.')}}
  if(n===2){
+  if(user.team.banner){const banner=node(p,'img');banner.src=user.team.banner;banner.style.cssText='width:100%;border-radius:18px;margin-bottom:12px'}
+  node(p,'h2',[user.team.tag,user.team.title].filter(Boolean).join(' · '))
+  node(p,'p',[user.team.bio,user.team.social].filter(Boolean).join(' · '))
   button(p,'Solicitar scrim',()=>view(1),'primary')
   node(p,'p','Confira também o e-mail cadastrado. Toque em Pedidos para atualizar.')
   if(!user.items.length)node(p,'article','Nenhum pedido enviado.')
@@ -97,6 +101,13 @@ function view(n){
    const a=node(list,'article'),m=x.match
    node(a,'b','#'+x.id+' · '+x.state+' · '+x.title)
    node(a,'span',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
+   async function act(b){await api(b.op,b);await load()}
+   if(x.state==='Contraproposta'){
+    node(a,'b','Proposta da Lunar · '+when(m.offer.date)+' · '+m.offer.format+' · '+m.offer.maps.join(', '))
+    for(const state of ['Aceita','Recusada'])button(a,state==='Aceita'?'Aceitar proposta':'Recusar proposta',async()=>{if(confirm('Confirmar sua resposta?'))await act({op:'answer',id:x.id,state})})
+   }
+   if(x.state==='Aceita')room(a,x,button,act)
+   if(['Pendente','Contraproposta'].includes(x.state)||x.state==='Aceita'&&Date.parse(m.date+'-03:00')>Date.now())button(a,'Cancelar pedido',async()=>{if(confirm('Cancelar o confronto e liberar o horário?'))await act({op:'cancel',id:x.id})})
    node(a,'small','Enviado em '+new Date(x.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))
   }
  }
@@ -106,6 +117,33 @@ function roster(p){
  const contact=input(f,'Discord do representante ou outra rede social','text',user.team?.contact);contact.placeholder='Ex. Discord @usuario'
  node(f,'small','Prefira o Discord. Se usar outra rede, informe a rede e o @. A liderança da Lunar usará esse contato para combinar a partida.')
  node(f,'small','Cinco titulares obrigatórios. O sexto player e o coach são opcionais e independentes. Máximo de sete pessoas.')
+ const profile=node(f,'details');node(profile,'summary','Perfil do time · opcional')
+ const extra={},old=user.team||{}
+ for(const [k,label,len] of [['tag','Tag',10],['bio','Descrição',240],['social','Redes sociais',140]]){
+  const a=extra[k]=input(profile,label,'text',old[k]);a.required=false;a.maxLength=len
+ }
+ const images={};let converting=0
+ for(const [k,label,w,h] of [['logo','Logo',200,200],['banner','Banner',720,240]]){
+  const preview=node(profile,'img');preview.style.cssText='max-width:100%;border-radius:14px;margin-top:14px'
+  function show(src){images[k]=src||'';preview.hidden=!src;if(src)preview.src=src}
+  show(old[k])
+  const picker=node(node(profile,'label',label),'input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp'
+  picker.onchange=async()=>{
+   const file=picker.files[0];if(!file)return
+   converting++;picker.disabled=true
+   try{
+    if(file.size>10000000)throw Error()
+    const img=await createImageBitmap(file)
+    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
+    const scale=Math.max(w/img.width,h/img.height),width=img.width*scale,height=img.height*scale
+    canvas.getContext('2d').drawImage(img,(w-width)/2,(h-height)/2,width,height);img.close()
+    let src=canvas.toDataURL('image/jpeg',.76)
+    if(src.length>(k==='logo'?40000:105000))src=canvas.toDataURL('image/jpeg',.42)
+    show(src)
+   }catch{notice('Use uma imagem JPG, PNG ou WebP de até 10 MB.')}finally{converting--;picker.disabled=false}
+  }
+  button(profile,'Remover '+label,()=>{picker.value='';show('')})
+ }
  const slots=[]
  for(let slot=1;slot<=7;slot++){
   const v=user.team?.players.find(x=>x.slot===slot),d=node(f,'details')
@@ -130,7 +168,8 @@ function roster(p){
  const consent=input(f,'Tenho autorização para compartilhar os dados com a liderança da Lunar, inclusive dos responsáveis por menores quando aplicável. ','checkbox')
  submit(f,'Salvar time e continuar',async()=>{
   const players=slots.filter(x=>!x.toggle||x.toggle.checked).map(({fields,slot})=>({slot,...Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,k==='age'?Number(x.value):x.value]))}))
-  user=await api('save',{contact:contact.value,email:user.email,title:title.value,players,consent:consent.checked});view(1)
+  if(converting)throw Error('Aguarde a imagem terminar de carregar.')
+  user=await api('save',{...images,...Object.fromEntries(Object.entries(extra).map(([k,a])=>[k,a.value])),contact:contact.value,email:user.email,title:title.value,players,consent:consent.checked});view(1)
  })
 }
 function request(p){
@@ -138,7 +177,10 @@ function request(p){
  node(f,'small','Contato do representante · '+user.team.contact)
  node(f,'b',user.team.title+' · '+user.team.players.length+' integrantes')
  node(f,'small',user.team.players.map(x=>x.nick).join('  /  '))
- const g=node(f,'div','','grid'),date=input(g,'Data e hora de Brasília','datetime-local'),format=input(g,'Formato',['MD1','MD2','MD3'],'MD1')
+ const c=user.config
+ if(c.limited&&!c.available.length){node(f,'p','Nenhuma vaga publicada. Volte mais tarde.');return}
+ const g=node(f,'div','','grid'),date=input(g,'Data e hora de Brasília',c.limited?['',...c.available]:'datetime-local'),format=input(g,'Formato',['MD1','MD2','MD3'],'MD1')
+ if(c.limited)for(const o of date.options)if(o.value)o.textContent=when(o.value)
  node(f,'b','Mapas desejados · escolha um ou mais')
  const list=node(f,'div','','maps')
  const choices='Abyss Ascent Bind Breeze Corrode Fracture Haven Icebox Lotus Pearl Split Summit Sunset'.split(' ').map(x=>{
@@ -146,10 +188,12 @@ function request(p){
   l.style.backgroundImage='linear-gradient(transparent,#000e),url(/map-'+x+'.webp)';return a
  })
  node(f,'small','O resultado será enviado para '+user.email+'. Confira também a pasta de spam.')
+ let accept
+ if(c.rules){node(f,'b','Regulamento');node(f,'p',c.rules).style.whiteSpace='pre-wrap';accept=input(f,'Li e aceito o regulamento ','checkbox')}
  submit(f,'Enviar solicitação',async()=>{
   const maps=choices.filter(a=>a.checked).map(a=>a.value)
   if(!maps.length)throw Error('Selecione pelo menos um mapa.')
-  user=await api('request',{email:user.email,date:date.value,format:format.value,maps});view(2)
+  user=await api('request',{rules:c.rules,accept:!!accept?.checked,email:user.email,date:date.value,format:format.value,maps});view(2)
  })
 }
 load().catch(e=>{if(!main.children.length){gate();notice(e.message)}})

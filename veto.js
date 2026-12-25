@@ -92,7 +92,7 @@ function downloadResult(stage,r,series,fmt){
  return tools
 }
 function draw(r){
- const done=r.maps.length===1,ready=r.ready.every(Boolean),mine=ready&&!done&&r.turn===r.seat
+ const done=!!r.series||r.maps.length===1,ready=r.ready.every(Boolean),mine=ready&&!done&&r.turn===r.seat
  const pick=r.action==='pick',verb=pick?'escolher':'banir',fmt=r.format||'MD1'
  const series=r.series||[{map:r.maps[0],attack:r.attack}]
  $('meta').textContent=fmt+'　·　'+new Date(r.ends).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})
@@ -102,10 +102,10 @@ function draw(r){
    const a=el(sides,'article','',r.turn===i&&!done&&ready?'active':'')
    el(a,'small',r.seat===i?'SUA EQUIPE':'ADVERSÁRIA')
    el(a,'strong',team)
-   el(a,'b',done?(fmt==='MD3'?'Série definida':r.attack===i?'Ataque':'Defesa'):!r.ready[i]?'Aguardando entrada':ready&&r.turn===i?'●  Na vez':'✓  Na sala')
+   el(a,'b',done?(fmt!=='MD1'?'Série definida':r.attack===i?'Ataque':'Defesa'):!r.ready[i]?'Aguardando entrada':ready&&r.turn===i?'●  Na vez':'✓  Na sala')
  })
  const layout=el(board,'div','','layout'),stage=el(layout,'div','','stage')
- el(stage,'small',done?'✦  RESULTADO FINAL':!ready?'SALA DE ESPERA':'ETAPA '+(r.bans.length+1)+' DE '+(r.maps.length+r.bans.length-1)+'　/　'+(pick?'ESCOLHA':'VETO'))
+ el(stage,'small',done?'✦  RESULTADO FINAL':!ready?'SALA DE ESPERA':'ETAPA '+(r.bans.length+1)+' DE '+(fmt==='MD2'?4:r.maps.length+r.bans.length-1)+'　/　'+(pick?'ESCOLHA':'VETO'))
  const title=el(stage,'h2',done?(fmt==='MD1'?'Mapa escolhido · '+r.maps[0]:'Ordem da série'):!ready?'Aguardando a outra equipe':mine?'Sua vez de '+verb:r.teams[r.turn]+' vai '+verb)
  title.setAttribute('role','status')
  if(!done){
@@ -161,7 +161,7 @@ function draw(r){
     el(desc,'strong',(i+1)+' · '+x.map)
     el(desc,'small',(x.op==='pick'?'Escolha':'Veto')+' · '+r.teams[x.i])
  })
- el(history,'p',fmt==='MD3'?'Cada equipe bane um mapa e escolhe um. Os vetos seguintes deixam o desempate.':'As equipes alternam vetos. O último mapa será jogado.')
+ el(history,'p',fmt==='MD2'?'Cada equipe bane um mapa e escolhe um. Serão jogados os dois escolhidos.':fmt==='MD3'?'Cada equipe bane um mapa e escolhe um. Os vetos seguintes deixam o desempate.':'As equipes alternam vetos. O último mapa será jogado.')
  el(history,'p','A primeira equipe e os lados iniciais de cada mapa são sorteados. A sala expira às '+new Date(r.ends).toLocaleTimeString('pt-BR')+'.')
 }
 async function run(op,extra={}){
@@ -183,7 +183,7 @@ async function run(op,extra={}){
    form.hidden=true;message.textContent='';$('again').hidden=true
    const key=JSON.stringify(r)
    if(key!==last){selected='';draw(r);last=key}
-   next=r.maps.length>1
+   next=!r.series&&r.maps.length>1
  }catch(e){message.textContent=e.name==='AbortError'?'Conexão lenta. Reconecte para conferir o último veto.':e.message;$('again').hidden=!form.hidden?true:next}
  finally{clearTimeout(timeout);busy=false;if(action?.isConnected&&op!=='poll'){board.querySelectorAll('.maps button,.actions button').forEach(b=>b.disabled=false);action.textContent='Tentar novamente · '+selected}
    if(next&&!document.hidden)timer=setTimeout(()=>run('poll'),3500)

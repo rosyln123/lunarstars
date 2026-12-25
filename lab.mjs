@@ -171,15 +171,42 @@ export async function lab(root,api,people,vod,veto,scrim){
    },10000)
   }
   if(k==='desafio'&&admin){
+   const {when,room}=await import('./confronto.mjs')
    const list=el(root,'div')
    async function more(offset){
     const data=await api({op:'scrim.staff',offset})
     if(ticket!==serial)return
+    if(!offset){
+     const c=data.config,panel=el(list,'details')
+     el(panel,'summary','Horários e regulamento').style.cursor='pointer'
+     const f=el(panel,'div')
+     const mode=field(f,'mode','Disponibilidade',['Horário livre','Somente vagas publicadas'],c.limited?'Somente vagas publicadas':'Horário livre')
+     const slots=new Set(c.slots)
+     const date=field(f,'slot','Nova vaga · Brasília','datetime-local')
+     const times=el(f,'div')
+     function draw(){
+      times.replaceChildren()
+      for(const d of [...slots].sort())btn(times,when(d)+' ×',()=>{slots.delete(d);draw()})
+     }
+     btn(f,'Adicionar horário',()=>{if(date.value){slots.add(date.value);date.value='';draw()}})
+     draw()
+     const rules=field(f,'rules','Regulamento (opcional)','area',c.rules);rules.maxLength=2000
+     el(f,'p','O modo de vagas sem horários pausa os novos pedidos. Reserve tempo suficiente entre as partidas.')
+     btn(f,'Salvar horários e regras',()=>act({op:'scrim.config',rev:c.rev,limited:mode.selectedIndex===1,rules:rules.value,slots:[...slots]}))
+    }
     for(const r of data.items.slice(0,20)){
      const box=el(list,'article'),v=r.team,m=r.match
      el(box,'b','#'+r.id+' · '+v.title+' · '+r.state)
      el(box,'p',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
      el(box,'small',r.role+' · '+r.email+' · recebido em '+new Date(r.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))
+     if(v.banner){const img=el(box,'img');img.src=v.banner;img.style.cssText='width:100%;max-width:520px;border-radius:15px'}
+     if(v.logo){const img=el(box,'img');img.src=v.logo;img.width=54}
+     el(box,'p',[v.tag,v.bio,v.social].filter(Boolean).join(' · '))
+     if(m.rules)el(box,'p','Regras aceitas · '+m.rules)
+     if(m.warning)el(box,'p',m.warning)
+     if(r.state==='Contraproposta')el(box,'p','Proposta · '+when(m.offer.date)+' · '+m.offer.format+' · '+m.offer.maps.join(', '))
+     if(r.state==='Aceita')room(box,r,btn,act,true)
+     if(['Pendente','Contraproposta'].includes(r.state)||r.state==='Aceita'&&Date.parse(m.date+'-03:00')>Date.now())btn(box,'Cancelar pedido',async()=>{if(confirm('Cancelar este pedido?'))await act({op:'scrim.cancel',id:r.id})})
      if(v.contact)el(box,'p','Contato do representante · '+v.contact)
      const info=el(box,'details')
      el(info,'summary','Elenco · '+v.players.length).style.cursor='pointer'
@@ -189,13 +216,23 @@ export async function lab(root,api,people,vod,veto,scrim){
      }
      const bar=el(box,'div','','line')
      if(r.state==='Pendente'){
+      const panel=el(box,'details')
+      el(panel,'summary','Fazer contraproposta').style.cursor='pointer'
+      const c=data.config
+      const date=field(panel,'date','Horário de Brasília',c.limited?c.available.map(d=>[d,when(d)]):'datetime-local',m.date)
+      const format=field(panel,'format','Formato',['MD1','MD2','MD3'],m.format)
+      const group=el(panel,'div','','line')
+      const choices=data.maps.map(name=>{
+       const l=el(group,'label',name),a=el(l,'input');a.type='checkbox';a.checked=m.maps.includes(name);a.value=name;return a
+      })
+      btn(panel,'Enviar proposta',()=>act({op:'scrim.offer',id:r.id,date:date.value,format:format.value,maps:choices.filter(x=>x.checked).map(x=>x.value)}))
       for(const state of ['Aceita','Recusada'])btn(bar,state==='Aceita'?'Aprovar':'Recusar',async()=>{
        if(confirm('Marcar como '+state.toLowerCase()+' e avisar '+r.email+'?'))await act({op:'scrim.decide',id:r.id,state})
       })
      }else{
       el(bar,'small','E-mail · '+r.mail)
       if(r.mail==='Falhou'||r.mail==='Enviando'&&Date.now()-Date.parse(r.attempt)>300000)btn(bar,'Reenviar e-mail',()=>act({op:'scrim.retry',id:r.id}))
-      if(scrim&&r.state==='Aceita')btn(bar,'Preparar scrim',()=>scrim({title:v.title,date:m.date,format:m.format,level:m.format,details:m.maps.join(', '),contact:r.email}))
+      if(scrim&&r.state==='Aceita'&&!m.room)btn(bar,'Preparar scrim',()=>scrim({title:v.title,date:m.date,format:m.format,level:m.format,details:m.maps.join(', '),contact:r.email}))
      }
     }
     if(data.items.length>20)btn(list,'Mais pedidos',async b=>{await more(offset+20);b.remove()})
