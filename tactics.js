@@ -45,7 +45,7 @@ const smokes=new Set(['Omen1','Brimstone2','Clove1','Harbor2','Viper0','Jett2','
 // Plant-zone anchors in unrotated minimap pixels / 1000, based on the tinted site masks.
 const sites72={"Ascent":{"A":[312,160],"B":[252,764]},"Split":{"A":[281,88],"B":[320,816]},"Fracture":{"B":[106,504],"A":[879,521]},"Bind":{"A":[723,327],"B":[290,259]},"Breeze":{"B":[117,266],"A":[932,444]},"Abyss":{"A":[386,98],"B":[370,896]},"Lotus":{"A":[902,305],"B":[462,433],"C":[118,469]},"Sunset":{"B":[131,390],"A":[804,358]},"Pearl":{"A":[853,345],"B":[176,404]},"Summit":{"A":[930,419],"B":[122,300]},"Icebox":{"A":[719,807],"B":[615,216]},"Corrode":{"A":[403,190],"B":[401,769]},"Haven":{"A":[368,116],"B":[359,498],"C":[357,840]}}
 const effects72={
- Gekko:'ffe668 70cbff b0ef45 f567a8',Fade:'bd6680 85536f 77648f 874960',Breach:'ffc544 ff813f ff6931 f69730',
+ Gekko:'ffe668 70cbff 8ded30 f567a8',Fade:'bd6680 85536f 77648f 874960',Breach:'ffc544 ff813f ff6931 f69730',
  Deadlock:'76d5ff 63caff 9de8ff 66deff',Tejo:'ff8136 ffc042 f34e1d efa33d',Raze:'ff9c34 ff692d f6ba33 ff4e38',
  Chamber:'f5bd42 e3b15d efb143 f8d586','KAY/O':'bd68fb 65e4ff aa62ff 947aff',Skye:'9aca60 a1e258 5bed91 64deb7',
  Cypher:'8dddfa 68d8eb 5cc8ff 8ce7ff',Sova:'57caff 44bafa 77dbff 30c3ff',Miks:'ffcb4c d8a638 fbe385 ff904c',
@@ -261,6 +261,8 @@ function footprint64(m,s,name,r){
   c.moveTo(-1,.13);c.bezierCurveTo(-.46,1,.42,-.19,1,.45)
   c.bezierCurveTo(.18,.2,-.38,1.32,-1,.54);c.fill()
   c.restore()
+ }else if(s.key==='Gekko2'){
+  c.fillStyle='#83e93499';c.fillRect(-r,-r,2*r,2*r)
  }else{
   const gradient=c.createRadialGradient(0,0,0,0,0,r)
   gradient.addColorStop(0,tint+(s.key==='Viper3'?'9e':'21'))
@@ -345,24 +347,17 @@ function drawSkill(m,p,name){
   }
  }
 
- const area=s.shape==='o'||s.key==='Sova1'||s.key==='Fade1'
- const badge=skillRadius(m)
- c.save();c.translate(p.x,p.y)
- if(s.key==='Sage2')c.translate(Math.sin(ang)*(badge+w/2+3),-Math.cos(ang)*(badge+w/2+3))
- if(!area){
-  c.beginPath();c.roundRect(-badge,-badge,2*badge,2*badge,badge*.48)
-  const tone=c.createLinearGradient(0,-badge,0,badge)
-  tone.addColorStop(0,col);tone.addColorStop(.6,'#17232f');tone.addColorStop(1,'#111926')
-  c.fillStyle=tone;c.fill();c.strokeStyle=rival72(m.slot)?'#ff92a3':col;c.lineWidth=1;c.stroke()
- }else{
-  c.shadowColor='#030816';c.shadowBlur=4;c.shadowOffsetY=1
+ // Keep the map free of badges. Point-only abilities still need a visible target.
+ if(s.shape==='p'||s.key==='Sage2'&&m.broken===15||s.shape==='curve'&&m.points?.length&&polyLength(m)*S<3){
+  c.save();c.translate(p.x,p.y);c.rotate(Math.PI/4)
+  const r=clamp(skillRadius(m)*.55,4,12)
+  c.fillStyle=col;c.strokeStyle=rival72(m.slot)?'#ff8195':'#162332'
+  c.fillRect(-r,-r,2*r,2*r);c.strokeRect(-r,-r,2*r,2*r);c.restore()
  }
- if(atlas.naturalWidth){
-  const r=area?Math.min(badge*.91,Math.max(4,l*.58)):badge*.8
-  c.drawImage(atlas,(m.skill+1)*96,agents[name][0]*96,96,96,-r,-r,2*r,2*r)
+ if(s.smoke&&m.type==='skill'){
+  const y=p.y+l+10
+  label({x:p.x,y:y>H-7?p.y-l-10:y},Math.max(0,Math.ceil(m.end-t))+'s','#fff',mobile.matches?12:11)
  }
- c.restore()
- if(s.smoke&&!exporting&&(playing||selected===m))label({x:p.x,y:p.y+Math.max(l,badge)+9},Math.ceil(m.end-t)+'s',undefined,11)
  if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
 }
 function overlay(){
@@ -1207,11 +1202,6 @@ function grab65(p,touch){
   if(m.type!=='skill'||!visible(m))continue
   const dx=p.x-m.x,dy=p.y-m.y,r=Math.hypot(dx,dy)*S
   const s=specFor(m),radius=skillRadius(m)
-  if(!compact73(m)&&s.key==='Sage2'){
-   const offset=radius+s.width*unit()*S/2+3
-   const badgeDistance=Math.hypot(dx*S-Math.sin(m.angle)*offset,dy*S+Math.cos(m.angle)*offset)
-   if(badgeDistance<=radius+extra&&badgeDistance<nearest){icon=m;nearest=badgeDistance}
-  }
   if(r<nearest&&Math.max(Math.abs(dx),Math.abs(dy))*S<=radius+extra){
    icon=m;nearest=r
   }
@@ -1311,7 +1301,7 @@ function grabDirection(point,e){
 
 function pick(e){
  if(drag||!d||e.button!==0)return
- pause();board.setPointerCapture(e.pointerId)
+ pause();if(e.pointerType!=='touch')board.setPointerCapture(e.pointerId)
  let point=pos(e,tool==='select'&&directional(selected)&&aim66!=='move66'),hit=tool==='select'?grab65(point,e.pointerType!=='mouse'):null
  drag={id:e.pointerId,point,x:e.clientX,y:e.clientY,pan:{...pan},kind:tool}
  if(waterBrush()||aim66==='brush68'&&selected&&specFor(selected).key==='Harbor0'){
@@ -2757,7 +2747,11 @@ const studio69=(()=>{
        const n=a.team[m.slot].name,s=preset(n,m.skill,a.map);g.strokeStyle=effect72(n,m.skill)
        if(s.shape==='o'){g.beginPath();g.arc(m.x,m.y,m.size,0,Math.PI*2)}
        else if(!m.points.length){const e=tipOf(m);g.lineTo(e.x,e.y)}
-       portrait74(m,n,m.skill+1,21)
+       if(compact73(m)||s.shape==='p')portrait74(m,n,m.skill+1,21)
+       else if(s.shape==='o'){
+        g.fillStyle=s.smoke?smoke64[n][1]+'ed':effect72(n,m.skill)+'85';g.fill()
+        if(s.smoke){g.save();g.translate(m.x,m.y);g.rotate(-angle);g.fillStyle='white';g.font='bold 27px system-ui';g.fillText(Math.ceil(m.end-sec)+'s',0,m.size+25);g.restore()}
+       }
       }else if(m.type==='circle')g.arc(m.x,m.y,m.size,0,Math.PI*2)
       else if(!m.points.length){g.fillStyle=m.color;g.fillRect(m.x-10,m.y-10,20,20)}
       g.stroke()
@@ -2990,28 +2984,84 @@ function design70(){
  foot.addEventListener('touchend',e=>{if(y-e.changedTouches[0].clientY>30)showDrawer()},{passive:true})
  aside.querySelector('.row').addEventListener('touchstart',e=>y=e.touches[0].clientY,{passive:true})
  aside.querySelector('.row').addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-y>30)hideDrawer()},{passive:true})
- // Keep a single touch on the existing editing path. Cancel its changes on a two-finger gesture.
- let pinch,prior
- board.addEventListener('touchstart',e=>{
-  if(e.touches.length!==2||studio69.active())return
-  const [a,b]=e.touches
-  pinch={span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,zoom}
-  drag=null
-  if(prior&&prior.version!==version&&undo.length&&undo.at(-1)===prior.doc){
-   const base=sideStart();d=JSON.parse(undo.pop());if(!d.team[slot])slot=base;dirty=prior.dirty;redo=prior.redo;selected=null;render();$('status').textContent=prior.status
+ // One pointer stream for taps, drawing and two-finger navigation.
+ const touches75=new Map()
+ let first75=null,pinch75=null
+ const pair75=()=>{
+  const [a,b]=touches75.values(),rect=board.getBoundingClientRect()
+  return {x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top,span:Math.max(8,dist(a,b))}
+ }
+ function begin75(){
+  const pair=pair75()
+  if(first75){
+   const prev=first75
+   if(drag?.id===prev.event.pointerId||prev.started&&version===prev.version+1){
+    drag=null
+    if(version===prev.version+1&&undo.length){
+     d=JSON.parse(undo.pop());dirty=prev.dirty;redo=prev.redo
+     if(prev.old&&undo.length===34)undo.unshift(prev.old)
+     $('status').textContent=prev.status;version++
+    }
+    slot=prev.slot;selected=d.marks[prev.index]||null;placement=prev.placement
+    pan=prev.pan;ruler=prev.ruler;mode(prev.tool);render()
+   }
+   first75=null
   }
- },{passive:true})
- board.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'||studio69.active())return
-  if(!e.isPrimary||pinch){e.stopImmediatePropagation();return}
-  prior={doc:JSON.stringify(d),dirty,version,redo,status:$('status').textContent}
- },true)
- board.addEventListener('touchmove',e=>{
-  if(!pinch||e.touches.length!==2)return
-  const [a,b]=e.touches;setZoom(pinch.zoom*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.span)
- },{passive:true})
- for(const ev of ['touchend','touchcancel'])board.addEventListener(ev,e=>{if(!e.touches.length)pinch=prior=null},{passive:true})
+  hover=null;hide61();transform()
+  pinch75={...pair,zoom,pan:{...pan},center:{...C}}
+ }
+ function gesture75(e){
+  if(e.pointerType!=='touch')return
+  const id=e.pointerId
+  if(e.type==='pointerdown'){
+   if(!d||room71&&!room71.host||studio69.active()||room71?.laser)return
+   if(!touches75.size&&(e.target!==board||!e.isPrimary))return
+   if(touches75.size&&!$('stage').contains(e.target))return
+   touches75.set(id,{x:e.clientX,y:e.clientY})
+   board.setPointerCapture(id)
+   if(touches75.size===2)begin75()
+   else if(!pinch75&&touches75.size===1)first75={event:e,dirty,version,redo,old:undo.length===35?undo[0]:null,status:$('status').textContent,slot,index:d.marks.indexOf(selected),placement,pan:{...pan},ruler,tool}
+   e.stopImmediatePropagation();return
+  }
+  if(!touches75.has(id))return
+  if(e.type==='pointermove'){
+   touches75.set(id,{x:e.clientX,y:e.clientY})
+   if(pinch75){
+    e.stopImmediatePropagation()
+    if(touches75.size<2)return
+    const cur=pair75(),start=pinch75
+    setZoom(start.zoom*cur.span/start.span)
+    const ratio=zoom/start.zoom
+    for(const axis of ['x','y'])pan[axis]=start.pan[axis]+cur[axis]-start[axis]+(start[axis]-start.center[axis])*(1-ratio)
+    transform()
+    pan.x=clamp(pan.x,-S*500,S*500);pan.y=clamp(pan.y,-S*500,S*500)
+    return
+   }
+   if(first75&&!first75.started){
+    const start=first75.event
+    if(Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5){e.stopImmediatePropagation();return}
+    first75.started=true;pick(start)
+   }
+   return
+  }
+  touches75.delete(id)
+  if(pinch75){
+   e.stopImmediatePropagation()
+   if(!touches75.size)pinch75=null
+   else if(touches75.size>=2)begin75()
+   return
+  }
+  const first=first75;first75=null
+  if(first&&!first.started&&e.type==='pointerup')pick(first.event)
+ }
+ for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,gesture75,true)
+ window.addEventListener('blur',()=>{if(touches75.size){touches75.clear();first75=pinch75=null;drag=null;request()}})
  create(document.head,'style').textContent=`
+ @media(pointer:coarse){
+ #desk #stage .zoom button{min-width:clamp(32px,10vw,40px);min-height:38px;touch-action:manipulation}
+ #desk #stage .zoom{max-width:calc(100% - 8px);gap:1px}
+ #desk #stage canvas{touch-action:none;user-select:none;-webkit-touch-callout:none}
+ }
  html:not(.night63){--fg:#121213;--surface:white;--soft:#f3f2f1;--stroke:#e7e5e3;--accent:#151517;--sub:#606063;--muted:#68686a}
  html:not(.night63) body,html:not(.night63) #shelf70{background:#f1f0ef;color:#141416}
  body{font-family:Inter,"Helvetica Neue",Arial,sans-serif;gap:7px;padding:10px}
@@ -3504,7 +3554,13 @@ body #bar69 span{max-width:125px;line-height:1.1}
  })
  obs.observe(board)
  board.onpointerdown=pick;board.onpointermove=move;board.onpointerup=board.onpointercancel=board.onlostpointercapture=finish
- board.onwheel=e=>{e.preventDefault();setZoom(zoom*(e.deltaY>0?.9:1.1))}
+ board.onwheel=e=>{
+  e.preventDefault();if(!d||!e.deltaY)return
+  transform();const anchor=pos(e,true),old=project(anchor)
+  setZoom(zoom*(e.deltaY>0?.9:1.1));transform()
+  const now=project(anchor)
+  pan.x=clamp(pan.x+old.x-now.x,-500*S,500*S);pan.y=clamp(pan.y+old.y-now.y,-500*S,500*S)
+ }
  bind('more',()=>setZoom(zoom*1.2));bind('less',()=>setZoom(zoom/1.2));bind('fit',resetView)
  bind('rotate',()=>{rotation=(rotation+1)%4;resetView()})
  bind('focus',()=>{document.body.classList.toggle('focus');hideDrawer()})
