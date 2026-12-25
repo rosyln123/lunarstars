@@ -104,13 +104,13 @@ async function central(db,m,b){
       await query('delete from lunar.veto where id=$1 and host=$2',b.id,m.uid)
       return {ok:true}
     }
-    const away=clean(b.away,48,true)
-    check(normalize(away)!=='lunarstars'&&Array.isArray(b.maps)&&b.maps.length>=3&&b.maps.length<=names.length&&b.maps.length%2===1&&new Set(b.maps).size===b.maps.length&&b.maps.every(x=>names.includes(x)),'Selecione uma quantidade ímpar de mapas distintos, no mínimo três.')
+    const away=clean(b.away,b.match81?60:48,true),home=b.match81?clean(b.home,60,true):'Lunar Stars'
+    check((b.match81?home.toLowerCase()!==away.toLowerCase():normalize(away)!=='lunarstars')&&Array.isArray(b.maps)&&b.maps.length>=3&&b.maps.length<=names.length&&b.maps.length%2===1&&new Set(b.maps).size===b.maps.length&&b.maps.every(x=>names.includes(x)),'Selecione uma quantidade ímpar de mapas distintos, no mínimo três.')
     await query('delete from lunar.veto where ends<=now()')
     const codes=[0,1].map(()=>randomBytes(8).toString('hex').toUpperCase())
     const format=b.format??'MD1'
     check(format==='MD1'||(format==='MD3'&&b.maps.length>=5),'Para MD3, selecione pelo menos cinco mapas.')
-    const body={format,teams:['Lunar Stars',away],maps:b.maps,keys:[null,null],bans:[],turn:randomInt(2)}
+    const body={format,teams:[home,away],maps:b.maps,keys:[null,null],bans:[],turn:randomInt(2)}
     const [room]=await query("insert into lunar.veto(host,one,two,ends,body) values($1,$2,$3,now()+interval '2 hours',$4) returning id,ends",m.uid,...codes.map(c=>digest(c)),body)
     return {...room,codes}
   }
