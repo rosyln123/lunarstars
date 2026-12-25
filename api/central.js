@@ -51,6 +51,9 @@ async function veto(db,b){
     }
     dirty=true
   }
+  if(dirty&&r.series&&r.scrim88){
+    await db.query("update lunar.scr82_requests set match=jsonb_set(match,'{finalMaps}',$2::jsonb) where id=$1 and state='Aceita' and match->>'room'=$3",[r.scrim88,JSON.stringify(r.series.map(x=>x.map)),String(row.id)])
+  }
   if(dirty)await db.query('update lunar.veto set body=$1 where id=$2',[r,row.id])
   return {format,action:isPick()?'pick':'ban',series:r.series,seat:i,teams:r.teams,ready:r.keys.map(Boolean),turn:r.turn,attack:r.attack,maps:r.maps,bans:r.bans,ends:row.ends}
 }

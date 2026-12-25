@@ -22,6 +22,10 @@ async function work(db,m,b,ip){
    coach=!!(role?.staff||['coach','treinador','treinadora','tecnico','tecnica','headcoach'].includes(String(role?.role).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'')))
   }
  }
+ if(['prep88','prep88.save'].includes(b.op)){
+  if(!coach||!m?.perfil)deny()
+  return require('./scrim').prep88(db,m,b)
+ }
  if(!(await rows("select to_regclass('lunar.lab81') as ready"))[0].ready){
   if(guest)return {items:[]}
   await rows('select pg_advisory_xact_lock(8471981)')

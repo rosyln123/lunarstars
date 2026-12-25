@@ -225,6 +225,7 @@ module.exports=handler(async req=>{
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
     const data=merge(structuredClone(old.data),b.data,m)
+    if(m.admin&&old.data.events.some(e=>String(e.id).startsWith('scr84_')))require('./scrim').guardAgenda(old.data.events,data.events)
     for(const e of old.data.events.filter(x=>String(x.id).startsWith('scr84_')&&Date.parse(x.date+'T'+x.time+'-03:00')>Date.now())){
       const next=data.events.find(x=>x.id===e.id)
       if(!next||['date','time','type','opponent','format'].some(k=>e[k]!==next[k]))fail(409,'Para cancelar ou remarcar, use Pedidos de scrim na Central.')

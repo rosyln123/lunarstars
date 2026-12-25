@@ -50,6 +50,26 @@ function profile(b){
  }
  return out
 }
+const minutes=format=>({MD1:60,MD2:120,MD3:180})[String(format||'').toUpperCase()]||60
+const overlaps=(a,b)=>stamp(a.date)<stamp(b.date)+minutes(b.format)*60000&&stamp(b.date)<stamp(a.date)+minutes(a.format)*60000
+const types=['Competitivo','Treino de execução','Teste de composição','Preparação para campeonato']
+function preferences(b){
+ const training=b.training??types[0],permissions=b.permissions??[]
+ check(types.includes(training)&&Array.isArray(permissions)&&permissions.length<=3&&permissions.every(v=>['Resultados','Gravação','Transmissão'].includes(v)))
+ return {training,permissions:[...new Set(permissions)]}
+}
+const window88=m=>Date.now()>=stamp(m.date)-1800000&&Date.now()<stamp(m.date)+minutes(m.format)*60000
+async function present88(db,rows,internal){
+ const ids=rows.filter(x=>x.match.room&&x.state==='Aceita').map(x=>x.match.room)
+ const veto=ids.length?(await db.query("select id,body->'series' as series from lunar.veto where id=any($1::int[])",[ids])).rows:[]
+ for(const r of rows){
+  const m=r.match
+  const series=veto.find(v=>v.id===m.room)?.series
+  if(series)m.finalMaps=series.map(x=>x.map)
+  if(r.state!=='Aceita'||!window88(m)||(!internal&&!m.away))delete m.lobby
+  if(r.state!=='Aceita')delete m.codes
+ }
+}
 async function settings(db,lock=false){
  if(!(await db.query("select to_regclass('lunar.options84') as ready")).rows[0].ready){
   await db.query('select pg_advisory_xact_lock(848484)')
@@ -57,14 +77,16 @@ async function settings(db,lock=false){
   await db.query(`insert into lunar.options84 values(1,'{"slots":[],"rules":"","limited":false,"rev":0}') on conflict do nothing`)
  }
  const config=(await db.query('select body from lunar.options84 where id=1'+(lock?' for update':''))).rows[0].body
- const busy=(await db.query("select e->>'date'||'T'||(e->>'time') as d from moonval_state s,lateral jsonb_array_elements(s.data->'events') e where s.id='main' union select match->>'date' from lunar.scr82_requests where state='Aceita'")).rows.map(x=>x.d)
+ const busy=(await db.query("select e->>'date'||'T'||left(e->>'time',5) as date,e->>'format' as format from moonval_state s,lateral jsonb_array_elements(s.data->'events') e where s.id='main' union select match->>'date',match->>'format' from lunar.scr82_requests where state='Aceita'")).rows
  config.slots=config.slots.filter(future)
- return {...config,available:config.slots.filter(d=>!busy.includes(d)),busy}
+ const byFormat={}
+ for(const format of ['MD1','MD2','MD3'])byFormat[format]=config.slots.filter(date=>!busy.some(x=>overlaps(x,{date,format})))
+ return {...config,available:byFormat.MD1,byFormat,busy}
 }
 function validMatch(b,c){
  check(future(b.date),'Escolha uma data futura em Brasília.')
  check(['MD1','MD2','MD3'].includes(b.format)&&Array.isArray(b.maps)&&b.maps.length&&b.maps.length<=maps.length&&b.maps.every(x=>maps.includes(x))&&new Set(b.maps).size===b.maps.length,'Confira formato e mapas.')
- check(!c.busy.includes(b.date)&&(!c.limited||c.available.includes(b.date)),'Horário indisponível. Atualize a página.')
+ check(!c.busy.some(x=>overlaps(x,b))&&(!c.limited||c.available.includes(b.date)),'Horário indisponível. Atualize a página.')
  return {date:b.date,format:b.format,maps:b.maps}
 }
 const eid=r=>'scr84_'+r.id
@@ -76,7 +98,7 @@ async function agenda(db,r,remove=false){
   await db.query('delete from lunar.veto where id=$1',[r.match.room])
  }else{
   const [date,time]=r.match.date.split('T')
-  check(!event&&!data.events.some(e=>e.date===date&&e.time===time),'Horário ocupado.')
+  check(!event&&!data.events.some(e=>overlaps(r.match,{date:e.date+'T'+e.time?.slice(0,5),format:e.format})),'Horário ocupado.')
   const opponent=r.team.title.replace(/[<>&"'`]/g,'').trim()
   check(opponent,'Confira o nome do time.')
   event={id:eid(r),date,time,type:'Scrim',opponent,format:r.match.format,maps:r.match.maps.join(', '),advanceMinutes:15,sound:'celestial',confirmedIds:[],lineup:Array.from({length:5},()=>({agent:'Flex',playerName:''})),createdAt:Date.now()}
@@ -85,7 +107,7 @@ async function agenda(db,r,remove=false){
   await db.query('create table if not exists lunar.veto(id serial primary key,host uuid,one text unique,two text unique,ends timestamptz,body jsonb)')
   const codes=[0,1].map(()=>randomBytes(8).toString('hex').toUpperCase())
   const poolMaps=[...new Set([...r.match.maps,...'Abyss Bind Corrode Haven Lotus Summit Sunset'.split(' ')])].slice(0,7)
-  const body={format:r.match.format,teams:['Lunar Stars',opponent],maps:poolMaps,keys:[null,null],bans:[],turn:randomInt(2)}
+  const body={scrim88:r.id,format:r.match.format,teams:['Lunar Stars',opponent],maps:poolMaps,keys:[null,null],bans:[],turn:randomInt(2)}
   const room=(await db.query('insert into lunar.veto(one,two,ends,body) values($1,$2,$3,$4) returning id',[...codes.map(digest),new Date(stamp(r.match.date)+7200000),body])).rows[0].id
   Object.assign(r.match,{codes,room,poolMaps,home:true,away:false})
  }
@@ -103,14 +125,29 @@ async function change(db,b,actor){
  const pending=r.state==='Pendente',proposed=r.state==='Contraproposta',active=r.state==='Aceita'
  const conflict=()=>fail(409,'Pedido atualizado. Reabra a aba.')
  let event
+ if(['scrim.ready','ready','scrim.lobby'].includes(b.op)){
+  check(active&&m.room&&window88(m),'Disponível de 30 minutos antes até o fim previsto do treino.')
+  check(staff||m.away,'Confirme a presença primeiro.')
+  if(b.op==='scrim.lobby'){
+   if(!staff)fail(403,'Acesso restrito.')
+   check(typeof b.code==='string'&&/^[a-zA-Z0-9_-]{0,40}$/.test(b.code),'Confira o código do lobby.')
+   m.lobby=b.code
+  }else{
+   check(typeof b.ready==='boolean')
+   m[staff?'readyHome':'readyAway']=b.ready
+  }
+  await db.query('update lunar.scr82_requests set match=$2 where id=$1',[r.id,m])
+  return {ok:true}
+ }
  if(b.op==='scrim.retry'&&staff){
   if(!(r.mail==='Falhou'||r.mail==='Enviando'&&Date.now()-Date.parse(r.attempt)>300000))conflict()
  }else if(b.op==='scrim.cancel'||b.op==='cancel'){
   if(!pending&&!proposed&&!(active&&future(m.date)))conflict()
   if(active&&m.room)event=await agenda(db,r,true)
+  delete m.lobby
   r.state='Cancelada'
  }else if(b.op==='confirm'){
-  if(staff||!active||!m.room||!future(m.date)||m.away)conflict()
+  if(staff||!active||!m.room||(!future(m.date)&&!window88(m))||m.away)conflict()
   await db.query(`update lunar.scr82_requests set match=jsonb_set(match,'{away}','true') where id=$1`,[r.id])
   return {ok:true}
  }else if(b.op==='scrim.offer'&&staff){
@@ -170,6 +207,7 @@ async function staff(req){
    check(Number.isSafeInteger(offset)&&offset>=0)
    const {busy,...config}=await settings(db)
    const {rows}=await db.query("select r.*,a.role from lunar.scr82_requests r join lunar.scr82_accounts a using(email) order by id desc limit 21 offset $1",[offset])
+   await present88(db,rows,true)
    for(const {match} of rows){match.code=match.codes?.[0];delete match.codes}
    return {items:rows,config,maps}
   }
@@ -224,7 +262,7 @@ module.exports= (req,res)=>handler(async r=>{
   const user=(await db.query('select a.* from lunar.scr82_accounts a join lunar.scr82_sessions s using(email) where token=$1 and expires>now() for update of a',[digest(token)])).rows[0]
   if(!user)fail(401,'Entre de novo.')
   if(op==='exit'){await db.query('delete from lunar.scr82_sessions where token=$1',[digest(token)]);cookie('');return {ok:true}}
-  if(['cancel','confirm','answer'].includes(op))return change(db,b,user)
+  if(['cancel','confirm','answer','ready'].includes(op))return change(db,b,user)
   const {busy,...config}=await settings(db,op==='request')
   if(op==='save'){
    check(user.email===b.email,'Conta alterada. Atualize a página.')
@@ -235,11 +273,12 @@ module.exports= (req,res)=>handler(async r=>{
    if((await db.query("select to_regclass('lunar.lab81') as ready")).rows[0].ready&&(await db.query("select 1 from lunar.lab81 where kind='site' and not gone and body->>'open'='sim' and body->>'scrims'!='sim'")).rows.length)fail(409,'A Lunar pausou os pedidos de scrim.')
    check(user.email===b.email)
    check((b.rules??'')===config.rules&&(!config.rules||b.accept===true),'Leia e aceite as regras atuais. Atualize se necessário.')
-   const match={...validMatch(b,{busy,...config}),rules:config.rules}
+   const match={...preferences(b),...validMatch(b,{busy,...config}),rules:config.rules}
    check(!(await db.query("select 1 from lunar.scr82_requests where email=$1 and match->>'date'=$2 and state not in ('Recusada','Cancelada')",[user.email,b.date])).rows.length,'Você já tem um pedido nesse horário.')
    await db.query('insert into lunar.scr82_requests(email,team,match) values($1,$2,$3)',[user.email,user.team,match])
   }else check(op==='me')
   const {rows}=await db.query("select id,team->>'title' as title,case when state='Aceita' then team->>'logo' end as logo,match,state,created from lunar.scr82_requests where email=$1 order by id desc",[user.email])
+  await present88(db,rows,false)
   for(const {match} of rows){match.code=match.away?match.codes?.[1]:undefined;delete match.codes;delete match.warning}
   delete config.slots
   return {...user,items:rows,config}
@@ -248,3 +287,40 @@ module.exports= (req,res)=>handler(async r=>{
 })(req,res)
 module.exports.staff=staff
 module.exports.sendReminder=sendReminder
+async function prep88(db,m,b){
+ const rows=async(sql,...args)=>(await db.query(sql,args)).rows
+ if(!(await rows("select to_regclass('lunar.scr82_requests') as ok"))[0].ok)return {items:[]}
+ if(!(await rows("select to_regclass('lunar.plan88') as ok"))[0].ok){
+  await rows('select pg_advisory_xact_lock(881211)')
+  await rows('create table if not exists lunar.plan88(id integer primary key,doc jsonb not null,rev integer default 1)')
+ }
+ if(b.op==='prep88.save'){
+  check(Number.isInteger(b.id)&&Number.isInteger(b.rev))
+  const doc={}
+  for(const k of ['goals','plans','attention']){
+   check(typeof b[k]==='string'&&b[k].length<=3000&&!b[k].includes('\0'))
+   doc[k]=b[k]
+  }
+  const [r]=await rows("select id from lunar.scr82_requests where id=$1 and state='Aceita' for update",b.id)
+  if(!r)fail(409,'Confronto indisponível.')
+  const saved=b.rev?await rows('update lunar.plan88 set doc=$2,rev=rev+1 where id=$1 and rev=$3 returning rev',b.id,doc,b.rev):await rows('insert into lunar.plan88(id,doc) values($1,$2) on conflict do nothing returning rev',b.id,doc)
+  if(!saved.length)fail(409,'O plano mudou. Copie suas notas e atualize antes de salvar.')
+  return saved[0]
+ }
+ const items=await rows(`select r.id,r.team->>'title' as title,r.match->>'date' as date,r.match->>'training' as training,r.match->'maps' as maps,r.match->'finalMaps' as final,p.doc,p.rev
+ from lunar.scr82_requests r left join lunar.plan88 p on p.id=r.id where r.state='Aceita'
+ order by (r.match->>'date'>to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM-DD"T"HH24:MI')) desc,abs(extract(epoch from ((r.match->>'date')::timestamp - (now() at time zone 'America/Sao_Paulo')))) limit 80`)
+ const strategies=(await rows("select to_regclass('lunar.tactics') as ok"))[0].ok?
+ await rows("select id,doc->>'title' as title,doc->>'map' as map,doc->>'side' as side from lunar.tactics where owner=$1 or mode<>'private' order by changed desc",m.uid):[]
+ return {items,strategies}
+}
+module.exports.prep88=prep88
+module.exports.guardAgenda=(old,events)=>{
+ const linked=old.filter(e=>String(e.id).startsWith('scr84_'))
+ const slot=e=>({date:e.date+'T'+String(e.time).slice(0,5),format:e.format})
+ for(const e of events){
+  const prev=old.find(x=>x.id===e.id)
+  if(prev&&prev.date===e.date&&prev.time===e.time&&prev.format===e.format)continue
+  if(linked.some(x=>x.id!==e.id&&overlaps(slot(x),slot(e))))fail(409,'Esse período já está reservado para uma scrim.')
+ }
+}
