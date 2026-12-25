@@ -823,7 +823,9 @@ function visible(m){return studio69.permits(m)&&t>=m.t&&t<=m.end&&layers[m.type=
 function mark(m){
  const p=project(m),l=m.size*S,col=m.color,name=d.team[m.slot].name
  if(m.type==='skill'){
-  drawSkill(m,p,name)
+  c.save()
+  if(studio69.simulation()&&specFor(m).smoke)c.globalAlpha=clamp((m.end-t)/.8,0,1)
+  drawSkill(m,p,name);c.restore()
  }else if(paintable(m))ink59(m)
  else if(m.type==='text')return paper(m,p)
  else if(['spike','enemy'].includes(m.type))marker59(p,m.type)
@@ -858,6 +860,9 @@ function draw(){
   portrait(p,a.name,r,0,i)
  })
  overlay();draw61();studio69.paint()
+ if(workshop74&&!exporting)for(const peer of workshop74.peers){
+  const p=project(peer);disc(p,5,'#b270fa','#fff');label({x:p.x,y:p.y-14},String(peer.name).slice(0,18))
+ }
  if(room71?.dot){const q=project(room71.dot);disc(q,15,'#ff314444');disc(q,5,'#ff3144','white')}
  refreshStep();refresh66();$('tray59').hidden=!selected||!!drag||playing||!visible(selected);$('stamp').textContent=fmt(t)+' / 01:40';$('scrub').value=t
  if($('needle'))$('needle').style.left='calc('+t+'% + '+98*(1-t/100)+'px)'
@@ -1443,6 +1448,7 @@ function finish(e){
 function resetView(){pan={x:0,y:0};setZoom(1)}
 function setZoom(z){hide61();zoom=clamp(z,.7,4);$('scale').textContent=Math.round(zoom*100)+'%';request()}
 function replace(doc,record={}){
+ disconnect74()
  stop71();$('archive71').hidden=!record.mine
  studio69.reset()
  ruler=hover=null;pause();d=expandTeams(doc);meta=record;dirty=false;version++;undo=[];redo=[];slot=Math.max(0,d.team.findIndex(a=>!a.vacant));selected=null;t=0;rotation=initialAngle(d.map);resetView();mode('select')
@@ -1484,6 +1490,7 @@ async function library(){
  }catch(e){$('info').textContent=e.message}
 }
 async function sync(){
+ if(workshop74)return
  if(room71||$('shelf70')||studio69.active()||!meta.id||meta.mode==='private'||busy||readBusy||dirty||drag||playing||document.hidden||document.querySelector('#deck60[open]')||$('modal').open||document.activeElement?.matches('input,select'))return
  const old=meta,stamp=version
  readBusy=true
@@ -2115,6 +2122,98 @@ function draw61(){
 }
 
 // Optional analysis tools. Transient views never become part of the saved board.
+// Temporary workshop, independent from saved strategies and broadcast rooms.
+let workshop74=null
+function disconnect74(){
+ const w=workshop74
+ if(!w)return
+ clearTimeout(w.timer);w.badge.remove();workshop74=null;request()
+}
+function clean74(doc){
+ const {title,map,side,team,marks}=doc
+ const x=structuredClone({title,map,side,team,marks})
+ const ids=new Set()
+ for(const m of x.marks){
+  delete m.lineup
+  if(!m.key74||ids.has(m.key74))m.key74=crypto.randomUUID()
+  ids.add(m.key74)
+ }
+ return x
+}
+function merge74(base,local,remote){
+ const equal=(a,b)=>a===b||!!(a&&b&&typeof a==='object'&&typeof b==='object'&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k])))
+ function pick(a,b,c){
+  if(equal(a,b))return c
+  if(equal(a,c)||equal(b,c))return b
+  throw Error('Duas pessoas editaram o mesmo item. Sua versão ficou como rascunho. Salve antes de voltar à sala.')
+ }
+ // Two users may pick the same vacant slot. Move the local addition and its skills together.
+ for(let i=0;i<remote.team.length;i++){
+  if((!base.team[i]||base.team[i].vacant)&&local.team[i]&&!local.team[i].vacant&&!remote.team[i].vacant&&!equal(local.team[i],remote.team[i])){
+   const extra=Math.max(remote.team.length,local.team.length)
+   if(extra!==local.team.length)throw Error('Conflito de formação. Salve seu rascunho.')
+   local.team.push({...local.team[i],enemy:rival72(i)})
+   local.team[i]=base.team[i]
+   for(const m of local.marks)if(m.slot===i&&!base.marks.some(a=>a.key74===m.key74))m.slot=extra
+  }
+ }
+ const out={...remote}
+ for(const k of ['title','side','category'])out[k]=pick(base[k],local[k],remote[k])
+ out.team=Array.from({length:Math.max(local.team.length,remote.team.length)},(_,i)=>pick(base.team[i],local.team[i],remote.team[i]))
+ const maps=[base,local,remote].map(x=>new Map(x.marks.map(m=>[m.key74,m])))
+ out.marks=Array.from(new Set(maps.flatMap(m=>[...m.keys()])),k=>pick(...maps.map(m=>m.get(k)))).filter(Boolean)
+ if(out.marks.some(m=>m.type==='skill'&&out.team[m.slot]?.vacant))throw Error('Conflito de agente. Salve seu rascunho antes de voltar.')
+ return out
+}
+async function group74(){
+ const list=dialog('Edição em grupo','Toda a equipe aprovada pode editar. A sala usa uma cópia sem fotos de lineup ou instruções privadas. Salve na biblioteca antes de sair. Expira após 2 horas sem atividade.')
+ const open=async id=>{
+  if(!id&&dirty&&!confirm('Abrir a cópia sem lineups, planos e instruções privadas? Para preservar dados ainda não salvos, cancele e salve primeiro.'))return
+  if(id&&!leave())return
+  const original=d,v=version
+  const r=await api(id?{op:'lab.sync',id}:{op:'lab.syncNew',doc:clean74(d)})
+  if(d!==original||v!==version)return tell('A estratégia mudou. Reabra a sala.')
+  $('modal').close();replace(structuredClone(r.doc));dirty=true
+  const badge=button($('stage'),'Em grupo · Sair',async()=>{
+   if(!confirm('Sair e manter a prancheta como rascunho?'))return
+   disconnect74()
+   if(r.mine&&confirm('Encerrar a sala também para o time?'))try{await api({op:'lab.syncEnd',id:r.id})}catch(e){tell(e.message)}
+  })
+  badge.style.cssText='position:absolute;bottom:55px;left:8px;background:#5739ad;color:white;padding:8px;border-radius:20px;z-index:3'
+  const w=workshop74={badge,peers:[],base:r.doc,rev:r.rev}
+  async function tick(){
+   if(workshop74!==w)return
+   try{
+    if(drag||document.hidden||busy||$('modal').open)return
+    const stamp=version
+    const sentCached=stamp===w.checked
+    if(!d.title.trim()){badge.textContent='Dê um nome · Sair';return}
+    const sent=sentCached?w.base:clean74(d)
+    if(!sentCached)d.marks.forEach((m,i)=>m.key74=sent.marks[i].key74)
+    const push=!sentCached&&JSON.stringify(sent)!==JSON.stringify(w.base)
+    const res=await api({op:'lab.sync',id:r.id,rev:w.rev,doc:push?sent:null,dot:w.point&&Date.now()-w.last<4800?w.point:null})
+    if(workshop74!==w)return
+    w.peers=res.peers;if(res.accepted||!push)w.checked=stamp
+    if(res.accepted){w.base=sent;w.rev=res.rev}
+    else if(res.doc&&!drag&&!busy&&!$('modal').open&&!document.activeElement?.matches('input,textarea,select')){
+     const merged=merge74(w.base,clean74(d),res.doc)
+     w.base=res.doc;w.rev=res.rev;w.checked=null
+     for(const m of merged.marks){const old=d.marks.find(a=>a.key74===m.key74);if(old?.lineup)m.lineup=old.lineup}
+     d=merged;selected=null;undo=[];redo=[];version++;dirty=true;render()
+    }
+    badge.textContent='Em grupo · '+(1+w.peers.length)+' · Sair';request()
+   }catch(e){disconnect74();tell(e.message);return}
+   finally{if(workshop74===w)w.timer=setTimeout(tick,document.hidden?3000:950)}
+  }
+  tick()
+ }
+ const add=(title,id)=>button(list,title,async e=>{const b=e.currentTarget;b.disabled=true;try{await open(id)}catch(err){$('info').textContent=err.message}finally{b.disabled=false}})
+ const entries=await api({op:'lab.syncList'})
+ add('Criar sala de edição')
+ for(const x of entries)add('Editar · '+x.title+' · '+x.map,x.id)
+}
+board.addEventListener('pointermove',e=>{if(workshop74){workshop74.point=pos(e);workshop74.last=Date.now()}})
+
 const studio69=(()=>{
  let quiz=null
  let view='',bar,focus=-1,count=5,dot,expiry,target,attempt,comparison=false,session,rec
@@ -2138,19 +2237,23 @@ const studio69=(()=>{
   view=key;bar.hidden=false;create(bar,'span',title);button(bar,'Sair',reset);request()
  }
  function allowed(i){
+  if(view==='exam')return false
   if(rival72(i)&&count<5&&d.team.slice(0,i+1).filter((p,j)=>!p.vacant&&rival72(j)).length>count)return false
   return !(view==='single'&&focus!==i||view==='practice'&&focus===i&&!comparison)
  }
  function permits(m){return (!view||allowed(m.slot))&&!(count<5&&m.type==='enemy')}
  function paint(){
   if(!view)return
+  if(view==='heat')heat74()
+  if(view==='exam'&&exam74?.at){disc(project(exam74.at),8,'#ff9786','#fff');disc(project(exam74.correct),6,'#6fffc4','#122')}
   if(view==='vision'&&target&&mask&&d.team[focus]&&!d.team[focus].vacant){
    const o=at(d.team[focus]),a=Math.atan2(target.y-o.y,target.x-o.x),p=project(o)
    c.save();c.beginPath();c.moveTo(p.x,p.y)
+   const fog=fog74()
    for(let j=-103;j<=103;j++){
     const r=a+j*Math.PI/360,x=Math.cos(r),y=Math.sin(r)
     let k=0
-    while(k<1415&&floorAt(o.x+x*k,o.y+y*k))k+=1.8
+    while(k<1415&&floorAt(o.x+x*k,o.y+y*k)&&!fog.some(m=>(m.x-o.x-x*k)**2+(m.y-o.y-y*k)**2<m.size*m.size))k+=1.8
     const b=project({x:o.x+x*k,y:o.y+y*k});c.lineTo(b.x,b.y)
    }
    c.closePath();c.fillStyle='#31eab644';c.fill();c.strokeStyle='#4adfba';c.stroke();c.restore()
@@ -2163,7 +2266,7 @@ const studio69=(()=>{
    }
   }
   if(dot){const p=project(dot);disc(p,14,'#ff31523a');disc(p,5,'#ff3152','white')}
-  if(view==='timer'||view==='video'){
+  if(view==='timer'||view==='video'||view==='sim'){
    let i=0
    label({x:W/2,y:H-18},fmt(t))
    for(const m of d.marks)if(m.type==='skill'&&visible(m)&&i<5){
@@ -2178,6 +2281,7 @@ const studio69=(()=>{
   if(e.type==='pointerdown')board.setPointerCapture(e.pointerId)
   else if(!board.hasPointerCapture(e.pointerId))return
   const p=pos(e)
+  if(view==='exam'){if(e.type==='pointerdown')answer74(p);return}
   if(view==='comment'){
    if(d.marks.length>=250)return tell('Limite de marcações atingido.')
    if(e.type!=='pointerdown')return
@@ -2332,10 +2436,12 @@ const studio69=(()=>{
  function download(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  }
- function video(){
+ function video(film=null){
   if(!window.MediaRecorder||!board.captureStream)throw Error('Este navegador não suporta gravação da prancheta.')
   const canvas=document.createElement('canvas');canvas.width=board.width&~1;canvas.height=board.height&~1
   const ctx=canvas.getContext('2d'),stream=canvas.captureStream(25),parts=[]
+  if(film?.mic)for(const track of film.mic.getAudioTracks())stream.addTrack(track)
+  let cx=canvas.width/2,cy=canvas.height/2,scale=1
   let recorder
   try{recorder=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(a=>a.stop());throw e}
   const old=t,map=d.map
@@ -2345,12 +2451,25 @@ const studio69=(()=>{
    if(parts.length)download(new Blob(parts,{type:recorder.mimeType}),'Lunar-'+map+(recorder.mimeType.includes('mp4')?'.mp4':'.webm'))
    else tell('O navegador não gravou o vídeo.')
   }
-  recorder.start();start('video','Gravando · sair para baixar');exporting=true
+  try{recorder.start()}catch(e){stream.getTracks().forEach(track=>track.stop());throw e};start('video','Gravando · sair para baixar');exporting=true
   let frame
-  rec={finish(){cancelAnimationFrame(frame);rec=null;exporting=false;seek(old);if(recorder.state!=='inactive')recorder.stop()}}
+  rec={finish(){film?.mic?.getTracks().forEach(track=>track.stop());cancelAnimationFrame(frame);rec=null;exporting=false;seek(old);if(recorder.state!=='inactive')recorder.stop()}}
   recorder.onerror=reset
   function capture(){
-   ctx.fillStyle='#172635';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(board,0,0,canvas.width,canvas.height)
+   ctx.fillStyle='#172635';ctx.fillRect(0,0,canvas.width,canvas.height);if(!film)ctx.drawImage(board,0,0,canvas.width,canvas.height)
+   else{
+    let active=null
+    for(const m of d.marks)if(m.type==='skill'&&visible(m)&&(!active||active.t<m.t))active=m
+    const p=active?project(active):{x:W/2,y:H/2}
+    scale+=((active?1.38:1)-scale)*.08
+    const w=canvas.width/scale,h=canvas.height/scale
+    cx+=(p.x/W*canvas.width-cx)*.08;cy+=(p.y/H*canvas.height-cy)*.08
+    ctx.drawImage(board,clamp(cx-w/2,0,canvas.width-w),clamp(cy-h/2,0,canvas.height-h),w,h,0,0,canvas.width,canvas.height)
+    const size=Math.max(15,canvas.height*.042)
+    ctx.fillStyle='#121328e0';ctx.fillRect(0,0,canvas.width,size*2)
+    ctx.fillStyle='white';ctx.font='bold '+size+'px system-ui'
+    ctx.fillText(fmt(t)+'  /  '+(active?(film.names[active.slot]||d.team[active.slot].name)+' · '+skillName(active):d.title),12,size*1.34,canvas.width-25)
+   }
    if(!playing)return reset()
    frame=requestAnimationFrame(capture)
   }
@@ -2469,7 +2588,210 @@ const studio69=(()=>{
    if(leave()){replace(doc);changed();close()}
   })
  }
+ let exam74,territory74
+ function fog74(){
+  return d.marks.filter(m=>m.type==='skill'&&t>=m.t&&t<m.end&&specFor(m).smoke)
+ }
+ function clear74(a,b,fog){
+  if(fog.some(m=>segment(m,a,b)<m.size))return false
+  const n=Math.ceil(dist(a,b)/3)
+  for(let i=1;i<n;i++)if(!floorAt(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false
+  return true
+ }
+ function heat74(){
+  if(!mask)return
+  const key=[d.map,version,Math.floor(t*3)].join()
+  if(territory74?.key!==key){
+   const fog=fog74(),cells=[],players=d.team.flatMap((a,i)=>a.vacant?[]:[{p:at(a),side:rival72(i)?2:1}])
+   for(let x=7;x<1000;x+=14)for(let y=7;y<1000;y+=14){
+    if(!floorAt(x,y))continue
+    let seen=0
+    for(const {p,side} of players)if(!(seen&side)&&dist(p,{x,y})<32*unit()&&clear74(p,{x,y},fog))seen|=side
+    cells.push({x,y,seen})
+   }
+   territory74={key,cells}
+  }
+  const r=S*7
+  for(const cell of territory74.cells){
+   const p=project(cell);c.fillStyle=['#65658044','#20eca77d','#ff395b88','#ffbe24aa'][cell.seen];c.fillRect(p.x-r,p.y-r,2*r,2*r)
+  }
+ }
+ function audit74(){
+  const box=dialog('Detector de falhas','Indícios em 2D. Confira cada sugestão no mapa. Considera apoio aliado num raio de 18 m e diferença de 4 s entre chegadas.')
+  const issues=[]
+  const add=(time,text)=>issues.push([time,text])
+  const sm=d.marks.filter(m=>m.type==='skill'&&specFor(m).smoke&&!rival72(m.slot))
+  for(const [i,a] of sm.entries())for(const b of sm.slice(i+1)){
+   if(Math.max(a.t,b.t)>=Math.min(a.end,b.end))continue
+   const gap=dist(a,b)-a.size-b.size
+   if(gap<-.6*unit()||gap>0&&gap<3*unit())add(Math.max(a.t,b.t),(gap<0?'Sobreposição ':'Vão ')+metres(Math.abs(gap))+' · '+skillName(a)+' / '+skillName(b))
+  }
+  const allies=d.team.filter((p,i)=>!p.vacant&&!rival72(i))
+  for(const a of allies)for(const p of a.path.slice(1)){
+   const others=allies.filter(z=>z!==a)
+   const fog=d.marks.filter(m=>m.type==='skill'&&specFor(m).smoke&&m.t<=p.t&&p.t<m.end)
+   if(!others.some(z=>{const q=positionAt(z,p.t);return dist(q,p)<18*unit()&&clear74(q,p,fog)}))add(p.t,a.name+' · chegada sem apoio visível próximo')
+   const late=others.find(z=>z.path.some(q=>dist(q,p)<8*unit()&&q.t-p.t>4&&q.t-p.t<13))
+   if(late)add(p.t,a.name+' · '+late.name+' chega mais de 4 s depois')
+  }
+  if(!issues.length)create(box,'p',allies.length?'Nenhum alerta entre os eventos analisados.':'Coloque agentes e registre rotas primeiro.')
+  for(const [time,text] of issues.sort((a,b)=>a[0]-b[0]).slice(0,80))action(box,fmt(time)+' · '+text,()=>{close();seek(time)})
+ }
+ function examMenu74(){
+  const box=dialog('Prova tática','Memorize a posição no tempo atual e onde usar cada habilidade. Na prova, toque no mapa para responder. Tolerância de 3 m.')
+  d.team.forEach((a,i)=>{
+   if(a.vacant)return
+   action(box,a.name+' · '+(rival72(i)?'Inimigo':'Aliado')+' '+(i+1),()=>{
+    start('exam','Prova');focus=i
+    exam74={hits:0,n:0,items:[{p:at(a),text:a.name+' · posição '+fmt(t)},...d.marks.filter(m=>m.type==='skill'&&m.slot===i).sort((a,b)=>a.t-b.t).map(m=>({p:m,text:skillName(m)+' · '+fmt(m.t)}))]}
+    bar.firstChild.textContent=exam74.items[0].text
+   })
+  })
+ }
+ function answer74(p){
+  const q=exam74,item=q.items[q.n]
+  if(!item||q.wait)return
+  q.wait=true;const error=dist(p,item.p)/unit();q.hits+=Number(error<=3)
+  q.at=p;q.correct=item.p;request()
+  bar.firstChild.textContent=(error<=3?'Acertou':'Revise')+' · '+error.toFixed(1)+' m · '+q.hits+'/'+(++q.n)
+  if(q.n<q.items.length)button(bar,'Próxima',e=>{q.wait=false;q.at=null;e.currentTarget.remove();bar.firstChild.textContent=q.items[q.n].text;request()})
+ }
+ const input74=(root,title,value='',tag='input')=>{
+  create(root,'small',title);const n=create(root,tag);n.value=value;n.placeholder=n.ariaLabel=title;n.maxLength=500;n.style.width='100%';return n
+ }
+ function branches74(anti=false){
+  const prop=anti?'rivals74':'plans74'
+  const box=dialog(anti?'Biblioteca de anti-strats':'Cenários condicionais','Guarde aqui a formação, rotas e ações atuais. Edite a prancheta para registrar outra opção. Salve a estratégia para manter os planos.')
+  const title=input74(box,anti?'Adversário e composição':'Se acontecer…')
+  const notes=input74(box,anti?'Tendências e resposta':'Então executar…','','textarea')
+  const items=Array.isArray(d[prop])?d[prop]:[]
+  if(anti&&window.frameElement?.connect)action(box,'Consultar outros adversários',async()=>{
+   const opponents=await api({op:'lab.rivals'})
+   if(!opponents.length)return create(box,'p','Salve a primeira estratégia com uma anti-strat.')
+   for(const a of opponents){
+    create(box,'strong',a.map+' · '+a.title);create(box,'p',a.notes)
+    action(box,'Abrir estratégia · '+a.strategy,async()=>{
+     if(!leave())return
+     const {doc,...info}=await api({op:'read',id:a.id})
+     replace(doc,info);branches74(true)
+    })
+   }
+  })
+  action(box,'Registrar plano atual',()=>{
+   if(!title.value.trim()||title.value.length>70)throw Error('Use de 1 a 70 caracteres no primeiro campo.')
+   const data={title:title.value,notes:notes.value,team:structuredClone(d.team),marks:clean74(d).marks,side:d.side,map:d.map,time:t}
+   if(JSON.stringify(d).length+JSON.stringify(data).length>98000)throw Error('Estratégia grande. Use outra cópia.')
+   snapshot();d[prop]=[...items,data];branches74(anti)
+  })
+  items.forEach((x,i)=>{
+   create(box,'strong',x.title);create(box,'p',x.notes)
+   action(box,'Aplicar e reproduzir · '+fmt(x.time),()=>{
+    if(!confirm('Substituir posições e marcações atuais pelo plano? Você pode desfazer.'))return
+    snapshot();Object.assign(d,structuredClone({team:x.team,marks:x.marks,side:x.side}));slot=0;selected=null;mode('select');render();close();seek(x.time);$('play').click()
+   })
+   action(box,'Remover plano',()=>{snapshot();d[prop]=items.filter(y=>y!==x);branches74(anti)})
+  })
+ }
+ function economy74(round=0){
+  const box=dialog('Economia','Simule compras por round. Confira os preços no jogo e ajuste os créditos e utilitários manualmente.')
+  const rounds=Array.isArray(d.buys74)?d.buys74:[]
+  const fields=[],total=create(box,'strong')
+  const chooser=create(box,'select')
+  for(let i=0;i<=rounds.length;i++)chooser.add(new Option(i===rounds.length?'Novo round':'Round '+(i+1),i))
+  chooser.value=round;chooser.onchange=()=>economy74(+chooser.value)
+  const calc=()=>{
+   let sum=0
+   for(const {money,gun,armor,skills,result} of fields){
+    const cost=+gun.value + +armor.value + +skills.value
+    sum+=cost;result.textContent='Compra '+cost+' · saldo '+(+money.value-cost)
+   }
+   total.textContent='Investimento da equipe · '+sum
+  }
+  const select=(choices,val)=>{const s=create(box,'select');for(const [k,v] of Object.entries(choices))s.add(new Option(k+' · '+v,v));s.value=val;return s}
+  const allies=d.team.filter((a,i)=>!a.vacant&&!rival72(i))
+  for(const [i,a] of (allies.length?allies:[{name:'Jogadora'}]).entries()){
+   const r=rounds[round]?.[i]||{}
+   create(box,'strong',a.name)
+   const money=input74(box,'Créditos',r.money??800),gun=select({'Classic':0,Ghost:500,Sheriff:800,Spectre:1600,'Vandal / Phantom':2900,Operator:4700},r.gun||0)
+   const armor=select({'Sem escudo':0,Leve:400,Regenerativo:650,Pesado:1000},r.armor||0),skills=input74(box,'Habilidades e extras',r.skills||0)
+   for(const n of [money,skills]){n.type='number';n.min=0;n.max=9000}
+   fields.push({money,gun,armor,skills,result:create(box,'p')})
+  }
+  for(const el of box.querySelectorAll('input,select'))el.oninput=calc
+  calc()
+  action(box,'Guardar round na estratégia',()=>{
+   const data=fields.map(({money,gun,armor,skills})=>{
+    if(!money.checkValidity()||!skills.checkValidity())throw Error('Confira os valores.')
+    return {money:+money.value,skills:+skills.value,gun:+gun.value,armor:+armor.value}
+   })
+   snapshot();d.buys74=rounds.slice();d.buys74[round]=data;close();tell('Round registrado. Salve a estratégia.')
+  })
+ }
+ async function compare74(){
+  const box=dialog('Comparar estratégias','Escolha outra estratégia ou um plano desta prancheta. A comparação usa a mesma escala de tempo.')
+  const rows=[...local63.map(doc=>({title:doc.title,doc})),...[...(d.plans74||[]),...(d.rivals74||[])].map(doc=>({title:doc.title,doc}))]
+  if(window.frameElement?.connect)rows.push(...await api({op:'list'}))
+  if(!rows.length)create(box,'p','Salve um cenário condicional primeiro.')
+  for(const row of rows)action(box,row.title,async()=>{
+   const docs=[d,row.doc||(await api({op:'read',id:row.id})).doc]
+   const imgs=await Promise.all(docs.map(async a=>{const im=new Image();im.src='/t-'+a.map+'.png';await im.decode();return im}))
+   box.replaceChildren()
+   const group=create(box,'div');group.style.cssText='display:flex;gap:4px'
+   const canvases=docs.map(a=>{
+    const cell=create(group,'div');cell.style.width='49%';create(cell,'strong',a.title)
+    const cv=create(cell,'canvas');cv.width=cv.height=600;cv.style.cssText='position:static;height:auto;pointer-events:none;width:100%;background:#111b2b;border-radius:12px';return cv
+   })
+   const time=create(box,'input');time.type='range';time.min=0;time.max=100;time.step=.05;time.value=0;time.style.width='100%'
+   const stamp=create(box,'strong')
+   function update(){
+    const sec=+time.value;stamp.textContent=fmt(sec)
+    docs.forEach((a,i)=>{
+     const g=canvases[i].getContext('2d');g.clearRect(0,0,600,600);g.save();g.scale(.6,.6)
+     g.translate(500,500);const angle=initialAngle(a.map)*Math.PI/2;g.rotate(angle);g.translate(-500,-500)
+     g.drawImage(imgs[i],0,0,1000,1000)
+     const portrait74=(p,n,j,r)=>{g.save();g.translate(p.x,p.y);g.rotate(-angle);g.fillStyle='#182039';g.fillRect(-r,-r,r*2,r*2);g.drawImage(atlas,j*96,agents[n][0]*96,96,96,-r,-r,r*2,r*2);g.restore()}
+     for(const m of a.marks)if(m.t<=sec&&m.end>=sec){
+      g.strokeStyle=m.color;g.lineWidth=6;g.beginPath();g.moveTo(m.x,m.y)
+      for(const p of m.points)g.lineTo(p.x,p.y)
+      if(m.type==='skill'){
+       const n=a.team[m.slot].name,s=preset(n,m.skill,a.map);g.strokeStyle=effect72(n,m.skill)
+       if(s.shape==='o'){g.beginPath();g.arc(m.x,m.y,m.size,0,Math.PI*2)}
+       else if(!m.points.length){const e=tipOf(m);g.lineTo(e.x,e.y)}
+       portrait74(m,n,m.skill+1,21)
+      }else if(m.type==='circle')g.arc(m.x,m.y,m.size,0,Math.PI*2)
+      else if(!m.points.length){g.fillStyle=m.color;g.fillRect(m.x-10,m.y-10,20,20)}
+      g.stroke()
+     }
+     for(const p of a.team)if(!p.vacant)portrait74(positionAt(p,sec),p.name,0,32)
+     g.restore()
+    })
+   }
+   let run=false,last=0
+   function animate(now){
+    if(!run||!group.isConnected||!$('modal').open)return
+    if(now-last>=50){time.value=+time.value+(now-last)/1000;last=now;update()}
+    if(+time.value<100)requestAnimationFrame(animate);else run=false
+   }
+   time.oninput=update;update()
+   let frame
+   button(box,'Reproduzir / pausar',()=>{run=!run;if(run){if(+time.value>=100)time.value=0;last=performance.now();frame=requestAnimationFrame(animate)}else cancelAnimationFrame(frame)})
+  })
+ }
+ function film74(narrate){
+  const box=dialog(narrate?'Apresentação narrada':'Replay cinematográfico',narrate?'Ao iniciar, permita o microfone. A gravação fica no aparelho. Use Sair para baixar.':'A câmera acompanha a última habilidade e destaca quem executou. Sair encerra e baixa o vídeo.')
+  const names=d.team.map((p,i)=>p.vacant?null:input74(box,p.name+' · '+(i+1),p.name))
+  action(box,'Iniciar gravação',async()=>{
+   if(!window.MediaRecorder||!board.captureStream||narrate&&!navigator.mediaDevices?.getUserMedia)throw Error('Gravação indisponível neste navegador.')
+   const mic=narrate?await navigator.mediaDevices.getUserMedia({audio:true}):null
+   try{
+    if(!box.isConnected||!$('modal').open||!names.every(n=>!n||n.isConnected)){mic?.getTracks().forEach(tr=>tr.stop());return}
+    video({mic,names:names.map(n=>n?.value.slice(0,30))})
+   }catch(e){mic?.getTracks().forEach(tr=>tr.stop());throw e}
+  })
+ }
+
  function menu(){
+  if(workshop74)return tell('Saia da edição em grupo para usar o Estúdio.')
   if(room71)return tell('Encerre a sala para usar as outras apresentações.')
   hideDrawer();$('rail57').classList.remove('open')
   reset()
@@ -2479,6 +2801,7 @@ const studio69=(()=>{
    const grid=create(box,'div');grid.className='grid69'
    for(const [text,fn] of Object.entries(items))action(grid,text,fn)
   }
+  section('Preparação',{'Edição em grupo':group74,'Simular round':()=>{start('sim','Simulação');seek(0);$('play').click()},'Detector de falhas':audit74,'Visão com smokes':()=>choose('vision'),'Cenários condicionais':()=>branches74(),'Prova tática':examMenu74,'Comparar estratégias':compare74,'Replay cinematográfico':()=>film74(false),'Anti-strats':()=>branches74(true),'Economia':()=>economy74(),'Controle territorial':()=>start('heat','32 m · verde aliadas · vermelho rivais · amarelo disputa · cinza livre'),'Apresentação narrada':()=>film74(true)})
   section('Sala ao vivo',{'Criar sala':()=>rooms71(true),'Entrar na sala':()=>rooms71()})
   section('Explicar',{'Apresentar versão salva':present,'Ver apresentações':rooms,'Laser':()=>start('laser','Toque para apontar'),'Adversários':()=>{start('fog','Adversários');reveal()},'Comentar':()=>start('comment','Toque no mapa'),'Visão 2D':()=>choose('vision')})
   section('Ensaiar',{'Visão individual':()=>choose('single'),'Treinar posição':()=>choose('practice'),'Cronômetro':schedule,'Lineups':()=>{
@@ -2512,7 +2835,7 @@ const studio69=(()=>{
   bar=create($('stage'),'div');bar.id='bar69';bar.hidden=true
   for(const key of ['pointerdown','pointermove'])board.addEventListener(key,point,true)
  }
- return {active:()=>!!view,init,reset,paint,allowed,permits,lineup,speed:()=>view==='watch'?session?.speed:null}
+ return {simulation:()=>view==="sim",active:()=>!!view,init,reset,paint,allowed,permits,lineup,speed:()=>view==='watch'?session?.speed:null}
 })()
 
 const brand70='<svg viewBox="0 0 40 40" width="32" height="32" fill="currentColor" aria-hidden="true"><path d="M22 2A18 18 0 1 0 38 22 15 15 0 1 1 22 2"/><path d="M29 0Q29 10 19 11Q29 12 29 22Q30 12 40 11Q30 10 29 0"/></svg> Lunar Tactics'
@@ -2924,6 +3247,7 @@ async function connect71(id){
  poll()
 }
 function rooms71(createRoom=false){
+ if(workshop74)return tell('Saia da edição em grupo antes de transmitir.')
  if(room71)return tell('Encerre a sala atual antes de abrir outra.')
  if(!window.frameElement?.connect){const list=dialog('Sala da equipe','Para entrar ou criar uma sala, abra o Lunar Tactics pelo menu Comps da Lunar.');button(list,'Ir para a Lunar',()=>location.href='/');return}
  const box=dialog('Sala da equipe','O coach ou a liderança pode transmitir a prancheta. Para assistir, escolha uma sala.')
@@ -3196,6 +3520,7 @@ body #bar69 span{max-width:125px;line-height:1.1}
  bind('stamp',()=>$('time').classList.toggle('expand'))
  bind('add',()=>{if(d.team[slot].vacant)return roster(slot);pause();mode('route');selected=null;inspector()})
  $('map').onchange=e=>{
+  if(workshop74){tell('Saia da sala para trocar o mapa.');return e.target.value=d.map}
   if((d.marks.length||d.team.some(a=>a.path.length>1))&&!confirm('Limpar rotas e marcações para trocar de mapa?'))return e.target.value=d.map
   snapshot();const next=fresh72(e.target.value,d.side,d.team)
   d={...next,title:d.title};selected=null;rotation=initialAngle(d.map);seek(0);resetView();render()

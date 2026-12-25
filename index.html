@@ -965,7 +965,12 @@ body :is(#app-shell #my-profile-editor-box,#player-view-modal>div).tintedLS :is(
             <!-- ==================== ABA 4: COMPOSIÇÕES POR MAPA (COMPS) ==================== -->
             <section id="tab-comps" class="hidden space-y-4">
                 <button class="btn-lunar w-full" onclick="openTactics()">✦ &nbsp; Lunar Tactics &nbsp; ↗</button>
-                <!-- Criar Pasta de Mapa -->
+                <div class="flex gap-2 flex-wrap">
+<button class="team-tool" onclick="training74('note')">Caderno do coach</button>
+<button class="team-tool" onclick="training74('vod')">VOD Review</button>
+<button class="team-tool" onclick="training74('study')">Sala de estudo</button>
+</div>
+<!-- Criar Pasta de Mapa -->
                 <div class="moon-card rounded-3xl p-4 space-y-3">
                     <div class="flex items-center justify-between">
                         <div>
@@ -2374,6 +2379,118 @@ function leadershipRole(user,roles=[]){
             syncPushSubscription();
             window.teamHub?.check()
         }
+
+async function training74(kind){
+ if(!activeUserId||isCurrentUserTryout()||!contaAtual)return
+ const owner=contaAtual,profile=activeUserId,box=document.createElement('dialog')
+ box.id='training74'
+ document.body.append(box)
+ const el=(p,k,text)=>{const n=document.createElement(k);p.append(n);if(text!=null)n.textContent=text;return n}
+ el(box,'style',`#training74{position:fixed;inset:0;margin:auto;width:min(96vw,690px);max-height:90dvh;overflow:auto;padding:18px;border-radius:22px;background:#17151f;color:#faf8ff;border:1px solid #867ca5;font-size:15px;overflow-wrap:anywhere}#training74::backdrop{background:#090715b8}#training74 :is(input,textarea,select,button){border-radius:12px;padding:10px;color:inherit;background:#302b41;max-width:100%;margin:4px 3px 4px 0}#training74 :is(input,textarea,select){width:100%}#training74 button{background:#c3afff;color:#171420;font-weight:600}#training74 article{padding:13px;border:1px solid #675e79;border-radius:15px;margin-top:12px}#training74 p{white-space:pre-wrap;margin:9px 0}#training74 a{color:#ccbaff;text-decoration:underline}#training74 small{display:block;color:#c9bfdf;margin:6px 0}`)
+ const run=(p,label,cb)=>{const b=el(p,'button',label);b.type='button';b.onclick=async()=>{b.disabled=true;try{await cb()}catch(e){msg.textContent=e.message;msg.scrollIntoView({block:'nearest'})}finally{b.disabled=false}};return b}
+ run(box,'Fechar',()=>box.close()).style.float='right'
+ el(box,'h2',{note:'Caderno do coach',study:'Sala de estudo',vod:'VOD Review'}[kind]).style.cssText='font-size:21px;font-weight:bold;margin:8px 0 20px'
+ const msg=el(box,'p','Carregando…'),form=el(box,'div'),list=el(box,'div')
+ const field=(p,label,tag='input')=>{const x=el(p,tag);x.placeholder=label;x.ariaLabel=label;return x}
+ let blob
+ const guard=setInterval(()=>{if(profile!==activeUserId||owner!==contaAtual||!box.isConnected){clearInterval(guard);box.close()}},300)
+ box.onclose=()=>{clearInterval(guard);if(blob)URL.revokeObjectURL(blob);box.remove()}
+ box.showModal()
+ async function call(op,data={}){
+  if(profile!==activeUserId||owner!==contaAtual||!box.open)throw Error('Reabra o painel.')
+  const r=await fetch('/api/tactics',{method:'POST',headers:headers(owner.access_token),body:JSON.stringify({op:'lab.'+op,kind,...data})})
+  const result=await r.json()
+  if(!r.ok)throw Error(result.error||'Tente novamente.')
+  if(profile!==activeUserId||owner!==contaAtual||!box.open)throw Error('Sessão alterada.')
+  return result
+ }
+ try{
+ const {people,coach}=await call('me'),name=id=>people.find(p=>p.uid===id)?.name||'Integrante'
+ let filterPlayer
+ const picker=(label)=>{let s=field(form,label,'select');s.add(new Option(label,''));people.forEach(p=>s.add(new Option(p.name,p.uid)));return s}
+ const reload=async()=>{
+  const rows=await call('list'),answers=kind==='study'?await call('list',{kind:'answer'}):[]
+  list.replaceChildren();msg.textContent=rows.length?'':'Nenhum registro ainda.'
+  for(const {body:b,author,target,id,mine,created} of rows){
+   const a=el(list,'article')
+   a.dataset.player=b.player||target;if(filterPlayer?.value)a.hidden=filterPlayer.value!==a.dataset.player
+   el(a,'small',name(author)+' · '+new Date(created).toLocaleDateString('pt-BR'))
+   if(kind==='note')el(a,'strong',target==='private'?'Só eu · '+name(b.player):'Feedback para '+name(target))
+   if(kind==='vod'){
+    el(a,'strong',String(b.label||'Vídeo')+(target?' · '+name(target):''))
+    run(a,Math.floor(b.time/60)+'m '+Math.floor(b.time%60)+'s · Revisar',async()=>{
+     if(b.video!==videoId){
+      if(!/^https:\/\//i.test(b.video))throw Error('Abra o mesmo arquivo local antes de revisar.')
+      await loadVideo(b.video,b.video)
+     }
+     movie.pause();movie.currentTime=b.time;lines=structuredClone(b.lines);paint();wrap.scrollIntoView({block:'center'})
+    })
+   }
+   el(a,'p',b.text)
+   if(kind==='study'){
+    if(/^https:\/\//i.test(b.link)){let link=el(a,'a','Abrir material ↗');link.href=b.link;link.target='_blank';link.rel='noopener noreferrer'}
+    if(b.question)el(a,'p','Exercício · '+b.question)
+    const done=answers.filter(r=>r.target===id)
+    for(const r of done)el(a,'small',name(r.author)+' · '+r.body.text)
+    if(!done.some(r=>r.mine)){
+     const answer=b.question?field(a,'Sua resposta','textarea'):null
+     run(a,answer?'Responder e confirmar leitura':'Confirmar leitura',async()=>{
+      if(answer&&!answer.value.trim())throw Error('Digite sua resposta.')
+      await call('add',{kind:'answer',target:id,body:{text:answer?.value.trim()||'Leitura confirmada'}});await reload()
+     })
+    }
+   }
+   if(mine)run(a,'Excluir',async()=>{if(confirm('Excluir este registro'+(kind==='study'?' e as respostas':'')+'?')){await call('remove',{id});await reload()}})
+  }
+ }
+ let movie,wrap,lines=[],videoId,videoLabel,paint,loadVideo
+ if(kind==='vod'){
+  el(form,'small','Use um arquivo local ou link HTTPS direto para vídeo. A equipe verá o comentário, o desenho e o nome ou link. Arquivos locais precisam ser abertos por cada pessoa.')
+  const file=field(form,'Vídeo local');file.type='file';file.accept='video/*'
+  const url=field(form,'Link direto MP4 ou WebM')
+  wrap=el(form,'div');wrap.style.position='relative'
+  movie=el(wrap,'video');movie.controls=true;movie.playsInline=true;movie.style.cssText='width:100%;display:block';movie.referrerPolicy='no-referrer'
+  const canvas=el(wrap,'canvas');canvas.width=1000;canvas.height=600;canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none'
+  const ctx=canvas.getContext('2d')
+  paint=()=>{ctx.clearRect(0,0,1000,600);ctx.lineWidth=5;ctx.lineCap='round';ctx.strokeStyle='#ffba36';for(const line of lines){ctx.beginPath();for(const [x,y] of line)ctx.lineTo(x*1000,y*600);ctx.stroke()}}
+  loadVideo=async(src,id,label=id)=>{
+   videoId=null;lines=[];paint()
+   if(blob&&src!==blob){URL.revokeObjectURL(blob);blob=null}
+   await new Promise((ok,bad)=>{movie.onloadedmetadata=ok;movie.onerror=()=>bad(Error('Não foi possível abrir. Use um vídeo compatível.'));movie.src=src;movie.preload='metadata';movie.load()})
+   videoId=id;videoLabel=label
+  }
+  run(form,'Abrir vídeo',async()=>{const f=file.files[0];if(f){if(blob)URL.revokeObjectURL(blob);return loadVideo(blob=URL.createObjectURL(f),'file:'+f.size+':'+f.name,f.name)}
+   if(!/^https:\/\//i.test(url.value))throw Error('Escolha um arquivo ou informe um link direto HTTPS.')
+   await loadVideo(url.value,url.value)})
+  const draw=run(form,'Desenhar',()=>{movie.pause();const on=canvas.style.pointerEvents==='none';canvas.style.pointerEvents=on?'auto':'none';draw.textContent=on?'Finalizar desenho':'Desenhar'})
+  const point=e=>[Math.min(1,Math.max(0,e.offsetX/canvas.clientWidth)),Math.min(1,Math.max(0,e.offsetY/canvas.clientHeight))]
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);lines.push([point(e)])}
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)&&lines.length){lines.at(-1).push(point(e).map(x=>+x.toFixed(4)));paint()}}
+  run(form,'Limpar desenho',()=>{lines=[];paint()})
+  movie.onplay=()=>{lines=[];paint()}
+  const person=picker('Marcar jogadora (opcional)'),note=field(form,'Comentário no instante atual','textarea')
+  run(form,'Salvar comentário para a equipe',async()=>{
+   if(!videoId)throw Error('Abra o vídeo primeiro.')
+   movie.pause();await call('add',{target:person.value,body:{video:videoId,label:videoLabel,time:movie.currentTime,lines,text:note.value}});note.value='';await reload()
+  })
+ }else if(coach&&kind==='note'){
+  const person=picker('Escolha a jogadora'),text=field(form,'Feedback, metas e exercícios','textarea')
+  for(const priv of [true,false])run(form,priv?'Guardar só para mim':'Compartilhar com a jogadora',async()=>{
+   if(!person.value)throw Error('Escolha a jogadora.')
+   if(!priv&&!confirm('Compartilhar este feedback com '+name(person.value)+'?'))return
+   await call('add',{target:priv?'private':person.value,body:{text:text.value,player:person.value}});text.value='';await reload()
+  })
+  filterPlayer=person;person.onchange=()=>{for(const a of list.children)a.hidden=!!person.value&&a.dataset.player!==person.value}
+ }else if(coach){
+  const text=field(form,'Título e orientação de estudo','textarea'),link=field(form,'Link HTTPS do material (opcional)'),question=field(form,'Exercício (opcional)')
+  run(form,'Publicar para a equipe',async()=>{
+   if(link.value&&!/^https:\/\//i.test(link.value))throw Error('Use um link HTTPS.')
+   await call('add',{body:{text:text.value,link:link.value,question:question.value}});text.value=link.value=question.value='';await reload()
+  })
+ }
+ run(form,'Atualizar',reload);await reload()
+ }catch(e){msg.textContent=e.message}
+}
 
         function openTactics(){
             if(!activeUserId||isCurrentUserTryout()||campo('tacticFrame'))return
