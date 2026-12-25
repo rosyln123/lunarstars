@@ -55,11 +55,17 @@ async function api(op,data={}){
  return v
 }
 function reset(cls=''){main.className=cls;main.replaceChildren();notice('');window.scrollTo(0,0)}
+function spamTip(f){
+ const tip=node(f,'div')
+ tip.style.cssText='background:#f4f4f4;border-left:3px solid #111;border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5'
+ node(tip,'strong','O código não chegou? ')
+ tip.append('Confira a pasta de spam ou lixo eletrônico do seu e-mail.')
+}
 function gate(mode='',email='',role='',challenge=''){
  reset('gate');main.append(document.querySelector('template').content.cloneNode(true))
  const p=node(main,'section')
  node(p,'h1',challenge?'Seu código':mode||'Marcar scrim')
- node(p,'p',challenge?'Digite os 8 números enviados para '+email+'. O código vale por 10 minutos. Confira também o spam.':'Só o capitão ou dono cria a conta e inscreve o time. Os outros integrantes não precisam entrar.')
+ node(p,'p',challenge?'Digite os 8 números enviados para '+email+'. O código vale por 10 minutos.':'Só o capitão ou dono cria a conta e inscreve o time. Os outros integrantes não precisam entrar.')
  const f=node(p,'form')
  if(!mode){
   button(f,'Criar conta',()=>gate('Criar conta'),'primary')
@@ -70,9 +76,11 @@ function gate(mode='',email='',role='',challenge=''){
   const address=input(f,'E-mail do representante','email',email);address.autocomplete='email';address.maxLength=254
   const position=mode==='Criar conta'?input(f,'Você representa o time como',['','Capitão','Dono']):null
   node(f,'small','Use um e-mail que você acessa. O código de entrada e os resultados chegam por lá.')
+  spamTip(f)
   submit(f,'Receber código',async()=>gate(mode,address.value,position?.value,(await api('code',{email:address.value})).challenge))
   button(f,'Voltar',()=>gate())
  }else{
+  spamTip(f)
   const code=input(f,'Código de acesso');code.inputMode='numeric';code.pattern='[0-9]{8}';code.maxLength=8;code.autocomplete='one-time-code'
   submit(f,mode,async()=>{await api('verify',{challenge,code:code.value,role});await load()})
   button(f,'Alterar e-mail ou pedir novo código',()=>gate(mode,email))
