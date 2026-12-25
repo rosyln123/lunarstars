@@ -242,13 +242,84 @@ const smoke64={
  Clove:['#ffc5f1','#ca7ab2','#674980'],Cypher:['#e9f7ff','#95b8c6','#4d687c'],
  Miks:['#fff59d','#d8a638','#76512d']
 }
+// Paint only. Keep strategy coordinates and hit geometry independent of artwork.
+const sheet78=new Image(),tile78={Astra2:0,Gekko2:1,Omen1:2,Astra0:3}
+sheet78.onload=()=>request()
+sheet78.src='lunar-fx.webp'
+function detail78(s,r,col){
+ if(r<4)return
+ c.save();c.scale(r,r)
+ c.lineWidth=.045;c.strokeStyle=col;c.fillStyle=col
+ const ring=(rad,a,b)=>{c.beginPath();c.arc(0,0,rad,a,b);c.stroke()}
+ const id=s.key
+ if(/^(Chamber|Killjoy|Cypher|Veto)/.test(id)){
+  for(let i=0;i<4;i++){ring(.68,-.32,.32);c.fillRect(.55,-.04,.23,.08);c.rotate(Math.PI/2)}
+  ring(.22,0,7)
+ }else if(/^(Viper|Phoenix|Brimstone1|Sage|Vyse)/.test(id)){
+  for(let i=0;i<12;i++){
+   c.rotate(2.4);c.globalAlpha=.7
+   c.beginPath();c.ellipse(.18+i*.055,0,.08+i%3*.035,.074,i,false,7);c.fill()
+  }
+ }else if(/^(Raze|Tejo|Sova|Breach|Neon)/.test(id)){
+  for(let i=0;i<9;i++){
+   c.rotate(Math.PI*2/9);c.beginPath();c.moveTo(.18,-.1);c.lineTo(i%2?.62:.89,0);c.lineTo(.24,.08);c.fill()
+  }
+ }else{
+  for(let i=0;i<3;i++){c.rotate(2.094);ring(.72,-.66,.66);ring(.4,.22,1.55)}
+ }
+ c.restore()
+}
+const popup78=document.createElement('div')
+popup78.id='stack78'
+popup78.hidden=true
+popup78.style.cssText='position:fixed;z-index:99999;width:min(235px,90vw);max-height:45dvh;overflow:auto;background:#161828;color:white;padding:6px;border-radius:14px;box-shadow:0 6px 22px #0005'
+document.body.append(popup78)
+let focus78=null
+document.addEventListener('pointerdown',e=>{if(!popup78.contains(e.target))popup78.hidden=true},true)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')popup78.hidden=true})
+window.addEventListener('resize',()=>popup78.hidden=true)
+function stack78(g){
+ const items=[]
+ d.team.forEach((a,i)=>{
+  if(!a.vacant&&studio69.allowed(i)&&dist(at(a),g.point)*S<=agentRadius()+5)items.push({i})
+ })
+ for(const m of d.marks){
+  if(m.type!=='skill'||!visible(m))continue
+  const delta=dist(m,g.point)*S
+  if(delta<=skillRadius(m)+4||!compact73(m)&&(specFor(m).shape==='o'?delta<=m.size*S:proximity(g.point,m)<6))items.push({m,i:m.slot})
+ }
+ if(items.length<2)return false
+ hide61();popup78.replaceChildren()
+ for(const {m,i} of items){
+  const a=d.team[i],btn=document.createElement('button')
+  btn.textContent=(m?agents[a.name][2][m.skill][0]:a.name)+' · '+(rival72(i)?'Inimigo':'Aliado')+(m?' · '+m.t+'s':'')
+  btn.style.cssText='display:block;width:100%;min-height:42px;text-align:left;padding:7px 10px;border:0;border-radius:9px;background:#ffffff0d;color:white;font:500 13px system-ui;margin:2px 0;cursor:pointer'
+  btn.onclick=()=>{
+   popup78.hidden=true
+   if(d.team[i]!==a||m&&(!d.marks.includes(m)||!visible(m)))return
+   slot=i;selected=m||null;focus78=m||a;mode('select');inspector();request()
+   if(!m)show61(i)
+  }
+  popup78.append(btn)
+ }
+ popup78.hidden=false
+ popup78.style.left=clamp(g.x+24,5,innerWidth-popup78.offsetWidth-5)+'px'
+ popup78.style.top=clamp(g.y-popup78.offsetHeight-22,5,innerHeight-popup78.offsetHeight-5)+'px'
+ return true
+}
+
 function footprint64(m,s,name,r){
  const tint=effect72(name,m.skill),palette=smoke64[name],trap=s.key==='Chamber1'
  const enemy=rival72(m.slot)
  const edge=enemy?'#ff8394':s.smoke?palette[0]:trap?'#f2ce82':tint
  c.save()
  c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.clip()
- if(s.smoke){
+ const tile=tile78[s.key]
+ if(tile!=null&&sheet78.naturalWidth){
+  c.save();c.globalAlpha*=.87
+  c.drawImage(sheet78,tile%2*256,Math.floor(tile/2)*256,256,256,-r,-r,r*2,r*2)
+  c.restore()
+ }else if(s.smoke){
   const [light,body,depth]=palette
   const fog=c.createRadialGradient(-r*.32,-r*.52,0,0,0,r)
   fog.addColorStop(0,light+'de');fog.addColorStop(.52,body+'ed');fog.addColorStop(1,depth+'f2')
@@ -260,6 +331,10 @@ function footprint64(m,s,name,r){
   c.fillStyle=depth+'60';c.beginPath()
   c.moveTo(-1,.13);c.bezierCurveTo(-.46,1,.42,-.19,1,.45)
   c.bezierCurveTo(.18,.2,-.38,1.32,-1,.54);c.fill()
+  if(sheet78.naturalWidth){
+   c.globalCompositeOperation='soft-light'
+   c.drawImage(sheet78,0,256,256,256,-1,-1,2,2)
+  }
   c.restore()
  }else if(s.key==='Gekko2'){
   c.fillStyle='#83e93499';c.fillRect(-r,-r,2*r,2*r)
@@ -269,6 +344,7 @@ function footprint64(m,s,name,r){
   gradient.addColorStop(.83,tint+(s.key==='Viper3'?'bc':'50'))
   gradient.addColorStop(1,tint+'94')
   c.fillStyle=trap?'#fbc56e16':gradient;c.fillRect(-r,-r,2*r,2*r)
+  detail78(s,r,edge)
   if(trap)c.setLineDash([4,3])
  }
  // Stroke inside the clipped radius, even when zoomed out.
@@ -316,7 +392,21 @@ function drawSkill(m,p,name){
   const h=Math.max(2,w)
   c.fillRect(0,-h/2,l,h);c.strokeRect(0,-h/2,l,h)
   if(s.shape==='b')for(let j=1;j<4;j++)line([{x:j*l/4,y:-h/2},{x:j*l/4,y:h/2}],col)
-  if(s.shape==='r')line([{x:0,y:0},{x:l,y:0}],col,true,true)
+  if(s.shape==='r'){
+   c.save();c.beginPath();c.rect(0,-h/2,l,h);c.clip()
+   const steps=Math.min(12,Math.max(2,Math.round(l/30)))
+   c.globalAlpha*=.65
+   for(let i=1;i<=steps;i++){
+    const x=l*i/(steps+1),v=Math.min(l/(steps+1)*.45,h*.22)
+    c.beginPath()
+    if(name==='Fade')c.arc(x-v,0,h*.44,-1.25,1.25)
+    else if(name==='Breach'){
+     c.moveTo(x,-h/2);c.lineTo(x-v,-h*.13);c.lineTo(x+v,h*.09);c.lineTo(x,h/2)
+    }else{c.moveTo(x-v,-h*.38);c.lineTo(x,0);c.lineTo(x-v,h*.38)}
+    c.stroke()
+   }
+   c.restore();line([{x:0,y:0},{x:l,y:0}],col,true,true)
+  }
  }else if(s.shape==='pair'||s.shape==='cross'){
   for(let j=0;j<(s.shape==='pair'?2:4);j++){
    const y=s.shape==='pair'?(j-.5)*w:0
@@ -352,11 +442,13 @@ function drawSkill(m,p,name){
   c.save();c.translate(p.x,p.y);c.rotate(Math.PI/4)
   const r=clamp(skillRadius(m)*.55,4,12)
   c.fillStyle=col;c.strokeStyle=rival72(m.slot)?'#ff8195':'#162332'
-  c.fillRect(-r,-r,2*r,2*r);c.strokeRect(-r,-r,2*r,2*r);c.restore()
- }
- if(s.smoke&&m.type==='skill'){
-  const y=p.y+l+10
-  label({x:p.x,y:y>H-7?p.y-l-10:y},Math.max(0,Math.ceil(m.end-t))+'s','#fff',mobile.matches?12:11)
+  c.fillRect(-r,-r,2*r,2*r);c.strokeRect(-r,-r,2*r,2*r)
+  c.fillStyle='#11192a';c.beginPath()
+  if(m.skill===0)c.arc(0,0,r*.49,0,Math.PI*2)
+  if(m.skill===1)c.rect(-r*.65,-r*.18,r*1.3,r*.36)
+  if(m.skill===2)c.rect(-r*.42,-r*.42,r*.84,r*.84)
+  if(m.skill===3){c.rect(-r*.65,-r*.16,r*1.3,r*.32);c.rect(-r*.16,-r*.65,r*.32,r*1.3)}
+  c.fill();c.restore()
  }
  if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
 }
@@ -819,7 +911,7 @@ function mark(m){
  const p=project(m),l=m.size*S,col=m.color,name=d.team[m.slot].name
  if(m.type==='skill'){
   c.save()
-  if(studio69.simulation()&&specFor(m).smoke)c.globalAlpha=clamp((m.end-t)/.8,0,1)
+  if(studio69.simulation()&&specFor(m).smoke)c.globalAlpha*=clamp((m.end-t)/.8,0,1)
   drawSkill(m,p,name);c.restore()
  }else if(paintable(m))ink59(m)
  else if(m.type==='text')return paper(m,p)
@@ -847,7 +939,36 @@ function draw(){
   const pts=p.path.map(project);line(pts,route72(i),true,true)
   if(i===slot&&!playing&&pts.length>1)for(const q of pts)disc(q,4,route72(i),'#13111c')
  })
- d.marks.filter(visible).forEach(m=>{if(m!==drag?.target)mark(m)})
+ const areas=[],rest=[]
+ for(const m of d.marks)if(m!==drag?.target&&visible(m)){
+  if(m.type==='skill'&&!compact73(m)&&specFor(m).shape==='o')areas.push(m)
+  else rest.push(m)
+ }
+ // Larger fields underneath. A selected field is brought forward without moving it.
+ areas.sort((a,b)=>b.size-a.size)
+ const active=!playing&&!exporting&&areas.includes(selected)?selected:null
+ if(active)areas.push(...areas.splice(areas.indexOf(active),1))
+ const timers=[]
+ for(let i=0;i<areas.length;i++){
+  const m=areas[i]
+  c.save()
+  for(let j=0;j<i;j++){
+   const q=areas[j]
+   if(dist(q,m)<(q.size+m.size)*.82){c.globalAlpha=m===active ? .77 : .56;break}
+  }
+  mark(m);c.restore()
+  if(specFor(m).smoke)timers.push(m)
+ }
+ for(const m of rest)mark(m)
+ const labels=[]
+ for(const m of timers){
+  const p=project(m),l=m.size*S+11
+  let y=p.y+l>H-9?p.y-l:p.y+l
+  const dir=y>H/2?-1:1
+  while(labels.some(q=>Math.abs(q.x-p.x)<35&&Math.abs(q.y-y)<17))y+=dir*18
+  labels.push({x:p.x,y})
+  label({x:p.x,y},Math.max(0,Math.ceil(m.end-t))+'s','#fff',mobile.matches?12:11)
+ }
  if(drag?.brush)mark(drag.brush)
  d.team.forEach((a,i)=>{
   if(a.vacant||!studio69.allowed(i))return
@@ -881,6 +1002,7 @@ function restore(from,to){
  pause();to.push(JSON.stringify(d));const base=sideStart();d=JSON.parse(from.pop());if(!d.team[slot])slot=base;selected=null;mode('select');changed();render()
 }
 function mode(key){
+ popup78.hidden=true
  aim66=null
  hide61()
  hover=null;if(key!=='measure')ruler=null
@@ -1193,7 +1315,7 @@ function showDrawer(){if(mobile.matches){document.querySelector('aside').classLi
 function preferSkill65(hit,p,nearest){
  if(hit?.type!=='skill')return false
  const delta=dist(hit,p)*S
- return delta<nearest||delta<=Math.min(skillRadius(hit),agentRadius()*.72)
+ return nearest>agentRadius()&&delta<nearest
 }
 function grab65(p,touch){
  const extra=touch?10:5
@@ -1341,12 +1463,19 @@ function pick(e){
   if(node){drag.node=node;return}
  }
 
+ const chosen=focus78
+ focus78=null
  selected=null
  if(tool==='erase'){wipe(point);return}
  if(tool==='measure'){ruler=[point,point];request();return}
  if(tool==='select'){
   const near=d.team.map((p,i)=>p.vacant?Infinity:dist(at(p),point)*S+(sideStart(i)===sideStart()?0:.01)),min=Math.min(...near),i=min<=Math.max(18,agentRadius()+3)?near.indexOf(min):-1
-  if(i>=0&&!preferSkill65(hit,point,min)){slot=i;drag.person=d.team[i]}
+  const forced=chosen?.type==='skill'&&d.marks.includes(chosen)&&visible(chosen)&&
+   (dist(chosen,point)*S<skillRadius(chosen)+5||!compact73(chosen)&&(specFor(chosen).shape==='o'?dist(chosen,point)<=chosen.size:proximity(point,chosen)<6))
+  if(forced)hit=chosen
+  const ai=d.team.indexOf(chosen)
+  if(ai>=0&&dist(at(chosen),point)*S<=agentRadius()+5){slot=ai;drag.person=chosen}
+  else if(!forced&&i>=0&&!preferSkill65(hit,point,min)){slot=i;drag.person=d.team[i]}
   else if(hit){selected=hit;slot=hit.slot;drag.hit=hit;drag.orig=structuredClone(hit);board.style.cursor='grabbing'}
   else drag.kind='pan'
   inspector();request();return
@@ -1430,7 +1559,8 @@ function finish(e){
   }
  }
  if(drag.hit&&!drag.moved&&!['skill','arrow','pen'].includes(drag.hit.type)){showDrawer();$('props').scrollIntoView({block:'nearest'})}
- if(drag.person&&!drag.moved)show61(slot)
+ const stacked=!drag.moved&&(drag.person||drag.hit?.type==='skill')&&e.type==='pointerup'&&stack78(drag)
+ if(!stacked&&drag.person&&!drag.moved)show61(slot)
  if(drag.fresh&&tool!=='pen')mode('select')
  if(drag.hit||drag.handle)board.style.cursor=''
  drag=null;tracks();inspector();request()
@@ -1979,7 +2109,7 @@ function wait61(){
  timeout61=setTimeout(hide61,350)
 }
 function show61(i){
- if(aim66||i<0||tool!=='select'||playing||d.team[i].vacant)return
+ if(!popup78.hidden||aim66||i<0||tool!=='select'||playing||d.team[i].vacant)return
  clearTimeout(timeout61)
  if(over61===i)return
  over61=i
