@@ -225,6 +225,10 @@ module.exports=handler(async req=>{
     const old=(await db.query("select data,updated_at::text as version from moonval_state where id='main' for update")).rows[0]
     if(old.version!==b.version)fail(409,'A equipe fez outra alteração. Atualize e tente de novo.')
     const data=merge(structuredClone(old.data),b.data,m)
+    for(const e of old.data.events.filter(x=>String(x.id).startsWith('scr84_')&&Date.parse(x.date+'T'+x.time+'-03:00')>Date.now())){
+      const next=data.events.find(x=>x.id===e.id)
+      if(!next||['date','time','type','opponent','format'].some(k=>e[k]!==next[k]))fail(409,'Para cancelar ou remarcar, use Pedidos de scrim na Central.')
+    }
     for(const p of data.roster){
       const prior=old.data.roster.find(x=>x.id===p.id)
       if(prior?.gifVersion)p.gifVersion=prior.gifVersion

@@ -37,17 +37,17 @@ async function veto(db,b){
   let dirty=false
   if(!r.keys[i]){r.keys[i]=secret;dirty=true}
   const format=r.format||'MD1'
-  const isPick=()=>format==='MD3'&&[2,3].includes(r.bans.length)
+  const isPick=()=>['MD2','MD3'].includes(format)&&[2,3].includes(r.bans.length)
   if(b.op==='ban'||b.op==='pick'){
     if((b.op==='pick')!==isPick())fail(409,'A fase mudou. Confira a ação atual.')
-    if(!r.keys.every(Boolean)||r.turn!==i||r.maps.length<=1||r.bans.length!==b.step||!r.maps.includes(b.map))fail(409,'O turno mudou. Atualize a sala.')
+    if(r.series||!r.keys.every(Boolean)||r.turn!==i||r.maps.length<=1||r.bans.length!==b.step||!r.maps.includes(b.map))fail(409,'O turno mudou. Atualize a sala.')
     r.maps.splice(r.maps.indexOf(b.map),1)
     r.bans.push({i,map:b.map,op:b.op})
     r.turn=1-i
-    if(r.maps.length===1){
+    if(r.maps.length===1||format==='MD2'&&r.bans.length===4){
       r.attack=randomInt(2)
       r.series=r.bans.filter(x=>x.op==='pick').map(x=>({map:x.map,by:x.i,attack:randomInt(2)}))
-      r.series.push({map:r.maps[0],attack:r.attack})
+      if(format!=='MD2')r.series.push({map:r.maps[0],attack:r.attack})
     }
     dirty=true
   }
