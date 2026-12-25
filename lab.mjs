@@ -180,6 +180,7 @@ export async function lab(root,api,people,vod,veto,scrim){
      el(box,'b','#'+r.id+' · '+v.title+' · '+r.state)
      el(box,'p',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
      el(box,'small',r.role+' · '+r.email+' · recebido em '+new Date(r.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))
+     if(v.contact)el(box,'p','Contato do representante · '+v.contact)
      const info=el(box,'details')
      el(info,'summary','Elenco · '+v.players.length).style.cursor='pointer'
      for(const x of v.players){

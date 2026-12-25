@@ -87,7 +87,7 @@ function view(n){
  button(nav,'Sair',async()=>{await api('exit');user=null;gate()})
  const p=node(main,'section');node(p,'h1',labels[n]);node(p,'p',user.role+' · '+user.email)
  if(n===0)roster(p)
- if(n===1)request(p)
+ if(n===1){if(user.team?.contact)request(p);else{view(0);notice('Complete o contato do representante para solicitar a scrim.')}}
  if(n===2){
   button(p,'Solicitar scrim',()=>view(1),'primary')
   node(p,'p','Confira também o e-mail cadastrado. Toque em Pedidos para atualizar.')
@@ -103,6 +103,8 @@ function view(n){
 }
 function roster(p){
  const f=node(p,'form'),title=input(f,'Nome da equipe','text',user.team?.title);title.maxLength=60
+ const contact=input(f,'Discord do representante ou outra rede social','text',user.team?.contact);contact.placeholder='Ex. Discord @usuario'
+ node(f,'small','Prefira o Discord. Se usar outra rede, informe a rede e o @. A liderança da Lunar usará esse contato para combinar a partida.')
  node(f,'small','Cinco titulares obrigatórios. O sexto player e o coach são opcionais e independentes. Máximo de sete pessoas.')
  const slots=[]
  for(let slot=1;slot<=7;slot++){
@@ -128,11 +130,12 @@ function roster(p){
  const consent=input(f,'Tenho autorização para compartilhar os dados com a liderança da Lunar, inclusive dos responsáveis por menores quando aplicável. ','checkbox')
  submit(f,'Salvar time e continuar',async()=>{
   const players=slots.filter(x=>!x.toggle||x.toggle.checked).map(({fields,slot})=>({slot,...Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,k==='age'?Number(x.value):x.value]))}))
-  user=await api('save',{email:user.email,title:title.value,players,consent:consent.checked});view(1)
+  user=await api('save',{contact:contact.value,email:user.email,title:title.value,players,consent:consent.checked});view(1)
  })
 }
 function request(p){
  const f=node(p,'form')
+ node(f,'small','Contato do representante · '+user.team.contact)
  node(f,'b',user.team.title+' · '+user.team.players.length+' integrantes')
  node(f,'small',user.team.players.map(x=>x.nick).join('  /  '))
  const g=node(f,'div','','grid'),date=input(g,'Data e hora de Brasília','datetime-local'),format=input(g,'Formato',['MD1','MD2','MD3'],'MD1')
