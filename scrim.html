@@ -32,7 +32,7 @@ main.gate{grid-template-columns:1.1fr 1fr;gap:0;background:white}.gate section{p
 <path fill="white" d="M368 98q2 29 26 30q-24 1-26 30q-2-29-26-30q24-1 26-30"/></svg>
 <small>VALORANT　 /　 SCRIMS</small></div></template>
 <script type="module">
-import {room,when} from './confronto.mjs'
+import {room,when,conditions88,slots88} from './confronto.mjs'
 const main=document.querySelector('main'),err=document.querySelector('#err')
 let user,timer
 const notice=s=>{err.textContent=s;clearTimeout(timer);timer=setTimeout(()=>err.textContent='',6000)}
@@ -109,7 +109,12 @@ function view(n){
    const a=node(list,'article'),m=x.match
    node(a,'b','#'+x.id+' · '+x.state+' · '+x.title)
    node(a,'span',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
-   async function act(b){await api(b.op,b);await load()}
+   if(x.state!=='Aceita')node(a,'small',conditions88(m))
+   async function act(b){
+    await api(b.op,b);await load()
+    const panel=main.querySelector('[data-room="'+x.id+'"]')
+    if(panel){panel.open=true;panel.scrollIntoView()}
+   }
    if(x.state==='Contraproposta'){
     node(a,'b','Proposta da Lunar · '+when(m.offer.date)+' · '+m.offer.format+' · '+m.offer.maps.join(', '))
     for(const state of ['Aceita','Recusada'])button(a,state==='Aceita'?'Aceitar proposta':'Recusar proposta',async()=>{if(confirm('Confirmar sua resposta?'))await act({op:'answer',id:x.id,state})})
@@ -188,7 +193,15 @@ function request(p){
  const c=user.config
  if(c.limited&&!c.available.length){node(f,'p','Nenhuma vaga publicada. Volte mais tarde.');return}
  const g=node(f,'div','','grid'),date=input(g,'Data e hora de Brasília',c.limited?['',...c.available]:'datetime-local'),format=input(g,'Formato',['MD1','MD2','MD3'],'MD1')
- if(c.limited)for(const o of date.options)if(o.value)o.textContent=when(o.value)
+ slots88(c,date,format,node(f,'small'))
+ const training=input(f,'Objetivo do treino',['Competitivo','Treino de execução','Teste de composição','Preparação para campeonato'],'Competitivo')
+ const privacy=node(f,'div','','stack')
+ node(privacy,'b','Confidencialidade')
+ node(privacy,'small','Por padrão, a scrim é confidencial. Marque apenas o que as duas equipes poderão fazer se a Lunar aprovar.')
+ const permissions=['Resultados','Gravação','Transmissão'].map((key,i)=>{
+  const a=input(privacy,['Publicar resultados ','Gravar a partida ','Transmitir ao vivo '][i],'checkbox',key)
+  a.required=false;return a
+ })
  node(f,'b','Mapas desejados · escolha um ou mais')
  const list=node(f,'div','','maps')
  const choices='Abyss Ascent Bind Breeze Corrode Fracture Haven Icebox Lotus Pearl Split Summit Sunset'.split(' ').map(x=>{
@@ -201,7 +214,7 @@ function request(p){
  submit(f,'Enviar solicitação',async()=>{
   const maps=choices.filter(a=>a.checked).map(a=>a.value)
   if(!maps.length)throw Error('Selecione pelo menos um mapa.')
-  user=await api('request',{rules:c.rules,accept:!!accept?.checked,email:user.email,date:date.value,format:format.value,maps});view(2)
+  user=await api('request',{training:training.value,permissions:permissions.filter(a=>a.checked).map(a=>a.value),rules:c.rules,accept:!!accept?.checked,email:user.email,date:date.value,format:format.value,maps});view(2)
  })
 }
 load().catch(e=>{if(!main.children.length){gate();notice(e.message)}})

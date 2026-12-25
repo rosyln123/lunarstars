@@ -4157,6 +4157,12 @@ body #bar69 span{max-width:125px;line-height:1.1}
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').open&&!document.querySelector('#deck60[open]')){hideDrawer();document.body.classList.remove('focus');mode('select')}})
  addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
- init71();replace(fresh());gallery70();setInterval(sync,12000)
+ init71();replace(fresh())
+ const planned=window.frameElement?.plan88
+ if(planned){
+  try{const {doc,...record}=await api({op:'read',id:planned});if(!dirty)replace(doc,record)}
+  catch{gallery70();tell('Estratégia indisponível. Confira a biblioteca.')}
+ }else gallery70()
+ setInterval(sync,12000)
 }
 init().catch(()=>tell('Falha ao abrir os mapas. Recarregue a prancheta.'))

@@ -68,8 +68,9 @@ export async function club(p){
   send(f,'Enviar solicitação',async data=>{await pub({...data,op:'submit',id,kind:'inscricao'});f.replaceChildren();el(f,'b','Pedido recebido. Aguarde o contato da liderança.')})
  }
 }
-const tabs={treino:['Treino','erro','boot','exercicio','radio','resposta'],jogo:['Dia de jogo','igl','reserva','foco','crise','humor'],org:['Organização','site','desafio','copa','inscricao'],inbox:['Instruções','tarefa','dica','sugestao']}
+const tabs={treino:['Treino','erro','prep88','boot','exercicio','radio','resposta'],jogo:['Dia de jogo','igl','reserva','foco','crise','humor'],org:['Organização','site','desafio','copa','inscricao'],inbox:['Instruções','tarefa','dica','sugestao']}
 const forms={
+ prep88:['Preparação de scrims'],
  erro:['Radar de erros','Erro recorrente','O que aconteceu e como corrigir','Mapa','Impacto',['Baixo','Médio','Alto']],
  boot:['Bootcamp','Objetivo','Uma atividade por linha','Período','Duração diária em minutos','number'],
  exercicio:['Exercícios','Exercício','Instruções','Dificuldade','Duração em minutos','number'],
@@ -85,7 +86,7 @@ const forms={
  inscricao:['Inscrições'],tarefa:['Missão individual','Título','Orientação privada'],
  dica:['Notas do tático'],sugestao:['Sugestões na prancheta']
 }
-const priv=['erro','igl','reserva','desafio','inscricao']
+const priv=['prep88','erro','igl','reserva','desafio','inscricao']
 export async function lab(root,api,people,vod,veto,scrim){
  let k='exercicio',serial=0,timer
  const url=location.origin+'/club.html'
@@ -103,7 +104,7 @@ export async function lab(root,api,people,vod,veto,scrim){
   root.replaceChildren()
   const top=el(root,'nav'),sub=el(root,'nav')
   for(const [label,...group] of Object.values(tabs)){
-   const keys=group.filter(x=>admin||coach&&['erro','igl','reserva'].includes(x)||!priv.includes(x))
+   const keys=group.filter(x=>admin||coach&&['prep88','erro','igl','reserva'].includes(x)||!priv.includes(x))
    const active=keys.includes(k)
    btn(top,label,()=>page(keys[0]),active?'go':'')
    if(active)for(const x of keys)btn(sub,forms[x][0],()=>page(x),x===k?'go':'')
@@ -111,6 +112,48 @@ export async function lab(root,api,people,vod,veto,scrim){
   btn(top,'VOD e desenho',vod)
   const [title,a,b,c,e,type]=forms[k],head=el(root,'div','','line')
   el(head,'h2',title);btn(head,'Atualizar',()=>page())
+  if(k==='prep88'){
+   const {items:games,strategies=[]}=await api({op:'prep88'})
+   if(ticket!==serial)return
+   el(root,'p','Área privada do coach e da liderança. Os mapas solicitados dão lugar ao resultado do veto.')
+   if(!games.length)el(root,'p','As scrims aprovadas aparecerão aqui.')
+   for(const x of games){
+    const box=el(root,'details')
+    el(box,'summary',x.date.replace('T',' · ')+' · '+x.title).style.cursor='pointer'
+    const maps=x.final||x.maps
+    el(box,'p',(x.training||'Competitivo')+' · '+(x.final?'Veto definido':'Mapas solicitados'))
+    const inputs={}
+    let rev=x.rev||0
+    for(const [key,label] of [['goals','Objetivos'],['plans','Estratégias'],['attention','Pontos de atenção']]){
+     const a=inputs[key]=field(box,key,label,'area',x.doc?.[key]||'');a.maxLength=3000;a.required=false
+    }
+    const status=el(box,'small','')
+    status.role='status'
+    box.oninput=()=>status.textContent='Alterações não salvas'
+    btn(box,'Salvar preparação',async()=>{
+     const doc=Object.fromEntries(Object.entries(inputs).map(([k,a])=>[k,a.value]))
+     const res=await api({op:'prep88.save',id:x.id,rev,...doc})
+     rev=res.rev
+     if(Object.keys(inputs).every(k=>doc[k]===inputs[k].value))status.textContent='Plano salvo'
+    },'go')
+    for(const map of maps){
+     const group=el(box,'article')
+     el(group,'b',map+' · Lunar Tactics')
+     const matches=strategies.filter(s=>s.map===map)
+     if(!matches.length)el(group,'p','Nenhuma estratégia disponível neste mapa.')
+     for(const s of matches)btn(group,s.title+' · '+s.side,()=>{
+      if(status.textContent==='Alterações não salvas')throw Error('Salve a preparação antes de abrir a prancheta.')
+      if(document.getElementById('tacticFrame'))throw Error('Feche a prancheta aberta primeiro.')
+      window.openTactics()
+      const frame=document.getElementById('tacticFrame')
+      if(!frame)throw Error('Abra a prancheta pela aba Comps.')
+      frame.plan88=s.id
+      root.closest('dialog')?.close()
+     })
+    }
+   }
+   return
+  }
   el(root,'small',staff?'Acesso restrito à gestão desta área.':k==='humor'?'Opcional. Visível por 24 horas. Um novo envio substitui o anterior.':k==='site'||k==='copa'?'Só os dados marcados para publicação aparecem no clube.':['radio','resposta','tarefa','dica','sugestao'].includes(k)?'Visível para quem envia e para o destinatário. Respostas e sugestões vão para a liderança.':'Compartilhado com a equipe.')
   if(k==='radio')el(root,'p','Envie pistas diferentes com o mesmo código. Cada pessoa passa sua parte por voz e registra a leitura em Respostas.')
   if(k==='erro'){
@@ -171,7 +214,7 @@ export async function lab(root,api,people,vod,veto,scrim){
    },10000)
   }
   if(k==='desafio'&&admin){
-   const {when,room}=await import('./confronto.mjs')
+   const {when,room,conditions88,slots88}=await import('./confronto.mjs')
    const list=el(root,'div')
    async function more(offset){
     const data=await api({op:'scrim.staff',offset})
@@ -199,13 +242,18 @@ export async function lab(root,api,people,vod,veto,scrim){
      el(box,'b','#'+r.id+' · '+v.title+' · '+r.state)
      el(box,'p',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
      el(box,'small',r.role+' · '+r.email+' · recebido em '+new Date(r.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))
+     el(box,'p',conditions88(m))
      if(v.banner){const img=el(box,'img');img.src=v.banner;img.style.cssText='width:100%;max-width:520px;border-radius:15px'}
      if(v.logo){const img=el(box,'img');img.src=v.logo;img.width=54}
      el(box,'p',[v.tag,v.bio,v.social].filter(Boolean).join(' · '))
      if(m.rules)el(box,'p','Regras aceitas · '+m.rules)
      if(m.warning)el(box,'p',m.warning)
      if(r.state==='Contraproposta')el(box,'p','Proposta · '+when(m.offer.date)+' · '+m.offer.format+' · '+m.offer.maps.join(', '))
-     if(r.state==='Aceita')room(box,r,btn,act,true)
+     if(r.state==='Aceita')room(box,r,btn,async b=>{
+      await act(b)
+      const panel=root.querySelector('[data-room="'+r.id+'"]')
+      if(panel){panel.open=true;panel.scrollIntoView()}
+     },true)
      if(['Pendente','Contraproposta'].includes(r.state)||r.state==='Aceita'&&Date.parse(m.date+'-03:00')>Date.now())btn(box,'Cancelar pedido',async()=>{if(confirm('Cancelar este pedido?'))await act({op:'scrim.cancel',id:r.id})})
      if(v.contact)el(box,'p','Contato do representante · '+v.contact)
      const info=el(box,'details')
@@ -221,6 +269,7 @@ export async function lab(root,api,people,vod,veto,scrim){
       const c=data.config
       const date=field(panel,'date','Horário de Brasília',c.limited?c.available.map(d=>[d,when(d)]):'datetime-local',m.date)
       const format=field(panel,'format','Formato',['MD1','MD2','MD3'],m.format)
+      slots88(c,date,format,el(panel,'small'))
       const group=el(panel,'div','','line')
       const choices=data.maps.map(name=>{
        const l=el(group,'label',name),a=el(l,'input');a.type='checkbox';a.checked=m.maps.includes(name);a.value=name;return a
