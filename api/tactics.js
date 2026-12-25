@@ -3,6 +3,11 @@ const [maps,agents]=require('../t-data.json')
 const valid=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
 const xy=p=>p&&valid(p.x,0,1000)&&valid(p.y,0,1000)
 function validate(d){
+ for(const k of ['plans74','rivals74'])if(d?.[k]!==undefined){
+  if(!Array.isArray(d[k])||d[k].some(x=>!x||x.map!==d.map||x.plans74!==undefined||x.rivals74!==undefined||!valid(x.time,0,100)||typeof x.notes!=='string'))fail(400,'Confira os planos.')
+  d[k].forEach(validate)
+ }
+ if(d?.buys74!==undefined&&(!Array.isArray(d.buys74)||d.buys74.some(row=>!Array.isArray(row))))fail(400,'Confira os rounds.')
  if(!d||typeof d.title!=='string'||!d.title.trim()||d.title.length>70||!Object.hasOwn(maps,d.map)||typeof d.map!=='string'||!['Ataque','Defesa'].includes(d.side)||JSON.stringify(d).length>100000)fail(400,'Confira o mapa e o nome da estratégia.')
  if(!Array.isArray(d.team)||(d.team.length!==5&&d.team.length<10)||!d.team.every((p,i)=>typeof p?.name==='string'&&Object.hasOwn(agents,p.name)&&(i<10||typeof p.enemy==='boolean')&&Array.isArray(p.path)&&p.path[0]?.t===0&&p.path.every((k,i)=>xy(k)&&valid(k.t,0,100)&&(!i||k.t>p.path[i-1].t))))fail(400,'Confira a composição e os tempos.')
  if(!Array.isArray(d.marks)||d.marks.length>250||!d.marks.every(m=>xy(m)&&['skill','pen','text','arrow','circle','enemy','spike'].includes(m.type)&&valid(m.t,0,100)&&valid(m.end,m.t,150)&&Number.isInteger(m.slot)&&valid(m.slot,0,d.team.length-1)&&typeof m.color==='string'&&/^#[\da-f]{6}$/i.test(m.color)&&valid(m.angle,-10,10)&&valid(m.size,1,800)&&Array.isArray(m.points)&&m.points.every(xy)&&(m.type!=='skill'||Number.isInteger(m.skill)&&valid(m.skill,0,3))&&(m.type!=='text'||typeof m.label==='string'&&m.label.length<=90)))fail(400,'Confira as marcações. Limite de 250 por estratégia.')
@@ -14,6 +19,71 @@ module.exports=handler(async req=>{
   if(!m.perfil)fail(403,'Perfil sem vínculo.')
   const ok=await db.query("select 1 from moonval_state s,lateral jsonb_array_elements(s.data->'roster') p where s.id='main' and p->>'id'=$1 and p->>'hierarchy'<>'Tryout' and coalesce(p->>'accountStatus','approved')='approved' and coalesce(p->>'trialDecision','')<>'disapproved'",[m.perfil])
   if(!ok.rows.length)fail(403,'Acesso reservado à equipe.')
+  if(typeof op==='string'&&op.startsWith('lab.')){
+   const {kind,body,target,dot}=req.body
+   const people=(await db.query(`select a.id::text as uid,p->>'name' as name,p->>'hierarchy' as role,
+    a.email_confirmed_at is not null and exists(select 1 from jsonb_array_elements(coalesce(s.data->'customRoles','[]')) r where coalesce(p->'roleIds','[]') ? (r->>'id') and lower(regexp_replace(r->>'name','[^a-zA-Z]','','g')) in ('coach','treinador','treinadora','headcoach')) as staff,
+    a.email_confirmed_at is not null as verified
+    from moonval_state s,lateral jsonb_array_elements(s.data->'roster') p join ponto.membros u on u.perfil=p->>'id' and u.ativo join lunar.accounts a on a.id=u.uid
+    where s.id='main' and ($1::boolean or a.id=$2) and p->>'hierarchy'<>'Tryout' and coalesce(p->>'accountStatus','approved')='approved' and coalesce(p->>'trialDecision','')<>'disapproved'`,[op==='lab.me'||kind==='note',m.uid])).rows
+   const me=people.find(x=>x.uid===m.uid)
+   if(!me)fail(403,'Perfil inativo.')
+   const coach=!!(m.admin||me.staff||me.verified&&['coach','treinador','treinadora','tecnico','tecnica','headcoach'].includes(String(me.role).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'')))
+   if(op==='lab.rivals')return (await db.query("select t.id,t.doc->>'map' as map,t.doc->>'title' as strategy,x->>'title' as title,x->>'notes' as notes from lunar.tactics t,lateral jsonb_array_elements(t.doc->'rivals74') x where owner=$1 or mode<>'private' order by changed desc limit 150",[m.uid])).rows
+   if(op==='lab.me')return {coach,uid:m.uid,people:people.map(({uid,name})=>({uid,name}))}
+   const key=()=>randomBytes(12).toString('hex')
+   if(op.startsWith('lab.sync')){
+    await db.query('create table if not exists lunar.workshop(id text primary key,owner uuid,rev int default 1,doc jsonb,peers jsonb default \'{}\',stamp timestamptz default now())')
+    if(op==='lab.syncList'){
+     await db.query("delete from lunar.workshop where stamp<now()-interval '2 hours'")
+     return (await db.query("select id,doc->>'title' as title,doc->>'map' as map from lunar.workshop where stamp>now()-interval '2 hours' order by stamp desc limit 40")).rows
+    }
+    if(op==='lab.syncEnd'){
+     await db.query('delete from lunar.workshop where id=$1 and owner=$2',[id,m.uid]);return {ok:true}
+    }
+    if(doc){
+     validate(doc)
+     if(doc.marks.some(a=>a.lineup||typeof a.key74!=='string'||a.key74.length>60)||new Set(doc.marks.map(a=>a.key74)).size!==doc.marks.length)fail(400,'Use a prancheta sem lineups nesta sala.')
+    }
+    if(op==='lab.syncNew'){
+     if(!doc)fail(400,'Confira o mapa.')
+     await limit('labnew:'+m.uid,15,db)
+     return (await db.query('insert into lunar.workshop(id,owner,doc) values($1,$2,$3) returning id,rev,doc,true as mine',[key(),m.uid,doc])).rows[0]
+    }
+    if(op!=='lab.sync')fail(400,'Ação inválida.')
+    const row=(await db.query("select rev,owner=$2 as mine,doc->>'map' as map,case when rev is distinct from $3::int then doc end as doc,peers from lunar.workshop where id=$1 and stamp>now()-interval '2 hours' for update",[id,m.uid,rev??null])).rows[0]
+    if(!row)fail(404,'Sala encerrada. Guarde sua cópia.')
+    const accepted=!!doc&&rev===row.rev
+    if(accepted&&row.map!==doc.map)fail(409,'O mapa mudou. Crie outra sala.')
+    const now=Date.now()
+    for(const k in row.peers)if(now-row.peers[k].at>7000)delete row.peers[k]
+    if(xy(dot))row.peers[m.uid]={x:dot.x,y:dot.y,name:me.name,at:now}
+    if(!accepted&&xy(dot))await db.query('update lunar.workshop set stamp=now(),peers=$2 where id=$1',[id,row.peers])
+    if(accepted)await db.query('update lunar.workshop set stamp=now(),peers=$2,doc=coalesce($3::jsonb,doc),rev=rev+$4 where id=$1',[id,row.peers,accepted?doc:null,accepted?1:0])
+    delete row.peers[m.uid]
+    return {id,mine:row.mine,accepted,rev:row.rev+Number(accepted),peers:Object.values(row.peers),doc:!accepted&&row.rev!==rev?row.doc:null}
+   }
+   if(!['note','vod','study','answer'].includes(kind))fail(400,'Categoria inválida.')
+   await db.query('create table if not exists lunar.training(id text primary key,kind text,owner uuid,target text,body jsonb,created timestamptz default now())')
+   if(op==='lab.list'){
+    return (await db.query("select id,owner::text as author,target,owner=$1 as mine,body,created from lunar.training where kind=$2 and (kind in ('study','vod') or owner=$1 or (kind='note' and target=$1::text) or (kind='answer' and $3)) order by created desc limit 300",[m.uid,kind,coach])).rows
+   }
+   if(op==='lab.remove'){
+    const result=await db.query('delete from lunar.training where id=$1 and owner=$2 and kind=$3 returning id',[id,m.uid,kind])
+    if(!result.rows.length)fail(403,'Somente a autora pode excluir.')
+    if(kind==='study')await db.query("delete from lunar.training where target=$1 and kind='answer'",[id])
+    return {ok:true}
+   }
+   if(op!=='lab.add'||typeof body?.text!=='string'||!body.text.trim()||body.text.length>3000||JSON.stringify(body).length>40000)fail(400,'Confira o texto e o tamanho do desenho.')
+   if(['study','note'].includes(kind)&&!coach)fail(403,'Apenas coach ou liderança.')
+   if(kind==='note'&&target!=='private'&&!people.some(x=>x.uid===target))fail(400,'Jogadora indisponível.')
+   if(kind==='study'&&(typeof body.question!=='string'||typeof body.link!=='string'||body.link&&!/^https:\/\//i.test(body.link)))fail(400,'Confira o material.')
+   if(kind==='answer'&&!(await db.query("select 1 from lunar.training where id=$1 and kind='study' for share",[target])).rows.length)fail(404,'Material indisponível.')
+   if(kind==='vod'&&(!valid(body.time,0,86400)||typeof body.video!=='string'||!Array.isArray(body.lines)||body.lines.some(l=>!Array.isArray(l)||l.some(p=>!Array.isArray(p)||!valid(p[0],0,1)||!valid(p[1],0,1)))))fail(400,'Confira a anotação.')
+   await limit('training:'+m.uid,90,db)
+   await db.query('insert into lunar.training(id,kind,owner,target,body) values($1,$2,$3,$4,$5)',[key(),kind,m.uid,String(target||'').slice(0,100),body])
+   return {ok:true}
+  }
   await db.query("create table if not exists lunar.tactics(id text primary key,owner uuid not null,mode text not null,rev int default 1,doc jsonb not null,changed timestamptz default now())")
   if(typeof op==='string'&&op.startsWith('slides.')){
    const {title,pages,page,shared}=req.body
