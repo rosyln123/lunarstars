@@ -2571,6 +2571,7 @@ const studio69=(()=>{
  function permits(m){return (!view||allowed(m.slot))&&!(count<5&&m.type==='enemy')}
  function paint(){
   if(!view)return
+  overlay81()
   if(view==='heat')heat74()
   if(view==='exam'&&exam74?.at){disc(project(exam74.at),8,'#ff9786','#fff');disc(project(exam74.correct),6,'#6fffc4','#122')}
   if(view==='vision'&&target&&mask&&d.team[focus]&&!d.team[focus].vacant){
@@ -2608,6 +2609,17 @@ const studio69=(()=>{
   if(e.type==='pointerdown')board.setPointerCapture(e.pointerId)
   else if(!board.hasPointerCapture(e.pointerId))return
   const p=pos(e)
+  if(['decision81','suggest81','routes81','pressure81'].includes(view)){
+   if(e.type!=='pointerdown')return
+   if(view==='routes81'){paths81.list[paths81.i].push(p);paths81.refresh();return}
+   if(view==='pressure81'){
+    if(d.marks.length>=250)return tell('Limite de marcações atingido.')
+    const brush=brush81
+    snapshot();d.marks.push({...p,type:'circle',size:clamp(brush.size*unit(),1,800),color:brush.color,slot,points:[],angle:0,t,end:100})
+    render();pressure81();brush81=brush;bar.querySelector('select').value=brush.size;return
+   }
+   return response81(p)
+  }
   if(view==='exam'){if(e.type==='pointerdown')answer74(p);return}
   if(view==='comment'){
    if(d.marks.length>=250)return tell('Limite de marcações atingido.')
@@ -2986,6 +2998,203 @@ const studio69=(()=>{
  const input74=(root,title,value='',tag='input')=>{
   create(root,'small',title);const n=create(root,tag);n.value=value;n.placeholder=n.ariaLabel=title;n.maxLength=500;n.style.width='100%';return n
  }
+ // Tools below only write to the draft after explicit confirmation.
+ let ghost81,paths81,brush81,question81
+ function overlay81(){
+  if(view==='ghost81'&&ghost81){
+   c.save();c.globalAlpha=.57
+   for(const [i,a] of ghost81.team.entries())if(!a.vacant){
+    line(a.path.map(project),'#ffc254',true,true)
+    const p=project(positionAt(a,t))
+    portrait(p,a.name,agentRadius(),0,i)
+    ring81(p,agentRadius()+2,'#ffd173')
+   }
+   for(const m of ghost81.marks)if(m.type==='skill'&&m.t<=t&&m.end>=t){
+    const p=project(m),s=preset(ghost81.team[m.slot].name,m.skill)
+    if(s.shape==='o')ring81(p,m.size*S,'#ffe291')
+    else if(s.shape==='p')disc(p,5,'#ffe291')
+    else line([p,...(m.points.length?m.points:[tipOf(m)]).map(project)],'#ffe291',false,true)
+   }
+   c.restore()
+  }
+  if(view==='routes81')for(const [i,path] of paths81.list.entries()){
+   const ink=i?'#ffb544':'#62e4f4'
+   line(path.map(project),ink,true)
+   for(const p of path)disc(project(p),4,ink,'#09212b')
+  }
+ }
+ function ring81(p,r,color){
+  c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=2;c.stroke()
+ }
+ function ghostReview81(){
+  const box=dialog('Fantasma de execução','O plano em dourado acompanha o relógio. Use Reproduzir ou arraste a linha do tempo.')
+  const open=x=>{ghost81=x;start('ghost81','Dourado · '+x.title)}
+  for(const x of [...d.plans74||[],...d.rivals74||[]])action(box,x.title,()=>open(x))
+  if(!d.plans74?.length&&!d.rivals74?.length)create(box,'p','Registre uma variação em Cenários condicionais ou escolha uma versão salva.')
+  if(meta.mine&&meta.id&&window.frameElement?.connect)action(box,'Comparar com uma versão anterior',async()=>{
+   const id=meta.id,rows=await api({op:'history',id})
+   if(!rows.length)create(box,'p','Sem histórico disponível.')
+   for(const row of rows)action(box,'Sobrepor versão '+row.rev,async()=>{
+    const {doc}=await api({op:'recover',id,rev:row.rev})
+    if(doc.map!==d.map)throw Error('Os mapas são diferentes.')
+    open(doc)
+   })
+  })
+ }
+ function tree81(){
+  const box=dialog('Árvore de jogadas','Escolha de qual cenário cada resposta depende. A raiz é o início do round. Salve a estratégia para manter as ligações.')
+  action(box,'Criar ou editar cenários',()=>branches74())
+  const plans=d.plans74||[]
+  const visit=(parent,depth)=>{
+   plans.forEach((x,i)=>{
+    const j=plans.findIndex((p,k)=>k<i&&p.node81&&p.node81===x.parent81)
+    if(j!==parent)return
+    const card=create(box,'div');card.style.cssText='border-left:2px solid #9680fb;padding:8px;margin-left:'+Math.min(depth*14,65)+'px'
+    create(card,'strong',(i+1)+' · '+x.title);create(card,'p',x.notes)
+    const select=create(card,'select');select.add(new Option('Início do round','-1'))
+    plans.slice(0,i).forEach((p,k)=>select.add(new Option('Depois de '+(k+1)+' · '+p.title,k)))
+    select.value=String(j)
+    select.onchange=()=>{
+     snapshot()
+     const prev=plans[+select.value]
+     x.parent81=prev?(prev.node81||=crypto.randomUUID()):null
+     tree81()
+    }
+    action(card,'Ver sobre a prancheta',()=>{ghost81=x;start('ghost81',x.title);seek(x.time)})
+    action(card,'Aplicar resposta',()=>{
+     if(!confirm('Aplicar as posições e ações deste plano ao rascunho?'))return
+     snapshot();Object.assign(d,structuredClone({team:x.team,marks:x.marks,side:x.side}))
+     selected=null;slot=0;mode('select');close();render();seek(x.time)
+    })
+    visit(i,depth+1)
+   })
+  }
+  visit(-1,0)
+ }
+ function pathsMenu81(){
+  const box=dialog('Comparar rotações','Marque curvas e desvios no mapa. Estimativa em linha reta entre toques, sem colisões, aceleração, cordas ou habilidades.')
+  const speed=input74(box,'Velocidade estimada em m/s','6.75')
+  action(box,'Traçar A e B',()=>{
+   const v=Number(speed.value.replace(',','.'))
+   if(!(v>=.1&&v<=30))throw Error('Confira a velocidade.')
+   start('routes81','Toque no trajeto')
+   const list=[[],[]],info=create(bar,'span')
+   const refresh=()=>{info.textContent=list.map((p,i)=>{
+    const length=p.slice(1).reduce((n,q,j)=>n+dist(q,p[j]),0)/unit()
+    return 'AB'[i]+' '+length.toFixed(1)+'m · '+(length/v).toFixed(1)+'s'
+   }).join(' / ');request()}
+   paths81={list,i:0,refresh}
+   const flip=button(bar,'Usar B',()=>{paths81.i=1-paths81.i;flip.textContent=paths81.i?'Usar A':'Usar B'})
+   button(bar,'Desfazer ponto',()=>{list[paths81.i].pop();refresh()});refresh()
+  })
+ }
+ function pressure81(){
+  start('pressure81','Toque para pintar · a partir de '+fmt(t))
+  brush81={color:'#4edeae',size:6}
+  for(const [s,x] of [['Aliado','#4edeae'],['Rival','#fd687a'],['Disputa','#ffca53']])button(bar,s,()=>{brush81.color=x;tell(s)})
+  const radius=create(bar,'select')
+  for(const x of [6,3,10,15])radius.add(new Option(x+' m',x))
+  radius.onchange=()=>brush81.size=+radius.value
+ }
+ function enemy81(){
+  const box=dialog('Composição adversária','Escolha até cinco agentes para estudar riscos. Este ensaio não altera a composição da prancheta.')
+  const slots=Array.from({length:5},(_,j)=>{
+   const s=create(box,'select');s.add(new Option('Adversária '+(j+1),''))
+   for(const n of Object.keys(agents).sort())s.add(new Option(n,n))
+   const a=d.team.filter((p,i)=>!p.vacant&&rival72(i))[j]
+   if(a)s.value=a.name
+   return s
+  })
+  const result=create(box,'div')
+  function run(){
+   result.replaceChildren()
+   const names=new Set(slots.map(s=>s.value).filter(Boolean))
+   const risks=new Map()
+   for(const n of names)agents[n][2].forEach(([skill],i)=>{
+    const spec=preset(n,i)
+    const tag=spec.smoke?'Visão bloqueada · prepare uma segunda entrada':
+     ['w','b','pair','curve','wire','cross'].includes(spec.shape)?'Passagem bloqueada · confira rotas alternativas':
+     spec.shape==='f'||['Fade1','Sova1','Killjoy1','Chamber1'].includes(spec.key)?'Detecção · limpe dispositivos antes de avançar':
+     ['r','o'].includes(spec.shape)?'Pressão em área · evite agrupar a equipe':null
+    if(tag){if(!risks.has(tag))risks.set(tag,[]);risks.get(tag).push(n+' · '+skill)}
+   })
+   for(const [k,v] of risks){create(result,'strong',k);create(result,'p',v.join(' / '))}
+   if(names.size)create(result,'small','Leitura aproximada por tipo de habilidade. Agentes repetidos contam uma vez.')
+  }
+  slots.forEach(s=>s.onchange=run);run()
+ }
+ function pistol81(){
+  const box=dialog('Pistol · 800 créditos','Use Economia para simular compras. Registre funções e variantes neste rascunho.')
+  action(box,'Abrir compras do primeiro round',()=>economy74(0))
+  const title=input74(box,'Nome da variação'),rows=[]
+  d.team.forEach((p,i)=>{if(!p.vacant&&!rival72(i))rows.push([p.name,input74(box,p.name+' · compra e função')])})
+  if(!rows.length)create(box,'p','Adicione aliadas na prancheta para distribuir as funções.')
+  else action(box,'Guardar variação',()=>{
+   if(!title.value.trim()||!rows.some(x=>x[1].value.trim()))throw Error('Preencha o nome e as funções.')
+   const x={title:title.value.slice(0,60),notes:rows.map(([n,z])=>n+' · '+z.value).join('\n')}
+   snapshot();(d.pistol81||=[]).push(x);pistol81()
+  })
+  for(const [i,x] of (Array.isArray(d.pistol81)?d.pistol81:[]).entries()){
+   create(box,'strong',x?.title);create(box,'p',x?.notes)
+   action(box,'Remover variação',()=>{snapshot();d.pistol81.splice(i,1);pistol81()})
+  }
+ }
+ function lab81(body){
+  if(!window.frameElement?.connect||!parent.teamHub?.labRequest)throw Error('Entre pelo menu Comps da Lunar.')
+  return parent.teamHub.labRequest(body)
+ }
+ function decide81(){
+  const box=dialog('Modo decisão','Pare a execução no instante desejado. Cada jogadora escolhe um ponto no mapa e explica sua decisão. Para respostas da equipe, abra o mesmo tático por Comps.')
+  const q=input74(box,'Pergunta','Qual seria sua próxima ação?')
+  action(box,'Congelar em '+fmt(t),()=>{question81=q.value.slice(0,180);start('decision81',question81+' · toque no mapa')})
+ }
+ function response81(p){
+  const isDecision=view==='decision81',title=isDecision?'Decisão':'Sugerir post-it'
+  reset()
+  const box=dialog(title,fmt(t)+' · '+(isDecision?question81:'Sua sugestão será avaliada pela liderança.'))
+  const input=input74(box,isDecision?'Justificativa':'Texto do post-it','','textarea');input.maxLength=90
+  if(isDecision)action(box,'Rever minha escolha',()=>{start('review81',input.value);dot=p;request()})
+  action(box,'Enviar à liderança',async()=>{
+   if(!input.value.trim())throw Error('Preencha o texto.')
+   const data={op:'add',kind:isDecision?'resposta':'sugestao',title:(d.title+' · '+fmt(t)).slice(0,100),strategy:meta.id,version:meta.rev,x:p.x,y:p.y,
+    details:isDecision?question81+' · '+d.map+' ('+Math.round(p.x)+', '+Math.round(p.y)+') · '+input.value:input.value}
+   await lab81(data);close();tell('Enviado.')
+  })
+ }
+ async function notes81(){
+  if(!meta.id||meta.mode==='private')throw Error('Abra uma estratégia compartilhada por Comps.')
+  const box=dialog('Equipe · '+d.title,'Notas individuais e sugestões vinculadas à estratégia salva.')
+  const {items,coach:admin,people}=await lab81({op:'list'})
+  const name=id=>people.find(x=>x.id===id)?.name||'Integrante'
+  if(admin){
+   const who=create(box,'select')
+   for(const p of people)who.add(new Option(p.name,p.id))
+   const msg=input74(box,'Instrução privada em '+fmt(t),'','textarea')
+   action(box,'Enviar instrução',async()=>{
+    if(!msg.value.trim())throw Error('Escreva a instrução.')
+    await lab81({op:'add',kind:'dica',target:who.value,title:d.title+' · '+fmt(t),strategy:meta.id,details:msg.value})
+    await notes81()
+   })
+  }
+  action(box,'Sugerir post-it no mapa',()=>{
+   if(dirty)throw Error('Salve ou reabra a estratégia antes de sugerir.')
+   start('suggest81','Toque onde inserir sua observação')
+  })
+  for(const r of items.filter(x=>String(x.body.strategy)===String(meta.id))){
+   const v=r.body
+   create(box,'strong',name(r.author)+(r.kind==='dica'?' → '+name(r.target):'')+' · '+v.title)
+   create(box,'p',v.details+(v.state?' · '+v.state:''))
+   if(r.kind!=='sugestao'||!admin||v.state)continue
+   action(box,'Ver ponto',()=>{start('review81',v.details);dot={x:v.x,y:v.y};request()})
+   action(box,'Aceitar no rascunho',async()=>{
+    if(v.map!==d.map||d.marks.length>=250||v.version!==meta.rev)throw Error('Confira a versão e o limite da prancheta.')
+    await lab81({op:'update',id:r.id,rev:r.rev,state:'Aceita'})
+    snapshot();d.marks.push({x:v.x,y:v.y,type:'text',label:v.details.slice(0,90),paper:1,comment:true,t:0,end:100,slot,color:'#ffd975',angle:0,size:20,points:[]})
+    close();render();tell('Post-it inserido. Salve a estratégia ou uma cópia.')
+   })
+   action(box,'Recusar sugestão',async()=>{await lab81({op:'update',id:r.id,rev:r.rev,state:'Recusada'});await notes81()})
+  }
+ }
  function branches74(anti=false){
   const prop=anti?'rivals74':'plans74'
   const box=dialog(anti?'Biblioteca de anti-strats':'Cenários condicionais','Guarde aqui a formação, rotas e ações atuais. Edite a prancheta para registrar outra opção. Salve a estratégia para manter os planos.')
@@ -3132,6 +3341,7 @@ const studio69=(()=>{
    const grid=create(box,'div');grid.className='grid69'
    for(const [text,fn] of Object.entries(items))action(grid,text,fn)
   }
+  section('Laboratório',{'Árvore de jogadas':tree81,'Fantasma de execução':ghostReview81,'Modo decisão':decide81,'Composição adversária':enemy81,'Planejar pistol':pistol81,'Mapa de pressão':pressure81,'Comparar rotações':pathsMenu81,'Instruções e sugestões':notes81})
   section('Preparação',{'Edição em grupo':group74,'Simular round':()=>{start('sim','Simulação');seek(0);$('play').click()},'Detector de falhas':audit74,'Visão com smokes':()=>choose('vision'),'Cenários condicionais':()=>branches74(),'Prova tática':examMenu74,'Comparar estratégias':compare74,'Replay cinematográfico':()=>film74(false),'Anti-strats':()=>branches74(true),'Economia':()=>economy74(),'Controle territorial':()=>start('heat','32 m · verde aliadas · vermelho rivais · amarelo disputa · cinza livre'),'Apresentação narrada':()=>film74(true)})
   section('Sala ao vivo',{'Criar sala':()=>rooms71(true),'Entrar na sala':()=>rooms71()})
   section('Explicar',{'Apresentar versão salva':present,'Ver apresentações':rooms,'Laser':()=>start('laser','Toque para apontar'),'Adversários':()=>{start('fog','Adversários');reveal()},'Comentar':()=>start('comment','Toque no mapa'),'Visão 2D':()=>choose('vision')})
@@ -3157,7 +3367,7 @@ const studio69=(()=>{
   .grid69{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .grid69 button{min-height:42px;font-size:13px;padding:8px}
   #bar69:not([hidden]){position:absolute;z-index:4;top:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;gap:6px;align-items:center;padding:5px 8px;color:white;background:#152b42ed;border-radius:12px;font-size:12px}
-  #bar69 button{padding:7px;flex:none;font-size:12px}
+  #bar69:not([hidden]){flex-wrap:wrap;max-height:38vh;overflow:auto} #bar69 span{overflow-wrap:anywhere} #bar69 select{background:#152b42;color:white} #bar69 button{padding:7px;flex:none;font-size:12px}
   #list:has(.grid69) :is(textarea,select){width:100%;min-width:0;padding:10px}
   #list button[hidden]{display:none!important}
   `

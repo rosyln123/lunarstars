@@ -1,6 +1,6 @@
 window.teamHub=(()=>{
  const $=id=>document.getElementById(id),dlg=$('teamHub'),pane=$('hubBody'),nav=$('hubTabs'),status=$('hubStatus')
- const labels={scrim:'Scrims',reserve:'Reservas',text:'Procurar treino',warning:'Advertências',trial:'Experiência',room:'Campeonato',rules:'Permissões'}
+ const labels={scrim:'Scrims',lab:'Treino e clube',reserve:'Reservas',text:'Procurar treino',warning:'Advertências',trial:'Experiência',room:'Campeonato',rules:'Permissões'}
  const el=(p,t,v='',c='')=>{const n=document.createElement(t);n.textContent=v;n.className=c;p.append(n);return n}
  const line=p=>el(p,'div','','line'),pair=p=>el(p,'div','','pair')
  const date=v=>v?v.split('-').reverse().join('/'):'Sem validade definida'
@@ -65,6 +65,13 @@ window.teamHub=(()=>{
      if(k==='rules'&&!data.manager)continue
      const n=data.rows.filter(x=>x.kind===k&&data.alerts.includes(x.id)).length
      btn(nav,title+(n?' · '+n:''),()=>{tab=k;render()}).ariaPressed=String(tab===k)
+   }
+   if(tab==='lab'){
+     const host=el(pane,'section','Carregando…'),account=owner
+     import('/lab.mjs').then(({lab})=>host.isConnected&&lab(host,b=>labRequest(b,account),data.people,
+       ()=>{dlg.close();training74('vod')},can('room')?match=>{tab='room';render();if(match){pane.replaceChildren();room(match)}}:null,
+       can('scrim.write')?v=>{tab='scrim';render();edit(null,{date:v.date.slice(0,10),time:v.date.slice(11),opponent:v.title,format:v.format,contact:v.contact});pane.querySelector('[name=note]').value=v.level+' · '+v.details}:null)).catch(e=>host.textContent=e.message)
+     return
    }
    if(tab==='rules')return rules()
    if(tab==='room')return room()
@@ -173,7 +180,7 @@ window.teamHub=(()=>{
    submit(f,'Salvar permissões',values=>confirm('Aplicar a regra a todas as integrantes desse cargo?')&&act('rule',{role:role.value,grants:Object.keys(values).filter(k=>k!=='role')}))
    btn(f,'Restaurar padrão deste cargo',()=>act('rule',{role:role.value,reset:true}))
  }
- function room(){
+ function room(match){
    const a=el(pane,'a','Entrar com código ↗','go');a.href=roomLink;a.target='_blank';a.rel='noopener noreferrer'
    if(!can('room'))return
    const f=el(pane,'form')
@@ -182,7 +189,9 @@ window.teamHub=(()=>{
    const hint=el(f,'small')
    format.onchange=()=>hint.textContent=format.value==='MD3'?'Cada equipe bane um mapa e escolhe um. Depois, os vetos continuam até sobrar o desempate. Mínimo de 5 mapas.':'As equipes alternam vetos até restar o mapa da partida.'
    format.onchange()
-   input(f,'Equipe adversária','away','','text',true).maxLength=48
+   if(match)el(f,'b',match.a+' × '+match.b)
+   const away=input(f,'Equipe adversária','away',match?.b||'','text',true)
+   away.maxLength=match?60:48;away.readOnly=!!match
    el(f,'small','Competitivo · conferido até a atualização 13.11. Ajuste à regra do torneio. Selecione 3, 5, 7 ou mais mapas em quantidade ímpar.')
    const g=el(f,'div','','maps')
    data.names.forEach((n,i)=>{
@@ -197,12 +206,12 @@ window.teamHub=(()=>{
    el(f,'small','Duas horas de validade. A primeira equipe a vetar e os lados iniciais são sorteados pelo servidor.')
    submit(f,'Gerar dois códigos',async values=>{
      const gen=generation
-     const r=await api('room',{format:values.format,away:values.away,maps:data.names.filter(n=>values[n])})
+     const r=await api('room',{...(match?{match81:true,home:match.a}:{}),format:values.format,away:values.away,maps:data.names.filter(n=>values[n])})
      if(gen!==generation||!f.isConnected)return
      f.replaceChildren();el(f,'h2','Sala criada · '+time(r.ends))
      el(f,'small','Guarde os códigos agora. Eles aparecem só uma vez e cada um vale para uma aba. Envie apenas o convite correspondente a cada representante.')
      r.codes.forEach((code,i)=>{
-       const team=i?values.away:'Lunar Stars',b=el(f,'article')
+       const team=i?values.away:(match?.a||'Lunar Stars'),b=el(f,'article')
        el(b,'b',team);el(b,'code',code);copy(b,'Veto '+values.format+' · '+team+'\n'+roomLink+'\nCódigo da equipe · '+code,'Copiar convite · '+team)
      })
      btn(f,'Ver salas ativas',()=>load());dlg.scrollTop=0
@@ -216,5 +225,13 @@ window.teamHub=(()=>{
  $('hubLaunch').onclick=open;$('hubClose').onclick=()=>dlg.close();$('hubReload').onclick=()=>load()
  dlg.onclose=()=>{generation++;owner=data=null;nav.replaceChildren();pane.replaceChildren();check()}
  setInterval(check,90000)
- return {check,clear}
+ async function labRequest(body,account=contaAtual){
+   if(!account||account!==contaAtual)throw Error('Reabra a Central.')
+   const r=await fetch('/api/lab',{method:'POST',headers:headers(account.access_token),body:JSON.stringify(body)})
+   const v=await r.json()
+   if(account!==contaAtual)throw Error('Sessão alterada.')
+   if(!r.ok)throw Error(v.error||'Não foi possível atualizar.')
+   return v
+ }
+ return {check,clear,labRequest}
 })()
