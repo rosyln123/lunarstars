@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scrims · Lunar Stars</title><link rel="icon" href="/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,white,transparent 50%),#dedede;color:#121212;font:16px Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:4vw}
+main{background:#f6f6f6;width:min(1080px,100%);min-width:0;border-radius:36px;border:1px solid white;box-shadow:0 26px 74px #0002;padding:18px;display:grid;grid-template-columns:228px 1fr;gap:30px}
+aside,article,details,form{background:white;border-radius:24px;padding:24px;min-width:0}
+aside{display:flex;flex-direction:column;gap:10px}section{padding:24px 10px 20px 0;min-width:0}
+.brand{display:flex;align-items:center;font-size:20px;letter-spacing:-1px;gap:9px;margin-bottom:28px}.brand i{background:black;color:white;display:grid;place-items:center;font-size:22px;width:38px;height:38px;border-radius:50%;font-style:normal}
+h1,h2,p{margin:0 0 18px}h1{font-size:clamp(40px,5vw,70px);letter-spacing:-.065em;font-weight:500;line-height:1}h2{letter-spacing:-.04em}p,small{color:#555;line-height:1.5;overflow-wrap:anywhere}small{display:block;font-size:13px}
+button,a,input,select{font:inherit;color:inherit}button,a,summary{cursor:pointer}button,a{border:none;padding:15px 19px;background:#ededed;border-radius:30px;text-decoration:none;font-size:14px;text-align:center;font-weight:600}
+button:hover,a:hover{box-shadow:inset 0 0 0 2px #777}button:disabled{opacity:.5}button.primary,.on{background:#101010;color:white}button.primary{width:100%;display:flex;justify-content:space-between;align-items:center}button.primary:after{content:'↗';font-size:20px}
+aside button,aside a{text-align:left;background:transparent}aside a{margin-top:auto}input,select{display:block;width:100%;min-width:0;border:1px solid #ddd;border-radius:13px;background:#fafafa;padding:13px;margin-top:7px}
+label{font-size:14px;display:block;min-width:0}input,select{font-size:16px}input[type=checkbox]{display:inline;width:19px;height:19px;vertical-align:middle;margin:0 7px 0 0;accent-color:black}
+form,article,.stack{display:grid;gap:18px}details{background:#f6f6f6;padding:18px;border-radius:16px}summary{font-weight:bold;padding:5px}details[open] summary{margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+main.gate{grid-template-columns:1.1fr 1fr;gap:0;background:white}.gate section{padding:clamp(24px,4vw,60px);align-self:center}.gate form{padding:0}
+.hero{position:relative;overflow:hidden;border-radius:25px;background:linear-gradient(140deg,#050505,#232323);color:white;min-height:560px;display:flex;flex-direction:column;justify-content:space-between;padding:34px;isolation:isolate}
+.hero svg{position:absolute;width:100%;height:100%;left:0;top:0;z-index:-1}.hero i{background:white;color:black}.hero small{color:#eee;letter-spacing:3px;font-size:11px}
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}.maps label{background-size:cover;padding:36px 9px 10px;color:white;border-radius:14px;cursor:pointer}.maps label:has(:checked){outline:3px solid black;outline-offset:1px}
+#err{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#321a19;color:white;border-radius:20px;padding:15px;width:min(90%,440px);text-align:center}#err:empty{display:none}
+@media(max-width:760px){body{padding:0;background:white;display:block}main,main.gate{display:block;border:0;border-radius:0;padding:10px;box-shadow:none}.hero{min-height:180px;padding:18px}.hero svg{width:75%;left:30%}.gate section{padding:28px 15px}aside{padding:12px;flex-direction:row;flex-wrap:wrap;gap:4px}aside .brand{width:100%;margin-bottom:8px}aside a,aside button{padding:12px 10px;font-size:13px}section{padding:24px 2px}form,article{padding:16px}.grid{grid-template-columns:1fr}.gate{min-height:100vh}.hero small{letter-spacing:1px}}
+</style></head>
+<body><main></main><div role="alert" id="err"></div>
+<template><div class="hero"><b class="brand"><i>✦</i>Lunar Stars</b>
+<svg viewBox="0 0 500 560" aria-hidden="true">
+<defs><radialGradient id="moon" cx=".28" cy=".22" r=".8"><stop stop-color="white"/><stop offset=".55" stop-color="#ddd"/><stop offset="1" stop-color="#222"/></radialGradient>
+<filter id="dust"><feTurbulence baseFrequency=".66" numOctaves="3" stitchTiles="stitch"/></filter><clipPath id="disc"><circle cx="250" cy="280" r="132"/></clipPath></defs>
+<g fill="none" stroke="#888" stroke-width=".8"><path id="curve" d="M-50 510 Q200 549 95 360 T255 135 Q449 140 401 -60"/><use href="#curve" transform="translate(-14 -8)"/><use href="#curve" transform="rotate(180 250 280)"/><use href="#curve" transform="rotate(180 256 286)"/></g>
+<g transform="rotate(-29 250 280)"><ellipse cx="250" cy="280" rx="227" ry="68" fill="none" stroke="#eee"/>
+<circle cx="250" cy="280" r="132" fill="url(#moon)"/><g clip-path="url(#disc)" opacity=".5" style="mix-blend-mode:multiply"><rect width="500" height="560" filter="url(#dust)"/></g>
+<path d="M23 280a227 68 0 0 0 454 0a227 81 0 0 1 -454 0" fill="white"/><circle cx="372" cy="339" r="17" fill="url(#moon)"/></g>
+<path fill="white" d="M368 98q2 29 26 30q-24 1-26 30q-2-29-26-30q24-1 26-30"/></svg>
+<small>VALORANT　 /　 SCRIMS</small></div></template>
+<script>
+const main=document.querySelector('main'),err=document.querySelector('#err')
+let user,timer
+const notice=s=>{err.textContent=s;clearTimeout(timer);timer=setTimeout(()=>err.textContent='',6000)}
+function node(p,t,s='',c=''){const a=document.createElement(t);a.textContent=s;a.className=c;p.append(a);return a}
+function button(p,s,fn,c=''){const a=node(p,'button',s,c);a.type='button';a.onclick=async()=>{a.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{a.disabled=false}};return a}
+function input(p,s,type='text',v=''){
+ const l=node(p,'label',s),a=node(l,Array.isArray(type)?'select':'input')
+ if(Array.isArray(type))for(const x of type)node(a,'option',x||'Selecione').value=x
+ else a.type=type
+ a.value=v;a.required=true;a.maxLength=70;return a
+}
+function submit(f,s,fn){
+ const a=node(f,'button',s,'primary')
+ f.onsubmit=async e=>{e.preventDefault();if(a.disabled)return;a.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{a.disabled=false}}
+}
+async function api(op,data={}){
+ const r=await fetch('/api/scrim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...data})})
+ const v=await r.json()
+ if(!r.ok){if(r.status===401)gate();throw Error(v.error)}
+ return v
+}
+function reset(cls=''){main.className=cls;main.replaceChildren();notice('');window.scrollTo(0,0)}
+function gate(mode='',email='',role='',challenge=''){
+ reset('gate');main.append(document.querySelector('template').content.cloneNode(true))
+ const p=node(main,'section')
+ node(p,'h1',challenge?'Seu código':mode||'Marcar scrim')
+ node(p,'p',challenge?'Digite os 8 números enviados para '+email+'. O código vale por 10 minutos. Confira também o spam.':'Só o capitão ou dono cria a conta e inscreve o time. Os outros integrantes não precisam entrar.')
+ const f=node(p,'form')
+ if(!mode){
+  button(f,'Criar conta',()=>gate('Criar conta'),'primary')
+  button(f,'Entrar',()=>gate('Entrar'))
+  node(f,'small','A Lunar envia a resposta ao e-mail cadastrado. Acompanhe sua caixa de entrada.')
+  node(f,'a','Guia de scrims ↗').href='/Guia-Scrims.pdf'
+ }else if(!challenge){
+  const address=input(f,'E-mail do representante','email',email);address.autocomplete='email';address.maxLength=254
+  const position=mode==='Criar conta'?input(f,'Você representa o time como',['','Capitão','Dono']):null
+  node(f,'small','Use um e-mail que você acessa. O código de entrada e os resultados chegam por lá.')
+  submit(f,'Receber código',async()=>gate(mode,address.value,position?.value,(await api('code',{email:address.value})).challenge))
+  button(f,'Voltar',()=>gate())
+ }else{
+  const code=input(f,'Código de acesso');code.inputMode='numeric';code.pattern='[0-9]{8}';code.maxLength=8;code.autocomplete='one-time-code'
+  submit(f,mode,async()=>{await api('verify',{challenge,code:code.value,role});await load()})
+  button(f,'Alterar e-mail ou pedir novo código',()=>gate(mode,email))
+ }
+}
+async function load(){user=await api('me');view(user.team?2:0)}
+function view(n){
+ reset()
+ const nav=node(main,'aside');node(nav,'b','Lunar Stars','brand').prepend(Object.assign(document.createElement('i'),{textContent:'✦'}))
+ const labels=['Meu time','Nova scrim','Pedidos']
+ labels.forEach((s,i)=>button(nav,s,()=>i===2?load():view(i),i===n?'on':'').disabled=i===1&&!user.team)
+ node(nav,'a','Guia ↗').href='/Guia-Scrims.pdf'
+ button(nav,'Sair',async()=>{await api('exit');user=null;gate()})
+ const p=node(main,'section');node(p,'h1',labels[n]);node(p,'p',user.role+' · '+user.email)
+ if(n===0)roster(p)
+ if(n===1)request(p)
+ if(n===2){
+  button(p,'Solicitar scrim',()=>view(1),'primary')
+  node(p,'p','Confira também o e-mail cadastrado. Toque em Pedidos para atualizar.')
+  if(!user.items.length)node(p,'article','Nenhum pedido enviado.')
+  const list=node(p,'div','','stack')
+  for(const x of user.items){
+   const a=node(list,'article'),m=x.match
+   node(a,'b','#'+x.id+' · '+x.state+' · '+x.title)
+   node(a,'span',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
+   node(a,'small','Enviado em '+new Date(x.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))
+  }
+ }
+}
+function roster(p){
+ const f=node(p,'form'),title=input(f,'Nome da equipe','text',user.team?.title);title.maxLength=60
+ node(f,'small','Cinco titulares obrigatórios. O sexto player e o coach são opcionais e independentes. Máximo de sete pessoas.')
+ const slots=[]
+ for(let slot=1;slot<=7;slot++){
+  const v=user.team?.players.find(x=>x.slot===slot),d=node(f,'details')
+  node(d,'summary',slot===7?'Coach · opcional':slot===6?'6º player · opcional':'0'+slot+'　Titular')
+  d.open=slot===1
+  const toggle=slot>5?input(d,'Incluir na equipe ','checkbox'):null
+  const g=node(d,'div','','grid'),fields={}
+  for(const [key,label,type] of [['name','Nome'],['nick','Nick'],['age','Idade','number'],['rank','Elo'],['discord','Discord'],['tracker','Tracker do Valorant','url']]){
+   const a=fields[key]=input(g,label,type,v?.[key])
+   if(key==='age'){a.min=1;a.max=120}
+   if(key==='tracker'){a.placeholder='https://tracker.gg/valorant/profile/riot/…';a.maxLength=400}
+   if(key==='rank')a.placeholder='Ex. Ascendente 2 ou Sem elo'
+  }
+  if(toggle){
+   toggle.required=false;toggle.checked=!!v
+   toggle.onchange=()=>{g.hidden=!toggle.checked;g.style.display=toggle.checked?'grid':'none';for(const x of Object.values(fields))x.disabled=!toggle.checked}
+   toggle.onchange()
+  }
+  slots.push({slot,fields,toggle})
+ }
+ f.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true)
+ const consent=input(f,'Tenho autorização para compartilhar os dados com a liderança da Lunar, inclusive dos responsáveis por menores quando aplicável. ','checkbox')
+ submit(f,'Salvar time e continuar',async()=>{
+  const players=slots.filter(x=>!x.toggle||x.toggle.checked).map(({fields,slot})=>({slot,...Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,k==='age'?Number(x.value):x.value]))}))
+  user=await api('save',{email:user.email,title:title.value,players,consent:consent.checked});view(1)
+ })
+}
+function request(p){
+ const f=node(p,'form')
+ node(f,'b',user.team.title+' · '+user.team.players.length+' integrantes')
+ node(f,'small',user.team.players.map(x=>x.nick).join('  /  '))
+ const g=node(f,'div','','grid'),date=input(g,'Data e hora de Brasília','datetime-local'),format=input(g,'Formato',['MD1','MD2','MD3'],'MD1')
+ node(f,'b','Mapas desejados · escolha um ou mais')
+ const list=node(f,'div','','maps')
+ const choices='Abyss Ascent Bind Breeze Corrode Fracture Haven Icebox Lotus Pearl Split Summit Sunset'.split(' ').map(x=>{
+  const l=node(list,'label',x),a=node(l,'input');a.type='checkbox';a.value=x;l.prepend(a)
+  l.style.backgroundImage='linear-gradient(transparent,#000e),url(/map-'+x+'.webp)';return a
+ })
+ node(f,'small','O resultado será enviado para '+user.email+'. Confira também a pasta de spam.')
+ submit(f,'Enviar solicitação',async()=>{
+  const maps=choices.filter(a=>a.checked).map(a=>a.value)
+  if(!maps.length)throw Error('Selecione pelo menos um mapa.')
+  user=await api('request',{email:user.email,date:date.value,format:format.value,maps});view(2)
+ })
+}
+load().catch(e=>{if(!main.children.length){gate();notice(e.message)}})
+</script></body></html>

@@ -50,7 +50,7 @@ async function pub(b){
 }
 export async function club(p){
  const {items}=await pub({op:'public'});p.replaceChildren()
- if(!items.length)return el(p,'p','A Lunar ainda não abriu eventos ou desafios.')
+ if(location.hash!=='#kit'&&!items.some(x=>x.kind==='site'&&x.body.scrims!=='sim'))el(p,'a','Solicitar scrim ↗').href='/scrim.html'
  const kit=location.hash==='#kit'
  for(const {id,kind,body:v} of items.sort((a,b)=>Number(b.kind==='site')-Number(a.kind==='site'))){
   const site=kind==='site'
@@ -59,13 +59,13 @@ export async function club(p){
   if(site){profile(a,v);btn(a,'Salvar media kit em PDF',()=>window.print())}
   else{el(a,'h2',v.title);el(a,'p',v.details);bracket(a,v)}
   if(kit||v.rounds?.length||site&&v.scrims!=='sim')continue
-  const more=el(a,'details');el(more,'summary',site?'Propor uma scrim':'Inscrever minha equipe').style.cursor='pointer'
+  if(site)continue
+  const more=el(a,'details');el(more,'summary','Inscrever minha equipe').style.cursor='pointer'
   const f=el(more,'form')
   el(f,'small','A liderança recebe sua solicitação. O nome da equipe pode aparecer na chave pública. Seu contato fica restrito à liderança.')
   field(f,'title','Equipe').maxLength=60;field(f,'contact','Contato do representante').maxLength=100
-  if(site){field(f,'date','Data e horário de Brasília','datetime-local');field(f,'format','Formato',['MD1','MD3','MD5']);field(f,'level','Nível da equipe')}
-  field(f,'details',site?'Servidor e mapas':'Elenco e observações','area').maxLength=500
-  send(f,'Enviar solicitação',async data=>{await pub({...data,op:'submit',id,kind:site?'desafio':'inscricao'});f.replaceChildren();el(f,'b','Pedido recebido. Aguarde o contato da liderança.')})
+  field(f,'details','Elenco e observações','area').maxLength=500
+  send(f,'Enviar solicitação',async data=>{await pub({...data,op:'submit',id,kind:'inscricao'});f.replaceChildren();el(f,'b','Pedido recebido. Aguarde o contato da liderança.')})
  }
 }
 const tabs={treino:['Treino','erro','boot','exercicio','radio','resposta'],jogo:['Dia de jogo','igl','reserva','foco','crise','humor'],org:['Organização','site','desafio','copa','inscricao'],inbox:['Instruções','tarefa','dica','sugestao']}
@@ -119,8 +119,9 @@ export async function lab(root,api,people,vod,veto,scrim){
    if(scores.size){el(root,'b','Prioridades por frequência e impacto');el(root,'p',[...scores].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([s,n])=>s+' · '+n+' pts').join('\n'))}
   }
   if(['site','desafio','copa','inscricao'].includes(k)){
-   const links=el(root,'div','','line'),link=el(links,'a','Clube público ↗');link.href=url;link.target='_blank';link.rel='noopener'
-   btn(links,'Copiar link',async b=>{await navigator.clipboard.writeText(url);b.textContent='Copiado'})
+   const dest=k==='desafio'?location.origin+'/scrim.html':url
+   const links=el(root,'div','','line'),link=el(links,'a',k==='desafio'?'Portal de scrims ↗':'Clube público ↗');link.href=dest;link.target='_blank';link.rel='noopener'
+   btn(links,'Copiar link',async b=>{await navigator.clipboard.writeText(dest);b.textContent='Copiado'})
    if(k==='copa'&&admin&&veto)btn(links,'Abrir veto',()=>veto())
   }
   if(canEdit&&a){
@@ -169,7 +170,39 @@ export async function lab(root,api,people,vod,veto,scrim){
     try{latest((await api({op:'list'})).items)}catch{notice.textContent='Reconectando…'}finally{pending=false}
    },10000)
   }
-  if(!rows.length)el(root,'small','Nenhum registro por enquanto.')
+  if(k==='desafio'&&admin){
+   const list=el(root,'div')
+   async function more(offset){
+    const data=await api({op:'scrim.staff',offset})
+    if(ticket!==serial)return
+    for(const r of data.items.slice(0,20)){
+     const box=el(list,'article'),v=r.team,m=r.match
+     el(box,'b','#'+r.id+' · '+v.title+' · '+r.state)
+     el(box,'p',m.date.slice(0,10).split('-').reverse().join('/')+' às '+m.date.slice(11)+' (Brasília) · '+m.format+' · '+m.maps.join(', '))
+     el(box,'small',r.role+' · '+r.email+' · recebido em '+new Date(r.created).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))
+     const info=el(box,'details')
+     el(info,'summary','Elenco · '+v.players.length).style.cursor='pointer'
+     for(const x of v.players){
+      el(info,'p',(x.slot===7?'Coach':x.slot+'º player')+' · '+x.name+' ('+x.nick+') · '+x.age+' anos · '+x.rank+' · Discord '+x.discord)
+      const l=el(info,'a','Tracker ↗');l.href=x.tracker;l.rel='noopener noreferrer';l.target='_blank'
+     }
+     const bar=el(box,'div','','line')
+     if(r.state==='Pendente'){
+      for(const state of ['Aceita','Recusada'])btn(bar,state==='Aceita'?'Aprovar':'Recusar',async()=>{
+       if(confirm('Marcar como '+state.toLowerCase()+' e avisar '+r.email+'?'))await act({op:'scrim.decide',id:r.id,state})
+      })
+     }else{
+      el(bar,'small','E-mail · '+r.mail)
+      if(r.mail==='Falhou'||r.mail==='Enviando'&&Date.now()-Date.parse(r.attempt)>300000)btn(bar,'Reenviar e-mail',()=>act({op:'scrim.retry',id:r.id}))
+      if(scrim&&r.state==='Aceita')btn(bar,'Preparar scrim',()=>scrim({title:v.title,date:m.date,format:m.format,level:m.format,details:m.maps.join(', '),contact:r.email}))
+     }
+    }
+    if(data.items.length>20)btn(list,'Mais pedidos',async b=>{await more(offset+20);b.remove()})
+    if(!offset&&!data.items.length&&!rows.length)el(list,'small','Nenhum pedido por enquanto.')
+   }
+   await more(0)
+  }
+  if(k!=='desafio'&&!rows.length)el(root,'small','Nenhum registro por enquanto.')
   for(const r of rows){
    const v=r.body,box=el(root,'article')
    if(k==='site'){
