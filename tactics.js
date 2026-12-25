@@ -183,7 +183,7 @@ function segment(p,a,b){
 function proximity(p,m){
  const r=dist(p,m)
  let best=r*S-(m.type==='skill'?skillRadius(m):9)
- if(compact73(m))return Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y))*S-skillRadius(m)
+ if(small80(m))return Math.max(Math.abs(p.x-m.x),Math.abs(p.y-m.y))*S-skillRadius(m)
  if(m.type==='text'){const {w,h}=noteLayout(m);return Math.hypot(Math.max(0,Math.abs(p.x-m.x)*S-w/2),Math.max(0,Math.abs(p.y-m.y)*S-h/2))}
  const s=m.type==='skill'?specFor(m):null
  if(s?.shape==='o'||m.type==='circle')best=Math.min(best,Math.abs(r-m.size)*S)
@@ -486,7 +486,7 @@ function stack78(g){
  for(const m of d.marks){
   if(m.type!=='skill'||!visible(m))continue
   const delta=dist(m,g.point)*S
-  if(delta<=skillRadius(m)+4||!compact73(m)&&(specFor(m).shape==='o'?delta<=m.size*S:proximity(g.point,m)<6))items.push({m,i:m.slot})
+  if(delta<=skillRadius(m)+4||!small80(m)&&(specFor(m).shape==='o'?delta<=m.size*S:proximity(g.point,m)<6))items.push({m,i:m.slot})
  }
  if(items.length<2)return false
  hide61();popup78.replaceChildren()
@@ -523,15 +523,48 @@ function footprint64(m,s,name,r){
 }
 
 function compact73(m){return m?.type==='skill'&&(!layers['Mostrar área']||m.iconOnly===true)}
-function drawSkill(m,p,name){
- if(compact73(m)||!layers['Mostrar área']){
+// A targeting radius does not make a device or a personal ability a ground effect.
+const fields80=new Set(`
+ Gekko2 Fade0 Fade3 Breach1 Breach2 Breach3 Deadlock1 Deadlock2
+ Tejo0 Tejo1 Tejo2 Raze1 Raze3 KAY/O0 KAY/O3 Skye2 Sova0 Sova3
+ Miks0 Miks3 Killjoy0 Killjoy3 Harbor0 Harbor1 Harbor3 Vyse0 Vyse2 Vyse3
+ Viper1 Viper2 Viper3 Hush3 Phoenix0 Phoenix1 Veto3 Astra0 Astra2 Astra3
+ Brimstone0 Brimstone1 Brimstone3 Iso0 Iso1 Iso3 Clove3 Neon1 Neon2
+ Waylay1 Waylay3 Sage0 Sage2 Omen0
+`.trim().split(/\s+/))
+function marker80(s){return !s.smoke&&!fields80.has(s.key)&&s.shape!=='wire'}
+function editing80(m){return selected===m&&!playing&&!exporting&&tool==='select'}
+function small80(m){return compact73(m)||m?.type==='skill'&&marker80(specFor(m))&&!editing80(m)}
+function badge80(m,p,name){
   const r=skillRadius(m),b=r*.81
   c.save();c.translate(p.x,p.y);c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.3)
   c.fillStyle='#101927';c.fill();c.strokeStyle=rival72(m.slot)?'#ff8295':effect72(name,m.skill);c.lineWidth=1.6;c.stroke()
   if(atlas.naturalWidth)c.drawImage(atlas,(m.skill+1)*96,agents[name][0]*96,96,96,-b,-b,b*2,b*2)
-  c.restore();return
+  c.restore()
+}
+function drawSkill(m,p,name){
+ const s=specFor(m)
+ if(compact73(m)||!layers['Mostrar área'])return badge80(m,p,name)
+ if(marker80(s)){
+  // Show only the technical guide while adjusting a deployed object.
+  if(editing80(m)||m.type!=='skill'||drag?.fresh===m){
+   c.save();c.translate(p.x,p.y);c.rotate(m.angle+rotation*Math.PI/2)
+   c.strokeStyle=effect72(name,m.skill);c.fillStyle=c.strokeStyle+'22';c.lineWidth=1.4
+   c.setLineDash([5,4])
+   if(s.shape==='f'||s.key==='Sova1'||s.key==='Fade1'){
+    const path=sight(m,s)
+    c.scale(S,S);c.lineWidth=1.4/S;c.fill(path);c.stroke(path)
+   }else if(s.shape==='o'){
+    c.beginPath();c.arc(0,0,m.size*S,0,Math.PI*2);c.stroke()
+   }else if(s.shape==='a'||s.shape==='r'){
+    c.beginPath();c.moveTo(0,0);c.lineTo(m.size*S,0);c.stroke()
+   }
+   c.restore()
+   if(s.key==='Sova1')label({x:p.x,y:p.y+22},t<(m.end+m.t)/2?'1/2':'2/2','#aaffff',11)
+  }
+  return badge80(m,p,name)
  }
- const s=specFor(m),l=m.size*S,w=s.width*unit()*S,col=effect72(name,m.skill),ang=m.angle+rotation*Math.PI/2
+ const l=m.size*S,w=s.width*unit()*S,col=effect72(name,m.skill),ang=m.angle+rotation*Math.PI/2
  c.save();c.translate(p.x,p.y);c.rotate(ang)
  c.strokeStyle=col;c.fillStyle=col+'44';c.lineWidth=1.8
  if(s.shape==='f'||s.key==='Sova1'||s.key==='Fade1'){
@@ -608,7 +641,7 @@ function drawSkill(m,p,name){
   if(ends){
    const pts=ends.map(project),len=dist(...ends),long=len>s.size+.01,ink=long?'#ffae72':col
    c.save();c.lineWidth=4;line(pts,'#161322');c.lineWidth=2;line(pts,ink,false,long)
-   for(const q of pts){disc(q,selected===m&&!exporting?6:4,ink,'white');stamp79(m,s,name,q.x,q.y,11,11)}
+   for(const q of pts)disc(q,selected===m&&!exporting?6:4,ink,'white')
    c.restore()
    if(selected===m&&!exporting)label({x:p.x,y:p.y-21},metres(len)+(long?' · acima de 15 m':''),ink,12)
    if(m.points?.length===2)return
@@ -1115,7 +1148,7 @@ function draw(){
  })
  const areas=[],rest=[]
  for(const m of d.marks)if(m!==drag?.target&&visible(m)){
-  if(m.type==='skill'&&!compact73(m)&&specFor(m).shape==='o')areas.push(m)
+  if(m.type==='skill'&&!compact73(m)&&!marker80(specFor(m))&&specFor(m).shape==='o')areas.push(m)
   else rest.push(m)
  }
  // Larger fields underneath. A selected field is brought forward without moving it.
@@ -1197,7 +1230,7 @@ function keyframe(p,point){
 }
 const scales={agents:100,skills:100}
 function agentRadius(){return (W<520?clamp(39*S,9,13):17)*scales.agents/100}
-function skillRadius(m){return Math.max(5,(specFor(m).shape==='o'?clamp(m.size*S*.56,8,14):14)*scales.skills/100)}
+function skillRadius(m){return Math.max(5,(!marker80(specFor(m))&&specFor(m).shape==='o'?clamp(m.size*S*.56,8,14):14)*scales.skills/100)}
 function sizeControls(){
  const box=create(document.querySelector('aside'),'details')
  $('team').before(box)
@@ -1501,7 +1534,7 @@ function grab65(p,touch){
   if(r<nearest&&Math.max(Math.abs(dx),Math.abs(dy))*S<=radius+extra){
    icon=m;nearest=r
   }
-  if(compact73(m))continue
+  if(small80(m))continue
   let inside=false
   if(['r','b','w'].includes(s.shape)){
    const along=dx*Math.cos(m.angle)+dy*Math.sin(m.angle)
@@ -1645,7 +1678,7 @@ function pick(e){
  if(tool==='select'){
   const near=d.team.map((p,i)=>p.vacant?Infinity:dist(at(p),point)*S+(sideStart(i)===sideStart()?0:.01)),min=Math.min(...near),i=min<=Math.max(18,agentRadius()+3)?near.indexOf(min):-1
   const forced=chosen?.type==='skill'&&d.marks.includes(chosen)&&visible(chosen)&&
-   (dist(chosen,point)*S<skillRadius(chosen)+5||!compact73(chosen)&&(specFor(chosen).shape==='o'?dist(chosen,point)<=chosen.size:proximity(point,chosen)<6))
+   (dist(chosen,point)*S<skillRadius(chosen)+5||!small80(chosen)&&(specFor(chosen).shape==='o'?dist(chosen,point)<=chosen.size:proximity(point,chosen)<6))
   if(forced)hit=chosen
   const ai=d.team.indexOf(chosen)
   if(ai>=0&&dist(at(chosen),point)*S<=agentRadius()+5){slot=ai;drag.person=chosen}
@@ -3051,7 +3084,7 @@ const studio69=(()=>{
        const n=a.team[m.slot].name,s=preset(n,m.skill,a.map);g.strokeStyle=effect72(n,m.skill)
        if(s.shape==='o'){g.beginPath();g.arc(m.x,m.y,m.size,0,Math.PI*2)}
        else if(!m.points.length){const e=tipOf(m);g.lineTo(e.x,e.y)}
-       if(compact73(m)||s.shape==='p')portrait74(m,n,m.skill+1,21)
+       if(compact73(m)||marker80(s)){portrait74(m,n,m.skill+1,21);g.beginPath()}
        else if(s.shape==='o'){
         g.fillStyle=s.smoke?smoke64[n][1]+'ed':effect72(n,m.skill)+'85';g.fill()
         if(s.smoke){g.save();g.translate(m.x,m.y);g.rotate(-angle);g.fillStyle='white';g.font='bold 27px system-ui';g.fillText(Math.ceil(m.end-sec)+'s',0,m.size+25);g.restore()}
