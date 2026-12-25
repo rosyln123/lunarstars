@@ -141,5 +141,7 @@ function profile(b){
 module.exports=handler(req=>{
  if(req.method!=='POST')fail(405,'Use o aplicativo.')
  const b=req.body||{},pub=['public','submit'].includes(b.op)
+ if(b.op==='submit'&&b.kind==='desafio')fail(409,'Use o novo portal em /scrim.html')
+ if(String(b.op).startsWith('scrim.'))return require('./scrim').staff(req)
  return tx(pub?{headers:{}}:req,(db,m)=>work(db,m,b,req.headers['x-real-ip']||req.headers['x-forwarded-for']||'guest'),!pub)
 })
